@@ -39,7 +39,7 @@ BeginDDD. Mục tiêu của người học (web developer C#): hiểu sâu để
 
 ## Git
 
-- Nhánh làm việc **`develop`**. Chưa có remote (chờ người học cung cấp URL) → hiện chỉ commit local.
+- Nhánh làm việc **`develop`**, remote `origin` = `https://github.com/LyQuocCuong/BeginMicroservices` (riêng tư). Commit + push sau mỗi module.
 - Commit message tiếng Anh, kết thúc bằng dòng Co-Authored-By theo hướng dẫn hệ thống.
 
 ## Jira & Confluence (Atlassian MCP)

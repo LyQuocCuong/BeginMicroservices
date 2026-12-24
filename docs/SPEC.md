@@ -577,7 +577,7 @@ Người học duyệt ngày 2026-12-23, không đổi gì: áp dụng cột "M�
 | 3 | Kubernetes | kind local, miễn phí | AKS thật (tốn phí) cho Module 5–6 |
 | 4 | Danh tính | Keycloak | Entra ID như project AzureEntra |
 | 5 | Jira/Confluence | Epic "Microservices" + 40 story + trang theo module, như các project trước | Không dùng, hoặc tạo dần theo module |
-| 6 | Git | Repo mới, nhánh `develop`, commit + push sau mỗi module (cần bạn cho URL remote) | Chỉ commit local |
+| 6 | Git | Repo mới, nhánh `develop`, commit + push sau mỗi module | Chỉ commit local |
 
 ## 11. Bước tiếp theo sau khi duyệt
 

@@ -5,7 +5,7 @@
 ## Việc còn mở
 
 - [ ] Người học làm thử Module 0, góp ý độ khó và thời lượng (SPEC §7 là ước lượng).
-- [ ] URL remote cho repo → chưa push, mới commit local trên `develop`.
+- [x] Remote: `https://github.com/LyQuocCuong/BeginMicroservices` (riêng tư), đã push `develop` ngày 2026-12-24.
 - [ ] Module 1 (Lab 04–08): chỉ bắt đầu khi được duyệt.
 
 ## Trạng thái lab

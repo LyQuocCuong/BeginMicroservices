@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "ShopFlow Platform",
+  "classifications": [
+    "ShopFlow",
+    "Web",
+    "Service"
+  ],
+  "identity": "ShopFlow.Service.CSharp",
+  "name": "ShopFlow service",
+  "shortName": "shopflow-service",
+  "description": "A service that follows the ShopFlow standard: telemetry, health, request log, its own database.",
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "sourceName": "ShopFlow.NewService",
+  "preferNameDirectory": true,
+  "symbols": {
+    "port": {
+      "type": "parameter",
+      "datatype": "int",
+      "defaultValue": "5134",
+      "replaces": "5999",
+      "description": "Local port when the service runs on its own."
+    }
+  },
+  "primaryOutputs": [
+    {
+      "path": "ShopFlow.NewService.csproj"
+    }
+  ],
+  "postActions": [
+    {
+      "description": "Finish the wiring",
+      "manualInstructions": [
+        {
+          "text": "1) dotnet sln add <the new project>   2) AppHost.cs: one AddService(...) line   3) ServiceHosts.cs in the platform tests: add the service to All and Start"
+        }
+      ],
+      "actionId": "AC1156F7-BB77-4DB8-B28F-24EEBCCA1E5C",
+      "continueOnError": true
+    }
+  ]
+}

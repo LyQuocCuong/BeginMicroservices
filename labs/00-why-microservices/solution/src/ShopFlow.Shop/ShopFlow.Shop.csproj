@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The business code. It does not know whether a module lives in this process or behind HTTP. -->
+</Project>

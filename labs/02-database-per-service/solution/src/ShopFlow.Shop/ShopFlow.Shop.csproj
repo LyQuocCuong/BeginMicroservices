@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Orders, stock and the migration itself. Raw SQL on purpose: in this lab the SQL IS the subject. -->
+  <ItemGroup><PackageReference Include="Npgsql" /></ItemGroup>
+</Project>

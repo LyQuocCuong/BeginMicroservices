@@ -1,0 +1,379 @@
+--da877dd|SF-2072: Cancel within 30 minutes
+src/Order/Cart.cs
+src/Order/Order.cs
+src/Order/OrderHistory.cs
+
+--d9d2627|SF-2071: Remember this device
+src/User/UserLogin.cs
+src/User/UserProfile.cs
+
+--27e4884|SF-2070: Tier discount excludes sale items
+src/Order/OrderPricing.cs
+src/Product/ProductPrice.cs
+
+--b2bb1fc|SF-2069: Stocktake by zone
+src/Product/ProductStock.cs
+src/Warehouse/Stocktake.cs
+
+--dda961d|SF-2068: Specification table
+src/Product/ProductDetails.cs
+src/Product/ProductImages.cs
+src/Product/ProductSearch.cs
+
+--c30f86e|SF-2067: Recalculate cart when a promotion ends
+src/Order/Order.cs
+src/Order/OrderPricing.cs
+src/Product/ProductPrice.cs
+src/Product/Promotion.cs
+
+--10cacd3|SF-2066: Hide expired coupons
+src/Order/OrderPricing.cs
+src/Product/ProductPrice.cs
+src/User/UserCoupon.cs
+src/User/UserTier.cs
+
+--b37f6e5|SF-2065: Second warehouse
+src/Product/ProductStock.cs
+src/Warehouse/Location.cs
+src/Warehouse/Stocktake.cs
+
+--8466e47|SF-2064: Stack coupon with member discount
+src/Order/Cart.cs
+src/Order/Order.cs
+src/Order/OrderPricing.cs
+
+--55ab2e6|SF-2063: Search synonyms
+src/Product/ProductDetails.cs
+src/Product/ProductImages.cs
+src/Product/ProductSearch.cs
+
+--49a9b58|SF-2062: Reserve from nearest warehouse
+src/Order/OrderReservation.cs
+src/Product/ProductStock.cs
+src/Warehouse/Location.cs
+
+--7ce378d|SF-2061: Gift with purchase
+src/Order/OrderPricing.cs
+src/User/UserTier.cs
+
+--099aed9|SF-2060: Round VND totals
+src/Order/OrderPricing.cs
+src/Product/ProductPrice.cs
+src/User/UserTier.cs
+
+--80dd147|SF-2059: Instalments
+src/Order/OrderPayment.cs
+src/Payment/PaymentGateway.cs
+src/Payment/Refund.cs
+src/User/UserPaymentMethod.cs
+
+--134e7c6|SF-2058: Bundle price for phone and case
+src/Order/Cart.cs
+src/Order/Order.cs
+src/Order/OrderPricing.cs
+src/Product/Promotion.cs
+
+--d7ea2f7|SF-2057: Show shipping fee in cart
+src/Order/Cart.cs
+src/Order/OrderPricing.cs
+src/Order/OrderShipment.cs
+src/Product/ProductWeight.cs
+
+--dede3b9|SF-2056: Limit 20 lines per order
+src/Order/Cart.cs
+src/Order/Order.cs
+src/Order/OrderHistory.cs
+
+--2a5aa2d|SF-2055: Pre-order products
+src/Order/Order.cs
+src/Product/ProductDetails.cs
+src/Product/ProductStock.cs
+
+--e593574|SF-2054: Welcome coupon after sign-up
+src/User/UserCoupon.cs
+src/User/UserLogin.cs
+
+--28ffe2f|SF-2053: Free shipping above 5 million
+src/Order/OrderPricing.cs
+src/User/UserCoupon.cs
+
+--91e3d71|SF-2052: Reformat the whole solution
+src/Order/Generated0.cs
+src/Order/Generated1.cs
+src/Order/Generated2.cs
+src/Order/Generated3.cs
+src/Order/Generated4.cs
+src/Order/Generated5.cs
+src/Order/Generated6.cs
+src/Order/Generated7.cs
+src/Payment/Generated0.cs
+src/Payment/Generated1.cs
+src/Payment/Generated2.cs
+src/Payment/Generated3.cs
+src/Payment/Generated4.cs
+src/Payment/Generated5.cs
+src/Payment/Generated6.cs
+src/Payment/Generated7.cs
+src/Product/Generated0.cs
+src/Product/Generated1.cs
+src/Product/Generated2.cs
+src/Product/Generated3.cs
+src/Product/Generated4.cs
+src/Product/Generated5.cs
+src/Product/Generated6.cs
+src/Product/Generated7.cs
+src/User/Generated0.cs
+src/User/Generated1.cs
+src/User/Generated2.cs
+src/User/Generated3.cs
+src/User/Generated4.cs
+src/User/Generated5.cs
+src/User/Generated6.cs
+src/User/Generated7.cs
+src/Warehouse/Generated0.cs
+src/Warehouse/Generated1.cs
+src/Warehouse/Generated2.cs
+src/Warehouse/Generated3.cs
+src/Warehouse/Generated4.cs
+src/Warehouse/Generated5.cs
+src/Warehouse/Generated6.cs
+src/Warehouse/Generated7.cs
+
+--7392aa8|SF-2051: Daily settlement report
+src/Payment/PaymentGateway.cs
+src/Payment/Refund.cs
+src/User/UserPaymentMethod.cs
+
+--92ca02f|SF-2050: Show discount breakdown in cart
+src/Order/Order.cs
+src/Order/OrderPricing.cs
+src/User/UserTier.cs
+
+--3499cd7|SF-2049: Keep cart for 30 days
+src/Order/Cart.cs
+src/Order/Order.cs
+src/Order/OrderHistory.cs
+
+--9de7f16|SF-2048: Damaged goods location
+src/Order/OrderReservation.cs
+src/Product/ProductStock.cs
+src/Warehouse/Location.cs
+src/Warehouse/Stocktake.cs
+
+--8620ff1|SF-2047: Product page shows stock
+src/Product/ProductDetails.cs
+src/Product/ProductStock.cs
+
+--02ed5bc|SF-2046: Second carrier
+src/Order/OrderShipment.cs
+src/Warehouse/PackingRules.cs
+
+--48ed1db|SF-2045: Search by brand
+src/Product/ProductDetails.cs
+src/Product/ProductSearch.cs
+
+--d419b53|SF-2044: Friday promotion
+src/Order/Order.cs
+src/Order/OrderPricing.cs
+src/Product/ProductPrice.cs
+src/Product/Promotion.cs
+
+--7b75e8d|SF-2043: Stock movement log
+src/Product/ProductStock.cs
+src/Warehouse/Location.cs
+
+--8867d1d|SF-2042: Safety stock per product
+src/Product/ProductStock.cs
+src/Warehouse/Stocktake.cs
+
+--a0b6b52|SF-2041: Lock after 5 attempts
+src/User/UserLogin.cs
+src/User/UserProfile.cs
+
+--0e22884|SF-2040: Related products
+src/Product/ProductDetails.cs
+src/Product/ProductImages.cs
+src/Product/ProductSearch.cs
+
+--0fa9052|SF-2039: Update README
+README.md
+docs/setup.md
+
+--a01b0ae|SF-2038: Zoom images
+src/Product/ProductDetails.cs
+src/Product/ProductImages.cs
+src/Product/ProductSearch.cs
+
+--e33b65b|SF-2037: Save card token
+src/Order/OrderPayment.cs
+src/Payment/PaymentGateway.cs
+src/Payment/Refund.cs
+src/User/UserPaymentMethod.cs
+
+--ebb7d78|SF-2036: Partial refund
+src/Payment/PaymentGateway.cs
+src/Payment/Refund.cs
+
+--eb17bb2|SF-2035: Order number format
+src/Order/Order.cs
+src/Order/OrderHistory.cs
+
+--de98db2|SF-2034: Retry gateway timeout
+src/Order/OrderPayment.cs
+src/Payment/PaymentGateway.cs
+src/Payment/Refund.cs
+src/User/UserPaymentMethod.cs
+
+--fe87c9e|SF-2033: Cap total discount at 30 percent
+src/Order/OrderPricing.cs
+src/User/UserCoupon.cs
+
+--741afc1|SF-2032: Video on product page
+src/Product/ProductDetails.cs
+src/Product/ProductImages.cs
+src/Product/ProductSearch.cs
+
+--c6f9d55|SF-2031: Cancel a paid order
+src/Order/Order.cs
+src/Order/OrderReservation.cs
+src/Payment/Refund.cs
+
+--9c235fe|SF-2030: New gateway signature
+src/Order/OrderPayment.cs
+src/Payment/PaymentGateway.cs
+
+--14ca4f6|SF-2029: Tier discount for gold members
+src/Order/OrderPricing.cs
+src/Product/ProductPrice.cs
+
+--0eb8295|SF-2028: Price list per region
+src/Order/Cart.cs
+src/Order/OrderPricing.cs
+
+--50247ad|SF-2027: Delivery time slots
+src/Order/OrderShipment.cs
+src/Product/ProductWeight.cs
+src/User/UserAddress.cs
+
+--e4d799f|SF-2026: Email verification
+src/User/UserLogin.cs
+src/User/UserProfile.cs
+
+--59af5e1|SF-2025: Coupon limited to one per customer
+src/Order/Cart.cs
+src/Order/OrderPricing.cs
+
+--22dc011|SF-2024: Validate ward and district
+src/Order/OrderShipment.cs
+src/Warehouse/PackingRules.cs
+
+--8701d71|SF-2023: Order notes
+src/Order/Cart.cs
+src/Order/Order.cs
+
+--63a8e9e|SF-2022: Cash on delivery limit
+src/Payment/PaymentGateway.cs
+src/User/UserPaymentMethod.cs
+
+--04cad4f|SF-2021: Rich text description
+src/Product/ProductDetails.cs
+src/Product/ProductImages.cs
+
+--ee28332|SF-2020: Return to sender
+src/Order/OrderShipment.cs
+src/Product/ProductWeight.cs
+src/User/UserAddress.cs
+src/Warehouse/PackingRules.cs
+
+--f97988d|SF-2019: Filter order history by month
+src/Order/Order.cs
+src/Order/OrderHistory.cs
+
+--6c1785a|SF-2018: Coupon expires at local midnight
+src/Order/Cart.cs
+src/Order/Order.cs
+src/Order/OrderPricing.cs
+src/Product/ProductPrice.cs
+
+--a6886d1|SF-2017: Low stock alert
+src/Order/OrderReservation.cs
+src/Product/ProductStock.cs
+src/Warehouse/Location.cs
+
+--dea21fc|SF-2016: Change phone number
+src/User/UserLogin.cs
+src/User/UserProfile.cs
+
+--35a1ff6|SF-2015: Delete my account
+src/User/UserLogin.cs
+src/User/UserProfile.cs
+
+--6619016|SF-2014: Print label
+src/Order/OrderShipment.cs
+src/Product/ProductWeight.cs
+src/Warehouse/PackingRules.cs
+
+--3290bc1|SF-2013: Merge guest cart after login
+src/Order/Order.cs
+src/Order/OrderHistory.cs
+
+--f80b7f2|SF-2012: Fragile packing rule
+src/Order/OrderShipment.cs
+src/User/UserAddress.cs
+src/Warehouse/PackingRules.cs
+
+--199c778|SF-2011: Promotion needs a minimum quantity
+src/Order/OrderPricing.cs
+src/Product/Promotion.cs
+src/User/UserTier.cs
+
+--f679136|SF-2010: Import stock from Excel
+src/Order/OrderReservation.cs
+src/Product/ProductStock.cs
+src/Warehouse/Location.cs
+
+--081e62a|SF-2009: Split parcels over 30 kg
+src/Order/OrderShipment.cs
+src/Product/ProductWeight.cs
+src/User/UserAddress.cs
+src/Warehouse/PackingRules.cs
+
+--e49280a|SF-2008: Hold stock for 15 minutes
+src/Product/ProductStock.cs
+src/Warehouse/Location.cs
+src/Warehouse/Stocktake.cs
+
+--6048cf3|SF-2007: Login with Google
+src/User/UserLogin.cs
+src/User/UserProfile.cs
+
+--ebe57eb|SF-2006: Product page shows sale price
+src/Product/ProductDetails.cs
+src/Product/ProductPrice.cs
+
+--5b4ca24|SF-2005: Volumetric weight
+src/Order/OrderShipment.cs
+src/Product/ProductWeight.cs
+src/User/UserAddress.cs
+src/Warehouse/PackingRules.cs
+
+--b7bbc95|SF-2004: Compare two products
+src/Product/ProductDetails.cs
+src/Product/ProductImages.cs
+src/Product/ProductSearch.cs
+
+--cff93d4|SF-2003: Reorder from history
+src/Order/Cart.cs
+src/Order/Order.cs
+src/Order/OrderHistory.cs
+
+--61b0e52|SF-2002: Refund to wallet
+src/Order/OrderPayment.cs
+src/Payment/PaymentGateway.cs
+src/User/UserPaymentMethod.cs
+
+--d057640|SF-2001: Release stock on cancel
+src/Product/ProductStock.cs
+src/Warehouse/Location.cs
+src/Warehouse/Stocktake.cs
+

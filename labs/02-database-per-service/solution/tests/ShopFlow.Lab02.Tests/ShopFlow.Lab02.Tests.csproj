@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><PackageReference Include="Testcontainers.PostgreSQL" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="..\..\src\ShopFlow.Shop\ShopFlow.Shop.csproj" /></ItemGroup>
+</Project>

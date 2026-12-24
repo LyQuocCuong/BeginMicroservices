@@ -1,0 +1,53 @@
+using System.Net;
+
+namespace ShopFlow.Platform.Tests;
+
+/// <summary>The service standard as executable documentation: the same tests for every service.</summary>
+public sealed class ServiceStandardTests
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Theory, MemberData(nameof(ServiceHosts.All), MemberType = typeof(ServiceHosts))]
+    public async Task A_service_whose_database_is_down_is_alive(string service)
+    {
+        using var host = ServiceHosts.Start(service);
+
+        (await host.Client.GetAsync("/health/live", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Theory, MemberData(nameof(ServiceHosts.All), MemberType = typeof(ServiceHosts))]
+    public async Task A_service_whose_database_is_down_is_not_ready(string service)
+    {
+        using var host = ServiceHosts.Start(service);
+
+        (await host.Client.GetAsync("/health/ready", Ct)).StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+    }
+
+    [Theory, MemberData(nameof(ServiceHosts.All), MemberType = typeof(ServiceHosts))]
+    public async Task Every_request_leaves_one_structured_log_line_with_the_same_fields(string service)
+    {
+        using var host = ServiceHosts.Start(service);
+
+        await host.Client.GetAsync("/no-such-page", Ct);
+
+        var line = host.Logs.Entries
+            .Where(e => e.Path == "/no-such-page")
+            .ShouldHaveSingleItem();
+        line.Fields["Method"].ShouldBe("GET");
+        line.Fields["StatusCode"].ShouldBe(404);
+        line.Fields.ShouldContainKey("Duration");
+    }
+
+    [Theory, MemberData(nameof(ServiceHosts.All), MemberType = typeof(ServiceHosts))]
+    public async Task Health_probes_do_not_flood_the_log(string service)
+    {
+        using var host = ServiceHosts.Start(service);
+
+        await host.Client.GetAsync("/health/live", Ct);
+        await host.Client.GetAsync("/no-such-page", Ct);   // proves that logging works at all
+
+        var paths = host.Logs.Entries.Select(e => e.Path).ToList();
+        paths.ShouldContain("/no-such-page");
+        paths.ShouldNotContain("/health/live");
+    }
+}

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <!-- Kestrel and Minimal API for the "chatty" measurement. -->
+  <ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup>
+  <ItemGroup><None Include="..\..\data\**" LinkBase="data" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+</Project>

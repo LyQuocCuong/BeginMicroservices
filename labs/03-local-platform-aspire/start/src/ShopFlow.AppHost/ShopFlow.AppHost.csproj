@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The whole system as code. Aspire 17: a plain project + Aspire.Hosting.AppHost/.Dotnet. Runs on a developer's
+       machine and in tests; it is not what serves production traffic. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UserSecretsId>shopflow-microservices-apphost</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+    <!-- Not used directly: lifts a vulnerable transitive version, see Directory.Packages.props. -->
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+</Project>

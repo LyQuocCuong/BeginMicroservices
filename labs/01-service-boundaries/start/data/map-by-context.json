@@ -1,0 +1,12 @@
+{
+  "name": "By bounded context (TODO Lab 01 (4): your design)",
+  "services": {
+    "Catalog": ["src/Product/"],
+    "Ordering": ["src/Order/"],
+    "Pricing": ["src/Order/OrderPricing", "src/Product/ProductPrice"],
+    "Inventory": ["src/Warehouse/", "src/Product/ProductStock"],
+    "Shipping": ["src/Order/OrderShipment"],
+    "Payment": ["src/Payment/"],
+    "Identity": ["src/User/"]
+  }
+}

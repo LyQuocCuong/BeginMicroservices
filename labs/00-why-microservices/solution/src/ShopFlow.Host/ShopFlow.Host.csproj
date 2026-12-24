@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- One executable, five roles: Monolith, or one of Catalog / Inventory / Payment / Checkout. Same code either way,
+       so the load test compares the ARCHITECTURE and nothing else. -->
+  <ItemGroup>
+    <ProjectReference Include="..\ShopFlow.Shop\ShopFlow.Shop.csproj" />
+  </ItemGroup>
+</Project>

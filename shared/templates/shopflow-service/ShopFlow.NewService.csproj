@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Generated into src/Services/<name>/ of a ShopFlow solution. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\ShopFlow.ServiceDefaults\ShopFlow.ServiceDefaults.csproj" />
+  </ItemGroup>
+</Project>

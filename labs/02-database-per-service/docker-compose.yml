@@ -1,0 +1,22 @@
+# Lab 02 only. Demo credentials, never used outside this machine.
+#   docker compose up -d --wait
+#   docker compose down -v      (removes the container AND its data)
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: shopflow-lab02-postgres
+    environment:
+      POSTGRES_USER: shopflow
+      POSTGRES_PASSWORD: shopflow_dev
+      POSTGRES_DB: shopflow
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shopflow -d shopflow"]
+      interval: 2s
+      retries: 20
+    volumes:
+      - lab02-pg:/var/lib/postgresql/data
+
+volumes:
+  lab02-pg:

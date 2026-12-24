@@ -1,0 +1,10 @@
+{
+  "name": "By entity (first draft)",
+  "services": {
+    "ProductService": ["src/Product/"],
+    "OrderService": ["src/Order/"],
+    "UserService": ["src/User/"],
+    "PaymentService": ["src/Payment/"],
+    "WarehouseService": ["src/Warehouse/"]
+  }
+}

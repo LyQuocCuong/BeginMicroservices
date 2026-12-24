@@ -1,0 +1,53 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+*.trx
+coverage/
+*.coverage
+*.coveragexml
+
+# Node / Vite
+node_modules/
+dist/
+*.tsbuildinfo
+vite.config.*.timestamp-*
+npm-debug.log*
+
+# Local secrets & environment (never commit)
+.env
+.env.local
+.env.*.local
+appsettings.Development.local.json
+appsettings.*.local.json
+secrets.json
+*.pfx
+*.pem
+*.key
+
+# Local SQLite databases (Lab 00 legacy app) — demo data, re-created on startup
+*.db
+*.db-shm
+*.db-wal
+
+# Docker volumes created by labs
+.docker-data/
+
+# Logs
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Claude local settings
+.claude/settings.local.json
+
+# Lab output
+labs/**/out/

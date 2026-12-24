@@ -1,0 +1,23 @@
+[
+  {
+    "name": "By entity",
+    "useCases": [
+      { "name": "checkout", "calls": [ { "to": "ProductService", "times": 3 }, { "to": "UserService", "times": 3 }, { "to": "WarehouseService", "times": 3 }, { "to": "PaymentService", "times": 1 } ] },
+      { "name": "ship an order", "calls": [ { "to": "ProductService", "times": 3 }, { "to": "UserService", "times": 1 }, { "to": "WarehouseService", "times": 1 } ] }
+    ]
+  },
+  {
+    "name": "By bounded context, Pricing split off",
+    "useCases": [
+      { "name": "checkout", "calls": [ { "to": "Pricing", "times": 7 }, { "to": "Inventory", "times": 1 }, { "to": "Payment", "times": 1 } ] },
+      { "name": "ship an order", "calls": [ { "to": "Ordering", "times": 1 } ] }
+    ]
+  },
+  {
+    "name": "By bounded context (ADR-002)",
+    "useCases": [
+      { "name": "checkout", "calls": [ { "to": "Inventory", "times": 1 }, { "to": "Payment", "times": 1 } ] },
+      { "name": "ship an order", "calls": [ { "to": "Ordering", "times": 1 } ] }
+    ]
+  }
+]

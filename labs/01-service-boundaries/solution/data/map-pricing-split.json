@@ -1,0 +1,12 @@
+{
+  "name": "By bounded context, Pricing split off too early",
+  "services": {
+    "Catalog": ["src/Product/"],
+    "Ordering": ["src/Order/"],
+    "Pricing": ["src/Order/OrderPricing", "src/Product/ProductPrice", "src/Product/Promotion", "src/User/UserTier", "src/User/UserCoupon"],
+    "Inventory": ["src/Warehouse/", "src/Product/ProductStock", "src/Order/OrderReservation"],
+    "Shipping": ["src/Product/ProductWeight", "src/Order/OrderShipment", "src/User/UserAddress", "src/Warehouse/PackingRules"],
+    "Payment": ["src/Payment/", "src/Order/OrderPayment", "src/User/UserPaymentMethod"],
+    "Identity": ["src/User/"]
+  }
+}

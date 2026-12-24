@@ -1,0 +1,109 @@
+# PROGRESS — đọc file này trước
+
+> Cập nhật: **2026-12-24** · Đang ở: **Module 0 xong, chờ người học dùng thử và duyệt Module 1**
+
+## Việc còn mở
+
+- [ ] Người học làm thử Module 0, góp ý độ khó và thời lượng (SPEC §7 là ước lượng).
+- [ ] URL remote cho repo → chưa push, mới commit local trên `develop`.
+- [ ] Module 1 (Lab 04–08): chỉ bắt đầu khi được duyệt.
+
+## Trạng thái lab
+
+"Xong" = nội dung đã soạn và kiểm chứng. Trạng thái **học** nằm ở Jira, do người học tự chuyển.
+
+| Lab | Tên | Jira | Soạn |
+|---|---|---|---|
+| 00 | Vì sao (không) microservices | TECH-214 | ✅ xong |
+| 01 | Ranh giới service | TECH-215 | ✅ xong |
+| 02 | Database per service | TECH-216 | ✅ xong |
+| 03 | Nền tảng local (Aspire) | TECH-217 | ✅ xong |
+| 04 | API contract, idempotency | TECH-218 | — |
+| 05 | gRPC nội bộ | TECH-219 | — |
+| 06 | Gateway & BFF | TECH-220 | — |
+| 07 | Resilience | TECH-221 | — |
+| 08 | Từ gọi API sang event | TECH-222 | — |
+| 09 | Kafka | TECH-223 | — |
+| 10 | Schema evolution | TECH-224 | — |
+| 11 | CDC outbox | TECH-225 | — |
+| 12 | CQRS read model | TECH-226 | — |
+| 13 | Cache phân tán | TECH-227 | — |
+| 14 | Flash sale | TECH-228 | — |
+| 15 | Temporal | TECH-229 | — |
+| 16 | Danh tính service | TECH-230 | — |
+| 17 | OpenFGA | TECH-231 | — |
+| 18 | Contract testing | TECH-232 | — |
+| 19 | Chiến lược test | TECH-233 | — |
+| 20 | Observability | TECH-234 | — |
+| 21 | SLO | TECH-235 | — |
+| 22 | Load & capacity | TECH-236 | — |
+| 23 | Chẩn đoán production | TECH-237 | — |
+| 24 | Container image | TECH-238 | — |
+| 25 | Kubernetes không downtime | TECH-239 | — |
+| 26 | GitOps | TECH-240 | — |
+| 27 | Chuỗi cung ứng | TECH-241 | — |
+| 28 | Config & secret | TECH-242 | — |
+| 29 | KEDA | TECH-243 | — |
+| 30 | Progressive delivery | TECH-244 | — |
+| 31 | Service mesh | TECH-245 | — |
+| 32 | Chaos | TECH-246 | — |
+| 33 | Disaster recovery | TECH-247 | — |
+| 34 | GraphQL Federation | TECH-248 | — |
+| 35 | Dapr | TECH-249 | — |
+| 36 | Multi-tenant cells | TECH-250 | — |
+| 37 | Multi-region | TECH-251 | — |
+| 38 | AI agent | TECH-252 | — |
+| 39 | Capstone | TECH-253 | — |
+
+### Kết quả test Module 0 (chạy lại 2026-12-24)
+
+| | `solution/` | `start/` (cố ý đỏ) |
+|---|---|---|
+| Lab 00 | 12/12 xanh | 8 đỏ, 4 xanh |
+| Lab 01 | 13/13 xanh | 11 đỏ, 2 xanh |
+| Lab 02 (cần Docker) | 20/20 xanh | 14 đỏ, 6 xanh |
+| Lab 03 (1 test cần Docker) | 16/16 xanh | 15 đỏ, 1 xanh |
+| `system/` | 16/16 xanh | |
+
+## Quyết định đã chốt
+
+- 2026-12-23: duyệt SPEC với toàn bộ mặc định ở §10 (40 lab, lát cắt + `system/`, kind local, Keycloak, Jira/Confluence, git `develop`).
+- ADR nằm trong `solution/docs/` của từng lab (ADR-001 → 004), không gom về `docs/adr/`.
+- Mã ticket: `SF-4<NN>1` với NN là số lab: Lab 00 = `SF-4001`, Lab 01 = `SF-4011`, Lab 39 = `SF-4391`. Ticket phụ dùng số cuối 2–9.
+- WolverineFx giữ 6.68.4, Marten không dùng bản 10: các bản mới kéo Npgsql 11, lệch EF Core 10.
+
+## Khác với SPEC khi làm
+
+- Lab 01: lịch sử commit là **dữ liệu mô phỏng** (README ghi rõ); công cụ chạy được trên repo thật bằng `--git`.
+- Lab 02: tải đặt hàng sinh bằng lệnh `rehearse` (C#), không dùng k6; khoá chuyển phase là advisory lock (lý do và số đo trong ADR-003).
+- Lab 03: ba service trong `system/` dùng chung user `postgres`, mỗi service một database. Tài khoản riêng để Lab 28.
+- YamlDotNet ghim 18.1.2 trong `Directory.Packages.props` vì Aspire 17.0.2 kéo bản có lỗ hổng GHSA-r5w3-c3gf-w53h. Bỏ ghim khi Aspire nâng.
+
+## Chưa kiểm chứng
+
+- Chưa mở Aspire dashboard để xem tận mắt các bước 🔭 của Lab 03 (test toàn hệ thống đã phủ việc đặt đơn và dừng Inventory).
+- Chưa có người học làm thử: số giờ mỗi lab là ước lượng.
+
+## Phiên bản đã pin
+
+Nguồn đúng là `Directory.Packages.props` và `global.json`. Chính: .NET SDK 10.0.100 (rollForward latestFeature), Aspire 17.0.2, Npgsql 10.0.3,
+xUnit v3 4.0.4, Testcontainers 4.17.0, OpenTelemetry 1.22.0, image `postgres:17-alpine`, `grafana/k6:2.4.0`.
+
+## Cổng đang dùng
+
+| Lab | Cổng |
+|---|---|
+| 00 | 5100–5103 |
+| 01 | 5110 |
+| 02 | 5120–5129, PostgreSQL 5434 |
+| 03 | 5130–5139 |
+
+## Atlassian
+
+- cloudId `92c1001b-bcfa-49c1-ba09-80f0d1ce60ac`, project `TECH`, space `TECH` (id `6750210`).
+- Epic **TECH-213**; story Lab NN = **TECH-(214 + NN)**, từ TECH-214 đến TECH-253.
+- Confluence, trang cha **Microservices Labs**: id `224493574`. Trang con:
+
+| Module | Trang | ID |
+|---|---|---|
+| 0 | Microservices Module 0 – Foundations & Decomposition | `224493594` |

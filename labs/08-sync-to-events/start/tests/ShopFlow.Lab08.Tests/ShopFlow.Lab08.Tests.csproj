@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Testcontainers.PostgreSQL" />
+    <PackageReference Include="Testcontainers.RabbitMq" />
+    <PackageReference Include="NJsonSchema" />
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ShopFlow.Ordering\ShopFlow.Ordering.csproj" />
+    <ProjectReference Include="..\..\src\ShopFlow.Services\ShopFlow.Services.csproj" />
+  </ItemGroup>
+  <ItemGroup><None Include="..\..\contracts\ordering.asyncapi.yaml" Link="ordering.asyncapi.yaml" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+</Project>

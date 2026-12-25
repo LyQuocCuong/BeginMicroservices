@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Catalog, Inventory and the consumers. One binary, one role per process, one database per role. -->
+  <ItemGroup><ProjectReference Include="..\ShopFlow.Messaging\ShopFlow.Messaging.csproj" /></ItemGroup>
+</Project>

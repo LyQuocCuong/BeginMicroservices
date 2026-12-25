@@ -60,6 +60,14 @@
 | 07 | Circuit breaker khác bulkhead thế nào? | Bulkhead giới hạn số lời gọi cùng lúc, có tác dụng từ giây đầu. Breaker cần đủ lỗi mới mở, sau đó ngừng gọi hẳn để cả hai bên được nghỉ. Breaker không thấy "chậm" nếu thiếu timeout. |
 | 07 | Hệ thống không tự hồi phục dù nguyên nhân gốc đã hết, làm gì? | Giảm mạnh tải hoặc tắt retry, bỏ hàng chờ cũ, rồi mở lại dần. Chỉ restart thì cơn retry đang chờ sẽ đè service mới. Về lâu dài: deadline, hàng chờ ngắn, retry budget. |
 | 07 | Gọi thanh toán bị timeout thì trả lời khách thế nào? | Kết quả là "không biết", không phải "lỗi". Lưu đơn ở trạng thái chờ thanh toán, hỏi lại sau với cùng idempotency key. |
+| 08 | Bước nào của checkout bắt buộc đồng bộ? | Bước mà câu trả lời làm thay đổi điều nói với khách ngay lúc đó, thường là giữ hàng. Mail, điểm, thống kê là hệ quả nên đi bằng event. Trừ tiền tuỳ nghiệp vụ. |
+| 08 | 5 service nối tiếp, mỗi cái 99,9%: độ sẵn sàng? | 0,999⁵ ≈ 99,5%, khoảng 216 phút lỗi trong 30 ngày thay vì 43 (giả định lỗi độc lập). Bớt mắt xích phải chờ hiệu quả hơn nâng từng service. |
+| 08 | Event mỏng hay event dày? | Mặc định dày vừa đủ để bên nhận không phải gọi lại. Mỏng khi dữ liệu lớn, nhạy cảm hoặc phải mới nhất. Mỏng tạo tải ngược và làm bên nhận phụ thuộc bên gửi; dày thì khó đổi cấu trúc và nhân bản dữ liệu. |
+| 08 | Framework đã có inbox, sao vẫn cần khoá nghiệp vụ? | Inbox nhận ra message theo id và chỉ nhớ một thời gian. Cùng một đơn trong message mới (phát lại, replay) thì chỉ `orderId` mới bắt được. |
+| 08 | Service giữ bản sao dữ liệu của service khác, làm sao biết bản sao còn dùng được? | Đo tuổi của luồng event bằng heartbeat, không phải tuổi của từng dòng. Có luật viết ra: mới thì dùng, cũ thì hỏi, quá hạn thì từ chối. |
+| 08 | Broker chết thì API có chết theo không? | Có outbox thì không, với điều kiện request không chờ bước gửi. Broker bị treo nguy hiểm hơn broker tắt hẳn, vì lời gọi không trả lỗi mà cứ đứng đó. |
+| 08 | Khi nào choreography nên đổi sang orchestration? | Khi không ai trả lời được đơn đang ở bước nào, khi một bước phải chờ nhiều bước khác, có hẹn giờ hay chờ duyệt, hoặc khi event thật ra là mệnh lệnh. |
+| 08 | Vì sao không chia sẻ DLL chứa class event? | Mọi service phải nâng cấp cùng nhau. Dùng tên `type` có version và một tài liệu AsyncAPI có test; mỗi bên khai báo field mình cần và bỏ qua field lạ. |
 | 09 | Kafka giữ thứ tự ở mức nào? | Trong một partition. Cùng key thì cùng partition, miễn là số partition không đổi và mọi producer dùng chung cách băm. |
 | 09 | Consumer nhiều hơn partition thì sao? | Phần dư ngồi chờ. Số partition là mức song song tối đa của một group. |
 | 09 | Commit offset lúc nào? | Sau khi đã lưu kết quả. Crash ở giữa thì event đến lần nữa, nên chỗ lưu phải idempotent. Commit trước thì crash là mất, mà lag vẫn về 0. |

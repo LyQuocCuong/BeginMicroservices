@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Starts the services as child processes and measures them from the outside. The references only make sure they are built. -->
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ShopFlow.Ordering\ShopFlow.Ordering.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\ShopFlow.Services\ShopFlow.Services.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

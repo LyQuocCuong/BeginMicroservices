@@ -22,7 +22,7 @@
 | 05 | gRPC nội bộ | TECH-219 | ✅ xong |
 | 06 | Gateway & BFF | TECH-220 | ✅ xong |
 | 07 | Resilience | TECH-221 | ✅ xong |
-| 08 | Từ gọi API sang event | TECH-222 | — |
+| 08 | Từ gọi API sang event | TECH-222 | ✅ xong |
 | 09 | Kafka | TECH-223 | ✅ xong |
 | 10 | Schema evolution | TECH-224 | — |
 | 11 | CDC outbox | TECH-225 | — |
@@ -73,6 +73,7 @@
 | Lab 05 | 26/26 xanh | 13 đỏ, 13 xanh |
 | Lab 06 | 26/26 xanh | 20 đỏ, 6 xanh |
 | Lab 07 | 34/34 xanh | 22 đỏ, 12 xanh |
+| Lab 08 | 41/41 xanh | 32 đỏ, 9 xanh |
 | Lab 09 | 19/19 xanh | 12 đỏ, 7 xanh |
 
 ## Quyết định đã chốt
@@ -91,6 +92,7 @@
 - Lab 04: cổng chặn breaking change dùng `oasdiff` (container), chưa chạy trong CI thật.
 - Lab 06: Ordering, Catalog, Shipping là một project chạy thành 3 process; database của Ordering là giả lập. Test đếm RAM 3 gateway từng đỏ một lần, chưa rõ nguyên nhân.
 - Lab 07: tài nguyên cạn là pool PostgreSQL (30), không phải thread; tải sinh bằng công cụ C# open-loop, không dùng k6.
+- Lab 08: Payment cũng chuyển sang event (đơn bắt đầu ở `Pending`). 33 lỗi listener RabbitMQ gặp một lần khi bị dừng giữa chừng, không tái hiện được trong 4 lần chạy đủ.
 - Lab 09: `acks=1` không mất event trong 3 lần đo; README giải thích vì sao vẫn không an toàn.
 - Cổng hạ tầng từ Lab 04: `20000 + NN*100`. Container và volume đặt tên `sfNN-…`.
 - YamlDotNet ghim 18.1.2 trong `Directory.Packages.props` vì Aspire 17.0.2 kéo bản có lỗ hổng GHSA-r5w3-c3gf-w53h. Bỏ ghim khi Aspire nâng.

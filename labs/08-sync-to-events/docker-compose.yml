@@ -1,0 +1,39 @@
+# Lab 08 only. Demo credentials, never used outside this machine.
+#   docker compose up -d --wait
+#   docker compose down -v      (removes the containers AND their data)
+name: sf08-events
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: sf08-postgres
+    command: ["postgres", "-c", "max_connections=400"]
+    environment:
+      POSTGRES_USER: shopflow
+      POSTGRES_PASSWORD: shopflow_dev
+      POSTGRES_DB: shopflow
+    ports:
+      - "20832:5432"
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shopflow -d shopflow"]
+      interval: 2s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4.4-management
+    container_name: sf08-rabbitmq
+    hostname: sf08-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: shopflow
+      RABBITMQ_DEFAULT_PASS: shopflow_dev
+    ports:
+      - "20872:5672"
+      - "20873:15672"
+    mem_limit: 1g
+    healthcheck:
+      # The check runs as root. Started before the broker, it would create the Erlang cookie as root and the broker could
+      # not read it ("Error when reading .erlang.cookie: eacces"). So: only after the broker has written its own cookie.
+      test: ["CMD-SHELL", "test -s /var/lib/rabbitmq/.erlang.cookie && rabbitmq-diagnostics -q check_port_connectivity"]
+      interval: 3s
+      timeout: 10s
+      retries: 30

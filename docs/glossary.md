@@ -79,6 +79,16 @@
 | Load shedding | Server quá tải tự từ chối sớm một phần request, thay vì để tất cả cùng chậm | 07 |
 | Hedging | Sau một lúc chưa có trả lời thì gửi thêm một request giống hệt, lấy câu trả lời đến trước. Chỉ dùng cho việc đọc | 07 |
 | Metastable failure | Nguyên nhân gốc đã hết nhưng hệ thống vẫn hỏng, vì tải do chính sự cố sinh ra tự nuôi nó | 07 |
+| Temporal coupling | Hai service phải sống cùng lúc thì việc mới xong; gọi đồng bộ nối tiếp tạo ra nó, event qua queue bỏ nó đi | 08 |
+| Event notification (event mỏng) | Event chỉ báo "có chuyện vừa xảy ra" kèm mã; bên nhận gọi lại để lấy chi tiết | 08 |
+| Event-carried state transfer (event dày) | Event mang đủ dữ liệu để bên nhận làm việc hoặc tự giữ một bản sao mà không cần gọi lại | 08 |
+| Heartbeat (của luồng event) | Tin nhắn định kỳ "tới giờ này tôi đã kể hết"; nhờ nó phân biệt được "không có gì đổi" với "đường event bị đứt" | 08 |
+| Transactional outbox | Ghi event vào cùng transaction với dữ liệu, gửi sau commit; Wolverine quản lý bảng và việc gửi lại | 08 |
+| Inbox | Bảng lưu message đã nhận để bỏ qua bản gửi lại cùng `id`; Wolverine mặc định nhớ 5 phút | 08 |
+| Khoá nghiệp vụ (business key) | Mã có nghĩa trong nghiệp vụ như `orderId`, dùng để chống trùng khi cùng một việc đến trong message khác | 08 |
+| AsyncAPI | Tài liệu máy đọc được cho API dạng message: kênh, message, chiều gửi/nhận; vai trò như OpenAPI với REST | 08 |
+| CloudEvents | Chuẩn metadata chung cho event: `id`, `source`, `type`, `specversion` bắt buộc | 08 |
+| Choreography | Các service tự phản ứng với event của nhau, không có nơi điều khiển chung; ngược với orchestration | 08 |
 | Topic, partition | Topic là một log chỉ ghi thêm, chia thành nhiều partition. Thứ tự chỉ được giữ trong **một** partition | 09 |
 | Offset | Số thứ tự của event trong partition. Offset đã commit là event **kế tiếp** cần đọc, không phải event cuối đã làm | 09 |
 | Consumer group | Các consumer cùng `group.id` chia nhau partition; mỗi partition chỉ thuộc một consumer của group. Mỗi group có vị trí đọc riêng | 09 |

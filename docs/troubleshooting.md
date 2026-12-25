@@ -46,6 +46,11 @@
 | `TaskCanceledException` sau 100 giây dù pipeline có timeout riêng | `HttpClient.Timeout` mặc định 100 giây vẫn chạy bên ngoài pipeline | Đặt `Timeout.InfiniteTimeSpan` khi pipeline đã quản lý thời gian | 07 |
 | Lỗi build `EXTEXP0001` | Overload `IsTransient(outcome, cancellationToken)` còn thử nghiệm | Dùng overload một tham số | 07 |
 | Restart service xong vài giây lại chết | Retry đang chờ từ các tầng trên đổ xuống cùng lúc | Giảm tải hoặc tắt retry trước, restart sau | 07 |
+| Request đứng khi RabbitMQ bị treo dù đã có outbox | Request `await FlushOutgoingMessagesAsync()`, hàm này chờ lần gửi đầu tiên | Không chờ bước gửi sau commit; event đã nằm trong outbox | 08 |
+| Sau khi service bị kill, message lấy lại từ inbox có mọi field `null` rồi vào DLQ | Wolverine 6.68.4 và `content_type: application/cloudevents+json` | Giữ `application/json` cho message dùng `InteropWithCloudEvents()` | 08 |
+| RabbitMQ thoát lúc bật: `Error when reading .erlang.cookie: eacces` | Healthcheck chạy bằng root trước broker và tạo cookie của root | Healthcheck chỉ chạy `rabbitmq-diagnostics` khi file cookie đã có | 08 |
+| Checkout vẫn xanh nhưng khách không nhận được mail | Consumer không theo kịp hoặc message nằm trong DLQ | Cảnh báo theo độ dài queue, tuổi message cũ nhất và số message trong DLQ | 08 |
+| Chống trùng chạy đúng trong test, chạy tay vẫn trùng | Bảng cũ được tạo trước khi thêm khoá chính (`CREATE TABLE IF NOT EXISTS`) | `docker compose down -v` ở lab; hệ thật thì viết migration | 08 |
 | Tua lại bị từ chối: `Unknown member` / `still has running consumers` dù đã tắt consumer | Consumer bị kill nên broker còn chờ hết session (45 giây mặc định) | Đợi hết session, hoặc dừng consumer tử tế (`Close()`) | 09 |
 | Container khác kết nối `sf09-kafka-1:9092`, rồi báo không tới được `localhost:20901` | Nhầm listener: sau lần kết nối đầu, broker trả về địa chỉ trong `advertised.listeners` và client dùng địa chỉ đó | Từ Windows dùng `localhost:2090x`, từ container dùng `sf09-kafka-N:19092` | 09 |
 | Consumer mới không thấy event cũ | `auto.offset.reset` mặc định là `latest` | Đặt `Earliest` cho group cần đủ dữ liệu | 09 |

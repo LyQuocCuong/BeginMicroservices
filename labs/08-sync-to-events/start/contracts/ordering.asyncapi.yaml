@@ -1,0 +1,195 @@
+# The contract of the Ordering service for everything it says and hears through the broker.
+# WireContractTests compares the real messages with this file. Change the file first, then the code.
+asyncapi: 3.1.0
+info:
+  title: ShopFlow Ordering events
+  version: 1.0.0
+  description: |
+    Every message is a CloudEvents 1.0 document in structured mode (one JSON object with the attributes and `data`).
+
+    Rules for subscribers:
+    - Delivery is at least once. Use `data.orderId` (business key) to make a repeated event harmless.
+    - Events of different orders can arrive in any order.
+    - Ignore fields you do not know. New optional fields can appear in v1; a breaking change gets a new `type` (v2).
+# CloudEvents would like application/cloudevents+json here. Wolverine 6.68 sends application/json, and with the other value
+# it cannot read a stored message again after a crash (README, "Lỗi thường gặp"). The document says what is really sent.
+defaultContentType: application/json
+
+servers:
+  local:
+    host: localhost:20872
+    protocol: amqp
+    description: RabbitMQ of the lab (docker-compose.yml)
+
+channels:
+  orderPlaced:
+    address: order.placed
+    title: An order was accepted
+    messages:
+      orderPlaced:
+        $ref: '#/components/messages/OrderPlaced'
+    bindings:
+      amqp: { is: routingKey, exchange: { name: shopflow.orders, type: topic, durable: true } }
+  orderCancelled:
+    address: order.cancelled
+    title: An order will not be delivered
+    messages:
+      orderCancelled:
+        $ref: '#/components/messages/OrderCancelled'
+    bindings:
+      amqp: { is: routingKey, exchange: { name: shopflow.orders, type: topic, durable: true } }
+  paymentSettled:
+    address: payment.settled
+    messages:
+      paymentSettled:
+        $ref: '#/components/messages/PaymentSettled'
+    bindings:
+      amqp: { is: routingKey, exchange: { name: shopflow.payments, type: topic, durable: true } }
+  priceChanged:
+    address: price.changed
+    messages:
+      priceChanged:
+        $ref: '#/components/messages/PriceChanged'
+    bindings:
+      amqp: { is: routingKey, exchange: { name: shopflow.catalog, type: topic, durable: true } }
+  priceFeedHeartbeat:
+    address: price.heartbeat
+    messages:
+      priceFeedHeartbeat:
+        $ref: '#/components/messages/PriceFeedHeartbeat'
+    bindings:
+      amqp: { is: routingKey, exchange: { name: shopflow.catalog, type: topic, durable: true } }
+
+operations:
+  announceOrderPlaced: { action: send, channel: { $ref: '#/channels/orderPlaced' } }
+  announceOrderCancelled: { action: send, channel: { $ref: '#/channels/orderCancelled' } }
+  hearPaymentSettled: { action: receive, channel: { $ref: '#/channels/paymentSettled' } }
+  hearPriceChanged: { action: receive, channel: { $ref: '#/channels/priceChanged' } }
+  hearPriceFeedHeartbeat: { action: receive, channel: { $ref: '#/channels/priceFeedHeartbeat' } }
+
+components:
+  messages:
+    OrderPlaced:
+      name: com.shopflow.ordering.order-placed.v1
+      title: Order placed
+      summary: Published once per accepted order.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/CloudEvent'
+          - type: object
+            properties:
+              type: { type: string, enum: [com.shopflow.ordering.order-placed.v1] }
+              data: { $ref: '#/components/schemas/OrderPlaced' }
+      examples:
+        - name: two-products
+          payload:
+            specversion: '1.0'
+            id: 08df61df-aec8-344d-0015-5df4bc8f0000
+            source: ordering
+            type: com.shopflow.ordering.order-placed.v1
+            time: '2026-12-25T09:30:00.0000000+00:00'
+            datacontenttype: application/json; charset=utf-8
+            data:
+              orderId: 98ddb7bb-71b9-4526-a7aa-b45f9c642c16
+              customerId: C-1042
+              placedAt: '2026-12-25T09:30:00+00:00'
+              currency: USD
+              total: 47.5
+              lines:
+                - { sku: SKU-001, quantity: 2, unitPrice: 11 }
+                - { sku: SKU-015, quantity: 1, unitPrice: 25.5 }
+    OrderCancelled:
+      name: com.shopflow.ordering.order-cancelled.v1
+      title: Order cancelled
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/CloudEvent'
+          - type: object
+            properties:
+              type: { type: string, enum: [com.shopflow.ordering.order-cancelled.v1] }
+              data: { $ref: '#/components/schemas/OrderCancelled' }
+    PaymentSettled:
+      name: com.shopflow.payment.payment-settled.v1
+      title: Payment settled (owned by Payment)
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/CloudEvent'
+          - type: object
+            properties:
+              type: { type: string, enum: [com.shopflow.payment.payment-settled.v1] }
+              data: { $ref: '#/components/schemas/PaymentSettled' }
+    PriceChanged:
+      name: com.shopflow.catalog.price-changed.v1
+      title: Price changed (owned by Catalog)
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/CloudEvent'
+          - type: object
+            properties:
+              type: { type: string, enum: [com.shopflow.catalog.price-changed.v1] }
+              data: { $ref: '#/components/schemas/PriceChanged' }
+    PriceFeedHeartbeat:
+      name: com.shopflow.catalog.price-feed-heartbeat.v1
+      title: Everything up to asOf was published (owned by Catalog)
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/CloudEvent'
+          - type: object
+            properties:
+              type: { type: string, enum: [com.shopflow.catalog.price-feed-heartbeat.v1] }
+              data: { $ref: '#/components/schemas/PriceFeedHeartbeat' }
+
+  schemas:
+    CloudEvent:
+      type: object
+      description: The CloudEvents 1.0 attributes used by ShopFlow. `source` + `id` is unique; a repeated event keeps its `id`.
+      required: [specversion, id, source, type, time, datacontenttype, data]
+      properties:
+        specversion: { type: string, enum: ['1.0'] }
+        id: { type: string, format: uuid }
+        source: { type: string, minLength: 1, description: The service that published the event }
+        type: { type: string, minLength: 1 }
+        time: { type: string, format: date-time }
+        datacontenttype: { type: string }
+        data: { type: object }
+    # TODO Lab 08 (5): write down what is really sent (src/ShopFlow.Ordering/Events.cs) and what a subscriber may rely on:
+    # every field with type and format, what is required, the currency as three capital letters, at least one line (there is
+    # an OrderLine schema below). Say in the description what is NOT in the event, and why.
+    OrderPlaced:
+      type: object
+      required: [orderId]
+      properties:
+        orderId: { type: string, format: uuid }
+    OrderLine:
+      type: object
+      required: [sku, quantity, unitPrice]
+      properties:
+        sku: { type: string, minLength: 1 }
+        quantity: { type: integer, minimum: 1 }
+        unitPrice: { type: number, minimum: 0, description: The price the customer agreed to }
+    OrderCancelled:
+      type: object
+      required: [orderId, reason]
+      properties:
+        orderId: { type: string, format: uuid }
+        reason: { type: string }
+    PaymentSettled:
+      type: object
+      required: [orderId, approved]
+      properties:
+        orderId: { type: string, format: uuid }
+        approved: { type: boolean }
+        reason: { type: [string, 'null'], description: Only when approved is false }
+    PriceChanged:
+      type: object
+      required: [sku, amount, version, changedAt]
+      properties:
+        sku: { type: string }
+        amount: { type: number, minimum: 0 }
+        version: { type: integer, description: Grows by one with every change of this product. Lower or equal = old news. }
+        changedAt: { type: string, format: date-time }
+    PriceFeedHeartbeat:
+      type: object
+      required: [asOf]
+      properties:
+        asOf: { type: string, format: date-time }

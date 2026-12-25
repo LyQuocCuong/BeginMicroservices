@@ -83,3 +83,11 @@
 | 10 | Consumer gặp event không đọc được thì làm gì? | Phân biệt lỗi của event với sự cố xung quanh. Sự cố thì chờ, thử lại. Event hỏng thì chép sang DLQ, đợi xác nhận, rồi mới dời offset. |
 | 10 | DLQ ảnh hưởng thứ tự ra sao? | Bỏ qua event 2 mà làm event 3 là vỡ thứ tự của key. Cần thứ tự thì đỗ luôn các event sau của key đó tới khi sửa xong. |
 | 10 | Version mới trong topic cũ hay topic mới? | Upcaster nối được cũ với mới thì ở lại topic cũ. Đổi key, số partition hoặc ý nghĩa thì tạo topic mới và chạy song song. |
+| 12 | Khách vừa đặt xong mà không thấy đơn, xử lý thế nào? | Trang xác nhận dùng dữ liệu lệnh ghi trả về; trang lịch sử gửi mã đơn + version và chờ có giới hạn; quá hạn thì báo "đang xử lý". |
+| 12 | API composition hay read model? | Composition trước, nhớ gộp lượt gọi. Read model khi phải lọc, sắp xếp, đếm qua nhiều service, đọc nhiều, hoặc phải sống khi service nguồn hỏng. |
+| 12 | `OrderShipped` đến trước `OrderPaid` thì sao? | Áp dụng theo số thứ tự của đơn: nhỏ hơn là trùng, kế tiếp thì làm, lớn hơn thì cất và báo thiếu. Event mang toàn bộ trạng thái thì chỉ cần giữ version cao nhất. |
+| 12 | Kafka giữ thứ tự theo key rồi, sao còn cần version? | Nó giữ thứ tự **ghi vào**. Gửi lại, hai relay, dead letter đẩy lại hay tăng partition làm sai thứ tự từ trước đó; at-least-once làm event trùng. |
+| 12 | Đổi analyzer hoặc cấu trúc read model mà không downtime? | Dựng thế hệ mới bằng consumer group mới, so khớp từng document, đổi alias trong một request, giữ thế hệ cũ chạy tiếp để quay lui. |
+| 12 | Dựng lại từ topic có gì cần để ý? | Topic còn đủ event từ đầu không. Lag bằng 0 không chứng minh là đủ, phải so khớp. Thiếu thì dùng snapshot rồi đọc tiếp. |
+| 12 | Xoá dữ liệu cá nhân khi event nằm trong Kafka? | Crypto-shredding: xoá khoá trước, rồi lau mọi read model, cache, kho dữ liệu; nhớ bản sao lưu của kho khoá. |
+| 12 | Ghi hai kho (MongoDB và Elasticsearch) mà không có transaction chung thì sao? | Ghi cả hai rồi mới commit offset, mỗi lần ghi đều idempotent, lô nào lỗi thì chạy lại cả lô. |

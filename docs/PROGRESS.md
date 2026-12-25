@@ -6,6 +6,7 @@
 
 - [ ] Người học làm thử Module 0, góp ý độ khó và thời lượng (SPEC §7 là ước lượng).
 - [x] Remote: `https://github.com/LyQuocCuong/BeginMicroservices` (riêng tư), đã push `develop` ngày 2026-12-24.
+- [ ] Lab 09 và 10 tính lag bằng `ListConsumerGroupOffsetsAsync`, có thể làm process crash trên broker mới tạo (lỗi Confluent.Kafka 2.16.0, gặp ở Lab 12). Đã ghi vào 🧯; đổi sang `consumer.Committed()` khi sửa hai lab này.
 - [ ] Soạn Lab 04–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
 
 ## Trạng thái lab
@@ -26,7 +27,7 @@
 | 09 | Kafka | TECH-223 | ✅ xong |
 | 10 | Schema evolution | TECH-224 | ✅ xong |
 | 11 | CDC outbox | TECH-225 | — |
-| 12 | CQRS read model | TECH-226 | — |
+| 12 | CQRS read model | TECH-226 | ✅ xong |
 | 13 | Cache phân tán | TECH-227 | — |
 | 14 | Flash sale | TECH-228 | — |
 | 15 | Temporal | TECH-229 | — |
@@ -76,6 +77,7 @@
 | Lab 08 | 41/41 xanh | 32 đỏ, 9 xanh |
 | Lab 09 | 19/19 xanh | 12 đỏ, 7 xanh |
 | Lab 10 | 31/31 xanh | 23 đỏ, 8 xanh |
+| Lab 12 | 37/37 xanh | 18 đỏ, 19 xanh |
 
 ## Quyết định đã chốt
 
@@ -97,6 +99,7 @@
 - Lab 09: `acks=1` không mất event trong 3 lần đo; README giải thích vì sao vẫn không an toàn.
 - Cổng hạ tầng từ Lab 04: `20000 + NN*100`. Container và volume đặt tên `sfNN-…`.
 - Lab 10: dùng Apicurio 3.4.1 (SPEC ghi 3.3). File `ci/schema-check.yml` chưa chạy trên GitHub; lệnh bên trong đã thử đủ mã thoát 0, 1, 2.
+- Lab 12: năm service giả lập trong một host; topic giữ event vô thời hạn vì dựng lại read model cần đủ event. Client Elasticsearch 9.6.2 chạy với server 9.5.8, chưa được hỗ trợ chính thức.
 - YamlDotNet ghim 18.1.2 trong `Directory.Packages.props` vì Aspire 17.0.2 kéo bản có lỗ hổng GHSA-r5w3-c3gf-w53h. Bỏ ghim khi Aspire nâng.
 
 ## Chưa kiểm chứng

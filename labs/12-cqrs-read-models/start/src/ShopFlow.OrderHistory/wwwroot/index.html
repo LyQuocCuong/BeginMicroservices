@@ -1,0 +1,48 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>ShopFlow - my orders</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem }
+  li.pending { opacity: .55 } li.pending::after { content: " (being processed)" }
+  button { margin: 0 .5rem .5rem 0 } #note { min-height: 1.5rem; color: #a33 }
+</style>
+<h1>My orders</h1>
+<p>Each button places an order in Ordering (port 5220) and then reads the history from the read model (port 5221).</p>
+<button data-mode="none">1. Just reload the list</button>
+<button data-mode="token">2. Reload with orderId + version</button>
+<button data-mode="optimistic">3. Show my order now, confirm later</button>
+<p id="note"></p>
+<ul id="list"></ul>
+<script>
+const customer = 'C-00007', $ = id => document.getElementById(id);
+const line = (o, pending) => `<li class="${pending ? 'pending' : ''}">${o.orderId} - ${o.status} - ${o.amount.toLocaleString('vi-VN')} VND</li>`;
+
+async function load(order) {
+  const query = order ? `&orderId=${order.orderId}&version=${order.version}` : '';
+  return (await fetch(`/customers/${customer}/orders?take=8${query}`)).json();
+}
+function show(page, mine) {
+  const known = !mine || page.orders.some(o => o.orderId === mine.orderId && o.version >= mine.version);
+  $('list').innerHTML = (known ? '' : line(mine, true)) + page.orders.map(o => line(o)).join('');
+  return known;
+}
+document.querySelectorAll('button').forEach(button => button.onclick = async () => {
+  $('note').textContent = '';
+  const created = await fetch('/shop/orders', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ customerId: customer, sku: 'SKU-0001', quantity: 1 }) });
+  const order = await created.json();                 // the answer of the WRITE already holds everything the page needs
+  if (button.dataset.mode === 'none') {
+    const page = await load();
+    show(page);
+    if (!page.orders.some(o => o.orderId === order.orderId)) $('note').textContent = `Where is ${order.orderId}? Not in the read model yet.`;
+  } else if (button.dataset.mode === 'token') {
+    const page = await load(order);
+    show(page);
+    if (!page.upToDate) $('note').textContent = 'Your last change will appear in a moment.';
+  } else {
+    let known = show(await load(), order);
+    for (let i = 0; i < 10 && !known; i++) known = show(await load(order), order);
+  }
+});
+load().then(page => show(page));
+</script>

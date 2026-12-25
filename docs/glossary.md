@@ -109,3 +109,13 @@
 | Upcaster | Đoạn code đổi event kiểu cũ thành kiểu hôm nay, là nơi duy nhất biết về version cũ | 10 |
 | Poison message | Event thử bao nhiêu lần cũng lỗi; không xử lý thì chặn cả partition | 10 |
 | Dead-letter topic (DLQ) | Topic thường chứa bản sao event đã chịu thua, kèm header nói lý do và vị trí gốc | 10 |
+| CQRS | Tách model để ghi khỏi model để đọc. Không bắt buộc hai database, cũng không bắt buộc event sourcing | 12 |
+| Read model (materialized view) | Bản dữ liệu ghép sẵn theo đúng màn hình cần, cập nhật từ event, xoá đi dựng lại được | 12 |
+| Projection | Hàm biến "document cũ + event" thành document mới | 12 |
+| Version theo đơn | Số thứ tự event do service chủ của đơn đánh; read model chỉ áp dụng số kế tiếp | 12 |
+| Gap | Event ở giữa chưa tới. Event đến sớm được cất lại, đơn đứng yên và được báo cáo | 12 |
+| Read your own writes | Người vừa ghi phải đọc thấy thay đổi của mình; ở đây là gửi kèm mã đơn + version và chờ có giới hạn | 12 |
+| Optimistic UI | Giao diện hiện kết quả ngay, đánh dấu "đang xử lý", rồi xác nhận sau | 12 |
+| Thế hệ (blue/green read model) | Mỗi lần dựng là một collection, index và consumer group riêng; so khớp rồi mới đổi con trỏ, alias | 12 |
+| External version | Elasticsearch nhận số version từ bên ngoài và từ chối bản không cao hơn (409) | 12 |
+| Crypto-shredding | Mã hoá dữ liệu cá nhân bằng khoá riêng từng người; xoá khoá là mọi bản sao trong log không đọc được nữa | 12 |

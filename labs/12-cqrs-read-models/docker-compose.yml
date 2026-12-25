@@ -1,0 +1,81 @@
+# Kafka (one broker), MongoDB and Elasticsearch. Local only: no login, no encryption.
+#   docker compose up -d --wait
+#   docker compose down -v      (removes the containers AND their data)
+# From Windows: Kafka localhost:21201, MongoDB localhost:21202, Elasticsearch http://localhost:21203
+name: sf12-readmodels
+
+services:
+  kafka:
+    image: apache/kafka:4.4.0
+    container_name: sf12-kafka
+    hostname: sf12-kafka
+    mem_limit: 700m
+    ports: ["21201:9092"]
+    environment:
+      CLUSTER_ID: c2YxMi1rYWZrYS1sYWItMA
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx384m
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@sf12-kafka:9093
+      KAFKA_LISTENERS: INTERNAL://:19092,EXTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://sf12-kafka:19092,EXTERNAL://localhost:21201
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1        # one broker to save memory; Lab 09 runs three
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      KAFKA_GROUP_CONSUMER_MIN_SESSION_TIMEOUT_MS: 10000
+      KAFKA_GROUP_CONSUMER_SESSION_TIMEOUT_MS: 10000
+      KAFKA_GROUP_CONSUMER_MIN_HEARTBEAT_INTERVAL_MS: 2000
+      KAFKA_GROUP_CONSUMER_HEARTBEAT_INTERVAL_MS: 2000
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:19092 > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+    volumes: ["kafka:/var/lib/kafka/data"]
+
+  mongo:
+    image: mongo:8.0.40
+    container_name: sf12-mongo
+    mem_limit: 768m
+    command: ["--wiredTigerCacheSizeGB", "0.4"]
+    ports: ["21202:27017"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+    volumes: ["mongo:/data/db", "mongo-config:/data/configdb"]
+
+  elasticsearch:
+    image: elasticsearch:9.5.8
+    container_name: sf12-elasticsearch
+    mem_limit: 1200m
+    ports: ["21203:9200"]
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"                  # local lab only
+      xpack.ml.enabled: "false"                        # not used here: saves memory
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=1s' > /dev/null"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+    volumes: ["elastic:/usr/share/elasticsearch/data"]
+
+volumes:
+  kafka:
+    name: sf12-kafka
+  mongo:
+    name: sf12-mongo
+  mongo-config:
+    name: sf12-mongo-config
+  elastic:
+    name: sf12-elastic

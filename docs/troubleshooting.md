@@ -63,3 +63,8 @@
 | `The given schema does not match any schema under the subject` | Schema chưa đăng ký và `AutoRegisterSchemas = false` | Đăng ký trước khi deploy producer | 10 |
 | Registry sập, cả topic chảy vào DLQ | Coi sự cố hạ tầng là poison message | Bắt riêng `HttpRequestException` và chờ; riêng `SchemaRegistryException` 404 mới là poison | 10 |
 | Record Avro không có field mới dù schema có default | `AvroDeserializer<GenericRecord>` trả về hình dạng của người ghi | Đọc bằng `GenericReader(writer, reader)` hoặc class có schema riêng | 10 |
+| Process .NET tắt ngang, không log lỗi, ngay sau khi dựng broker Kafka mới | Confluent.Kafka 2.16.0 crash (access violation) khi gọi `ListConsumerGroups` hoặc `ListConsumerGroupOffsets` lúc broker đang tạo group đầu tiên | Đọc offset đã commit bằng `consumer.Committed()`; lỗi "Not coordinator" thì thử lại | 12 |
+| Đơn đứng mãi ở "đã đặt", lag bằng 0 | Mất một event, các event sau đang chờ trong `Pending` | Xem `gaps` ở `/status`, nhờ Ordering gửi lại event đó | 12 |
+| Lệnh `switch` báo `REFUSED` | Thế hệ mới còn lag, thiếu event cũ do retention, hoặc thế hệ kia đã dừng | `status`, rồi `compare` để xem đơn lệch | 12 |
+| Tên có dấu gõ từ một số máy không tìm thấy | Chữ được gửi ở dạng ký tự rời (NFD), `asciifolding` không nhận ra | Chuẩn hoá NFC trước khi index và khi tìm | 12 |
+| Bulk của Elasticsearch trả 200 mà thiếu document | Lỗi nằm trong từng item | Đọc `ItemsWithErrors`; 409 với external version là bình thường | 12 |

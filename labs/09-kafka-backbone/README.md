@@ -332,6 +332,7 @@ lần tắt broker (ghi dừng dưới 11 giây), 0 trên 9.000 event mất khi 
 | Container khác vào được `sf09-kafka-1:9092` rồi báo không tới được `localhost:20901` | Broker trả về địa chỉ trong `advertised.listeners`, client dùng địa chỉ đó | Từ container dùng `sf09-kafka-N:19092` |
 | `Unknown topic or partition` | Chưa tạo topic; lab tắt tự tạo topic | `-- topic` |
 | Hai service giành partition của nhau | Dùng chung `group.id` | Mỗi việc một group |
+| Process .NET tắt ngang, không có exception, ở lần chạy đầu trên broker mới tạo | Lỗi của Confluent.Kafka 2.16.0: `ListConsumerGroupOffsetsAsync` (dùng để tính lag) có thể crash đúng lúc broker tạo group đầu tiên | Chạy lại lệnh là được. Cho production: đọc offset bằng `consumer.Committed()` như Lab 12 |
 
 ## 🧠 Quiz
 

@@ -1,0 +1,14 @@
+{
+  "type": "record",
+  "name": "OrderEvent",
+  "namespace": "shopflow.orders",
+  "fields": [
+    { "name": "eventId", "type": "string" },
+    { "name": "orderId", "type": "string" },
+    { "name": "sequence", "type": "int", "doc": "Counts per order: 1, 2, 3..." },
+    { "name": "type", "type": { "type": "enum", "name": "OrderEventType", "symbols": ["OrderPlaced", "OrderPaid", "OrderShipped"] } },
+    { "name": "country", "type": "string" },
+    { "name": "amount", "type": "long", "doc": "In dong. Nobody wrote down the currency, because there was only one" },
+    { "name": "occurredAt", "type": { "type": "long", "logicalType": "timestamp-millis" } }
+  ]
+}

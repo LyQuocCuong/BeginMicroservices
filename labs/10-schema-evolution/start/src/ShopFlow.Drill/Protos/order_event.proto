@@ -1,0 +1,29 @@
+syntax = "proto3";
+package shopflow.orders;
+option csharp_namespace = "ShopFlow.Drill.Proto";
+
+import "google/protobuf/timestamp.proto";
+
+// The same event as order-event.v2.avsc. Protobuf identifies a field by its NUMBER, so 6 (the old int64 amount) must never be used again.
+message OrderEvent {
+  reserved 6;
+  string event_id = 1;
+  string order_id = 2;
+  int32 sequence = 3;
+  OrderEventType type = 4;
+  string country = 5;
+  google.protobuf.Timestamp occurred_at = 7;
+  Money total = 8;
+}
+
+message Money {
+  int64 value = 1;
+  string currency = 2;
+}
+
+enum OrderEventType {
+  ORDER_EVENT_TYPE_UNSPECIFIED = 0;
+  ORDER_EVENT_TYPE_PLACED = 1;
+  ORDER_EVENT_TYPE_PAID = 2;
+  ORDER_EVENT_TYPE_SHIPPED = 3;
+}

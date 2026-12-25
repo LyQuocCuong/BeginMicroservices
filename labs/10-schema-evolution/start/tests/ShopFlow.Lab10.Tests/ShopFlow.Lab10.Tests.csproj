@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><PackageReference Include="Testcontainers.Kafka" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ShopFlow.Streaming\ShopFlow.Streaming.csproj" />
+    <!-- Its dll lands next to the tests: they run it as CI does and look at the exit code. -->
+    <ProjectReference Include="..\..\src\ShopFlow.SchemaCheck\ShopFlow.SchemaCheck.csproj" />
+  </ItemGroup>
+</Project>

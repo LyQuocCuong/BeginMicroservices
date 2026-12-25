@@ -76,3 +76,10 @@
 | 09 | Lag tăng, bạn làm gì? | Xem theo từng partition. Tăng đều thì thêm consumer (tới bằng số partition); chỉ một partition tăng thì là hot key hoặc một event lỗi chặn cả hàng. |
 | 09 | Tăng số partition có rủi ro gì? | Key đổi partition nên thứ tự vỡ với các đối tượng đang dở. Tạo topic mới, cho consumer đọc hết topic cũ rồi mới chuyển. |
 | 09 | Kafka hay RabbitMQ? | Nhiều bên đọc cùng luồng, cần tua lại, cần thứ tự theo key: Kafka. Giao việc từng message với retry, trễ, ưu tiên: RabbitMQ. |
+| 10 | Xoá một field khỏi event đang có 10 consumer: các bước? | Tìm ai dùng field, thêm default trước (bản này FULL), đợi cả 10 consumer nâng, rồi producer mới bỏ field. Xoá thẳng vẫn qua luật BACKWARD nhưng consumer cũ chết. |
+| 10 | Backward và forward: nâng ai trước? | Backward thì consumer trước, forward thì producer trước, full thì tuỳ. Kafka hay chọn backward vì event cũ còn trong topic. |
+| 10 | Vì sao cần `_TRANSITIVE`? | Topic giữ event của mọi version. Luật thường chỉ so với version cuối, nên v3 có thể đọc được v2 mà chết ở v1 khi tua lại. |
+| 10 | Schema registry có chặn được mọi lỗi không? | Không. Nó so hình dạng, không so ý nghĩa: đổi đồng thành cent vẫn lọt. Nó cũng không chặn producer thường gửi byte bất kỳ. |
+| 10 | Consumer gặp event không đọc được thì làm gì? | Phân biệt lỗi của event với sự cố xung quanh. Sự cố thì chờ, thử lại. Event hỏng thì chép sang DLQ, đợi xác nhận, rồi mới dời offset. |
+| 10 | DLQ ảnh hưởng thứ tự ra sao? | Bỏ qua event 2 mà làm event 3 là vỡ thứ tự của key. Cần thứ tự thì đỗ luôn các event sau của key đó tới khi sửa xong. |
+| 10 | Version mới trong topic cũ hay topic mới? | Upcaster nối được cũ với mới thì ở lại topic cũ. Đổi key, số partition hoặc ý nghĩa thì tạo topic mới và chạy song song. |

@@ -1,0 +1,28 @@
+{
+  "type": "record",
+  "name": "OrderEvent",
+  "namespace": "shopflow.orders",
+  "fields": [
+    { "name": "eventId", "type": "string" },
+    { "name": "orderId", "type": "string" },
+    { "name": "sequence", "type": "int", "doc": "Counts per order: 1, 2, 3..." },
+    { "name": "type", "type": { "type": "enum", "name": "OrderEventType", "symbols": ["OrderPlaced", "OrderPaid", "OrderShipped"] } },
+    { "name": "country", "type": "string" },
+    {
+      "name": "amount",
+      "doc": "A number (dong, written before v2) or an amount with its currency",
+      "type": [
+        "long",
+        {
+          "type": "record",
+          "name": "Money",
+          "fields": [
+            { "name": "value", "type": "long", "doc": "In the smallest unit: dong, cent" },
+            { "name": "currency", "type": "string", "doc": "ISO 4217" }
+          ]
+        }
+      ]
+    },
+    { "name": "occurredAt", "type": { "type": "long", "logicalType": "timestamp-millis" } }
+  ]
+}

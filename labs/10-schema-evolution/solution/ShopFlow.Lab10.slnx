@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/ShopFlow.Streaming/ShopFlow.Streaming.csproj" />
+  <Project Path="src/ShopFlow.Billing/ShopFlow.Billing.csproj" />
+  <Project Path="src/ShopFlow.SchemaCheck/ShopFlow.SchemaCheck.csproj" />
+  <Project Path="src/ShopFlow.Drill/ShopFlow.Drill.csproj" />
+  <Project Path="tests/ShopFlow.Lab10.Tests/ShopFlow.Lab10.Tests.csproj" />
+</Solution>

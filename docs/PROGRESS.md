@@ -24,7 +24,7 @@
 | 07 | Resilience | TECH-221 | ✅ xong |
 | 08 | Từ gọi API sang event | TECH-222 | ✅ xong |
 | 09 | Kafka | TECH-223 | ✅ xong |
-| 10 | Schema evolution | TECH-224 | — |
+| 10 | Schema evolution | TECH-224 | ✅ xong |
 | 11 | CDC outbox | TECH-225 | — |
 | 12 | CQRS read model | TECH-226 | — |
 | 13 | Cache phân tán | TECH-227 | — |
@@ -75,6 +75,7 @@
 | Lab 07 | 34/34 xanh | 22 đỏ, 12 xanh |
 | Lab 08 | 41/41 xanh | 32 đỏ, 9 xanh |
 | Lab 09 | 19/19 xanh | 12 đỏ, 7 xanh |
+| Lab 10 | 31/31 xanh | 23 đỏ, 8 xanh |
 
 ## Quyết định đã chốt
 
@@ -95,6 +96,7 @@
 - Lab 08: Payment cũng chuyển sang event (đơn bắt đầu ở `Pending`). 33 lỗi listener RabbitMQ gặp một lần khi bị dừng giữa chừng, không tái hiện được trong 4 lần chạy đủ.
 - Lab 09: `acks=1` không mất event trong 3 lần đo; README giải thích vì sao vẫn không an toàn.
 - Cổng hạ tầng từ Lab 04: `20000 + NN*100`. Container và volume đặt tên `sfNN-…`.
+- Lab 10: dùng Apicurio 3.4.1 (SPEC ghi 3.3). File `ci/schema-check.yml` chưa chạy trên GitHub; lệnh bên trong đã thử đủ mã thoát 0, 1, 2.
 - YamlDotNet ghim 18.1.2 trong `Directory.Packages.props` vì Aspire 17.0.2 kéo bản có lỗ hổng GHSA-r5w3-c3gf-w53h. Bỏ ghim khi Aspire nâng.
 
 ## Chưa kiểm chứng
@@ -126,3 +128,4 @@ xUnit v3 4.0.4, Testcontainers 4.17.0, OpenTelemetry 1.22.0, image `postgres:17-
 | Module | Trang | ID |
 |---|---|---|
 | 0 | Microservices Module 0 – Foundations & Decomposition | `224493594` |
+| 1 | Microservices Module 1 – Communication | `224428037` |

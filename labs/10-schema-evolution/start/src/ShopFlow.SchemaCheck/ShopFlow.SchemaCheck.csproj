@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The CI step: exit code 0 = may be merged, 1 = the registry said no, 2 = could not ask. -->
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\ShopFlow.Streaming\ShopFlow.Streaming.csproj" /></ItemGroup>
+</Project>

@@ -57,3 +57,9 @@
 | Cùng một key nhưng producer .NET và Java ghi vào hai partition khác nhau | librdkafka mặc định băm CRC32, Java dùng murmur2 | `Partitioner = Partitioner.Murmur2Random` | 09 |
 | Test hoặc hai service "giành" partition của nhau | Dùng chung `group.id` cho hai việc khác nhau | Mỗi việc một group riêng | 09 |
 | `Coordinator load in progress` ngay sau khi Kafka vừa khởi động | Kafka đang tạo và nạp `__consumer_offsets` cho group đầu tiên | Thử lại sau vài trăm mili-giây | 09 |
+| Gate CI xanh nhưng đăng ký schema bị 409 | Gate hỏi `.../versions/latest`, còn luật là `_TRANSITIVE` | Hỏi `.../versions` (so với mọi version) | 10 |
+| Gate CI luôn xanh | Sai tên subject, hoặc mức tương thích là `NONE` (mặc định của Apicurio) | Kiểm subject tồn tại và mức khác `NONE` trước khi hỏi | 10 |
+| Registry khởi động lại là mất hết schema | Apicurio mặc định lưu trong RAM | `APICURIO_STORAGE_KIND=kafkasql` hoặc `sql` | 10 |
+| `The given schema does not match any schema under the subject` | Schema chưa đăng ký và `AutoRegisterSchemas = false` | Đăng ký trước khi deploy producer | 10 |
+| Registry sập, cả topic chảy vào DLQ | Coi sự cố hạ tầng là poison message | Bắt riêng `HttpRequestException` và chờ; riêng `SchemaRegistryException` 404 mới là poison | 10 |
+| Record Avro không có field mới dù schema có default | `AvroDeserializer<GenericRecord>` trả về hình dạng của người ghi | Đọc bằng `GenericReader(writer, reader)` hoặc class có schema riêng | 10 |

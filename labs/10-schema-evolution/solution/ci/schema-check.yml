@@ -1,0 +1,21 @@
+# Example for GitHub Actions: copy it to .github/workflows/. The runner must reach the registry that production uses.
+# The step fails when the command answers with exit code 1 (incompatible) or 2 (could not ask). Then the merge button stays grey.
+name: schema-check
+on:
+  pull_request:
+    paths: ["**/*.avsc"]
+
+jobs:
+  compatible:
+    runs-on: ubuntu-latest
+    env:
+      LAB10_REGISTRY: ${{ vars.SCHEMA_REGISTRY_URL }}       # https://registry.example.com/apis/ccompat/v7
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Ask the registry
+        run: >
+          dotnet run --project src/ShopFlow.SchemaCheck --
+          check --subject orders.v1-value --file src/ShopFlow.Streaming/Schemas/order-event.v2.avsc

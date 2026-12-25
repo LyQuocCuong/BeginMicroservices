@@ -63,7 +63,7 @@ Phiên bản xem ngày 2026-12-23 trên NuGet / GitHub Releases / registry. Pin 
 | Đồng bộ | REST + OpenAPI, **gRPC** 2.85 | |
 | Resilience | `Microsoft.Extensions.Http.Resilience` (Polly) | Dùng dòng 10.x cho .NET 10 |
 | Messaging | **Kafka 4.4** (KRaft) + `Confluent.Kafka` 2.16; **RabbitMQ 4.4** + **WolverineFx 6.68.4** (MIT) | Wolverine 7 kéo Npgsql 11, lệch EF Core 10 (phát hiện ở BeginDDD). Không dùng MassTransit 9 (license thương mại) |
-| Schema registry | **Apicurio 3.3** (Apache-2.0) | Có API tương thích Confluent; kiểm lại với client .NET ở Lab 10 |
+| Schema registry | **Apicurio 3.4** (Apache-2.0) | Có API tương thích Confluent; kiểm lại với client .NET ở Lab 10 |
 | CDC | **Debezium 3.x** | Lấy image từ `quay.io`; Docker Hub đã dừng ở 3.0 |
 | Dữ liệu | **PostgreSQL**, **Redis 8**, MongoDB, Elasticsearch | |
 | Workflow | **Temporal** (`Temporalio` 1.23, MIT) | |

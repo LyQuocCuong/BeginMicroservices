@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\ShopFlow.Streaming\ShopFlow.Streaming.csproj" /></ItemGroup>
+  <!-- Protobuf is only here to compare message sizes. The topic uses Avro. -->
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Grpc.Tools" PrivateAssets="All" />
+    <Protobuf Include="Protos\*.proto" GrpcServices="None" />
+  </ItemGroup>
+</Project>

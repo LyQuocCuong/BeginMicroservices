@@ -99,3 +99,13 @@
 | Retention, compaction | Retention xoá event cũ theo thời gian hoặc dung lượng; compaction giữ ít nhất giá trị cuối của mỗi key | 09 |
 | Hot partition | Partition nhận phần lớn event vì key phân bố lệch; thêm consumer không giúp được | 09 |
 | Tombstone | Bản ghi có key và value `null`: lệnh xoá key trong topic compacted | 09 |
+| Schema registry | Service giữ mọi version của schema và từ chối version làm vỡ người đọc; event chỉ mang id của schema | 10 |
+| Subject | Tên một dòng version trong registry; mặc định là `<topic>-value` hoặc `<topic>-key` | 10 |
+| Backward compatible | Người đọc mới hiểu dữ liệu cũ; nâng consumer trước | 10 |
+| Forward compatible | Người đọc cũ hiểu dữ liệu mới; nâng producer trước | 10 |
+| Full compatible | Cả backward lẫn forward; bên nào nâng trước cũng được | 10 |
+| Transitive | So với mọi version cũ, không chỉ version cuối | 10 |
+| Writer schema / reader schema | Schema lúc ghi event / schema mà consumer được build cùng; Avro cần cả hai để đọc | 10 |
+| Upcaster | Đoạn code đổi event kiểu cũ thành kiểu hôm nay, là nơi duy nhất biết về version cũ | 10 |
+| Poison message | Event thử bao nhiêu lần cũng lỗi; không xử lý thì chặn cả partition | 10 |
+| Dead-letter topic (DLQ) | Topic thường chứa bản sao event đã chịu thua, kèm header nói lý do và vị trí gốc | 10 |

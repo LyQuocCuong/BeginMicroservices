@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Grpc.AspNetCore" />
+    <!-- Other versions of the Price message, only here to be read by each other. -->
+    <Protobuf Include="Protos\*.proto" GrpcServices="None" />
+  </ItemGroup>
+  <ItemGroup><ProjectReference Include="..\..\src\ShopFlow.Bench\ShopFlow.Bench.csproj" /></ItemGroup>
+</Project>

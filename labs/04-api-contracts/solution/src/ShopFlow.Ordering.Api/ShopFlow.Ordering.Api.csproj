@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Raw SQL on purpose: in this lab the unique constraint and the transaction ARE the subject. -->
+  <ItemGroup>
+    <PackageReference Include="Asp.Versioning.Http" />
+    <PackageReference Include="Asp.Versioning.OpenApi" />
+    <!-- Asp.Versioning.OpenApi alone brings an older Microsoft.OpenApi than the document generator below expects. -->
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Npgsql.DependencyInjection" />
+  </ItemGroup>
+  <!-- Every build writes the contract to out/. check-contract.ps1 compares it with the published one in contracts/. -->
+  <PropertyGroup>
+    <OpenApiDocumentsDirectory>../../out</OpenApiDocumentsDirectory>
+    <OpenApiGenerateDocumentsOptions>--file-name orders</OpenApiGenerateDocumentsOptions>
+  </PropertyGroup>
+  <ItemGroup><PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" /></ItemGroup>
+</Project>

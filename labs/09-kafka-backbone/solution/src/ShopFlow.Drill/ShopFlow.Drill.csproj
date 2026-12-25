@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <!-- ShopFlow.Analytics is referenced so that its dll lands next to this one: the crash drill starts and kills it. -->
+  <ItemGroup><ProjectReference Include="..\ShopFlow.Analytics\ShopFlow.Analytics.csproj" /></ItemGroup>
+</Project>

@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Plumbing shared by the two services: Kestrel ports and a call counter. Nothing to learn by heart here. -->
+  <ItemGroup><PackageReference Include="Grpc.AspNetCore" /></ItemGroup>
+</Project>

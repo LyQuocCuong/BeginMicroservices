@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The caller. It knows the contract, never the Catalog project. -->
+  <ItemGroup><PackageReference Include="Grpc.Net.Client" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="..\ShopFlow.Contracts\ShopFlow.Contracts.csproj" /></ItemGroup>
+</Project>

@@ -39,3 +39,53 @@
 | 12-factor app | Bộ 12 nguyên tắc cho ứng dụng cloud: config ở môi trường, process stateless, log ra stdout… | 03 |
 | Dev/prod parity | Giữ môi trường dev và production giống nhau nhất có thể, cùng loại và version backing service | 03 |
 | Service template | Mẫu `dotnet new` sinh service mới đúng chuẩn; sinh xong code thuộc về team đó | 03 |
+| Breaking change | Thay đổi khiến client làm đúng contract cũ có thể ngừng chạy: xoá, đổi tên, đổi kiểu, siết luật | 04 |
+| Additive change | Thay đổi chỉ thêm (field, tham số không bắt buộc, endpoint mới); client cũ không cần sửa | 04 |
+| Contract gate | Bước CI so contract mới với contract đã công bố, trả exit code khác 0 khi có breaking change | 04 |
+| `Deprecation` / `Sunset` | Hai header báo version cũ không nên dùng từ khi nào (RFC 9745) và ngừng trả lời khi nào (RFC 8594) | 04 |
+| ProblemDetails | Format lỗi chuẩn `application/problem+json` (RFC 9457); client nhận diện lỗi bằng `type` | 04 |
+| Idempotent | Gọi nhiều lần cho kết quả như gọi một lần | 04 |
+| `Idempotency-Key` | Mã client tạo cho một ý định và gửi lại y nguyên khi thử lại, để server nhận ra request trùng | 04 |
+| Fingerprint | Hash của method, path, body; phát hiện một key bị dùng cho hai request khác nhau | 04 |
+| Check-then-write | Kiểm tra rồi mới ghi bằng hai lệnh; hai request cùng lúc đều thấy "chưa có" | 04 |
+| Cursor pagination | Lấy trang kế bằng vị trí của dòng cuối đã xem, gửi ra dạng chuỗi mờ | 04 |
+| gRPC | Cách gọi hàm qua mạng: hợp đồng viết trong file `.proto`, dữ liệu mã hoá bằng Protobuf, chạy trên HTTP/2 | 05 |
+| Protobuf | Định dạng nhị phân; trên dây chỉ có **số** của field, không có tên | 05 |
+| Unary / server streaming | Một hỏi một đáp / một hỏi, server gửi nhiều message cho tới khi hết hoặc client huỷ | 05 |
+| N+1 | Lấy danh sách rồi gọi thêm một lần cho từng phần tử; cách sửa là gọi theo lô (batch) | 05 |
+| Deadline | **Thời điểm** (UTC) mà sau đó người gọi không chờ nữa; đi kèm request sang service kế tiếp | 05 |
+| Cancellation propagation | Người gọi bỏ cuộc thì mọi lời gọi con cũng dừng theo | 05 |
+| Reserved field | Số và tên của field đã xoá, `protoc` cấm dùng lại | 05 |
+| Field presence (`optional`) | Phân biệt được "không gửi" với "gửi giá trị 0" | 05 |
+| L4 / L7 load balancer | L4 chia theo **kết nối** TCP; L7 hiểu HTTP nên chia được theo từng **request** | 05 |
+| Client-side load balancing | Client biết mọi replica (resolver) và tự chọn cho từng lời gọi (`round_robin`) | 05 |
+| API gateway | Một cửa vào chung: nhận request của client rồi chuyển tới đúng service, kèm các việc kỹ thuật dùng chung | 06 |
+| Backend for Frontend (BFF) | Backend riêng cho một loại client (web, mobile), do chính team frontend đó sở hữu | 06 |
+| Gateway offloading | Đưa việc kỹ thuật giống nhau (nhận diện client, giới hạn, TLS, log) ra gateway để từng service khỏi làm lại | 06 |
+| Cluster / destination (YARP) | Cluster là một service đích; destination là một địa chỉ cụ thể của nó | 06 |
+| Partial response | Trả phần đã có, kèm danh sách nói rõ phần nào thiếu và vì sao | 06 |
+| Rate limiting | Giới hạn số request mỗi client được gửi trong một khoảng thời gian; quá thì trả 429 | 06 |
+| Fixed window | Đếm trong từng ô thời gian cố định; đơn giản nhưng cho phép dồn cục ở đầu ô và ở ranh giới hai ô | 06 |
+| Noisy neighbour | Một client dùng quá nhiều tài nguyên chung làm các client khác chậm theo | 06 |
+| Fail open / fail closed | Khi bộ kiểm tra hỏng: cho qua, hay từ chối | 06 |
+| `Retry-After` | Header cho client biết bao nhiêu giây nữa hãy gọi lại | 06 |
+| Cascading failure (sập dây chuyền) | Một phần hỏng làm phần khác quá tải rồi hỏng theo, càng lúc càng lan rộng | 07 |
+| Little's law | Số việc đang dở = tốc độ đến × thời gian mỗi việc. 40 đơn/giây × 5 giây = 200 đơn đang dở | 07 |
+| Timeout budget / deadline propagation | Thời gian còn lại của một request được truyền xuống mọi service phía sau, để không ai làm việc cho người đã bỏ đi | 07 |
+| Backoff + jitter | Chờ lâu dần giữa các lần thử lại, cộng một phần ngẫu nhiên để các client không quay lại cùng lúc | 07 |
+| Retry budget | Giới hạn retry theo tỷ lệ lưu lượng (ví dụ 10%), nên khi mọi thứ đều lỗi thì tải không tăng gấp ba | 07 |
+| Circuit breaker | Lỗi quá nhiều thì ngừng gọi một thời gian, rồi thử lại bằng một lời gọi | 07 |
+| Bulkhead (vách ngăn) | Giới hạn số lời gọi cùng lúc tới một dependency, để nó không chiếm hết tài nguyên chung | 07 |
+| Load shedding | Server quá tải tự từ chối sớm một phần request, thay vì để tất cả cùng chậm | 07 |
+| Hedging | Sau một lúc chưa có trả lời thì gửi thêm một request giống hệt, lấy câu trả lời đến trước. Chỉ dùng cho việc đọc | 07 |
+| Metastable failure | Nguyên nhân gốc đã hết nhưng hệ thống vẫn hỏng, vì tải do chính sự cố sinh ra tự nuôi nó | 07 |
+| Topic, partition | Topic là một log chỉ ghi thêm, chia thành nhiều partition. Thứ tự chỉ được giữ trong **một** partition | 09 |
+| Offset | Số thứ tự của event trong partition. Offset đã commit là event **kế tiếp** cần đọc, không phải event cuối đã làm | 09 |
+| Consumer group | Các consumer cùng `group.id` chia nhau partition; mỗi partition chỉ thuộc một consumer của group. Mỗi group có vị trí đọc riêng | 09 |
+| Lag | Số event đã ghi mà group chưa làm xong: cuối log trừ offset đã commit | 09 |
+| Rebalance | Chia lại partition khi consumer vào, ra hoặc chết. KIP-848 là giao thức mới: broker chia, chỉ partition bị chuyển mới dừng | 09 |
+| ISR (in-sync replicas) | Các bản sao đang theo kịp leader. `acks=all` nghĩa là chờ mọi bản trong ISR | 09 |
+| `min.insync.replicas` | Số bản sao tối thiểu phải có event thì ghi mới được nhận (chỉ có tác dụng với `acks=all`) | 09 |
+| Retention, compaction | Retention xoá event cũ theo thời gian hoặc dung lượng; compaction giữ ít nhất giá trị cuối của mỗi key | 09 |
+| Hot partition | Partition nhận phần lớn event vì key phân bố lệch; thêm consumer không giúp được | 09 |
+| Tombstone | Bản ghi có key và value `null`: lệnh xoá key trong topic compacted | 09 |

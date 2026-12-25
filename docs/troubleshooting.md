@@ -22,3 +22,33 @@
 | `NU1903` YamlDotNet 18.1.0 | Package bắc cầu của Aspire 17.0.2 | Ghim 18.1.2 trong `Directory.Packages.props` và tham chiếu từ AppHost; bỏ khi Aspire nâng | 03 |
 | Còn container `postgres-xxxxxxxx` | AppHost bị kill thay vì `Ctrl+C` | Xem `docker ps`, xoá đúng container đó | 03 |
 | Số đo khởi động nhỏ vô lý | Service cũ còn chiếm cổng và trả lời thay | Tắt service cũ; script đo phải kiểm cổng trước | 03 |
+| Gate in breaking change mà CI vẫn xanh | `oasdiff` thiếu `fail-on: ERR` nên luôn trả exit code 0 | Thêm vào `.oasdiff.yaml` | 04 |
+| `Sunset` lệch một ngày so với ngày đã khai báo | `Effective(năm, tháng, ngày)` lấy múi giờ của server | Truyền `DateTimeOffset` với offset bằng 0 | 04 |
+| `42P10: there is no unique or exclusion constraint matching the ON CONFLICT specification` | Bảng được tạo trước khi thêm primary key | Sửa schema rồi tạo lại bảng (`docker compose down -v`) | 04 |
+| Build sinh OpenAPI bị lỗi vì không kết nối được database | Build khởi động app thật, hosted service cũng chạy | Bỏ qua khi entry assembly là `GetDocument.Insider` | 04 |
+| `Could not load file or assembly 'Microsoft.OpenApi'` lúc build | `Asp.Versioning.OpenApi` kéo bản `Microsoft.OpenApi` cũ hơn công cụ cần | Tham chiếu thẳng `Microsoft.AspNetCore.OpenApi` | 04 |
+| `40P01: deadlock detected` khi instance thứ hai khởi động | `CREATE INDEX IF NOT EXISTS` khoá bảng dù index đã có | Kiểm tra bảng trước, hoặc chạy migration riêng | 04 |
+| `HTTP/2 error code 'HTTP_1_1_REQUIRED'` khi gọi gRPC | Gọi gRPC vào cổng HTTP/1.1. Không có TLS thì một cổng không nói được cả hai giao thức | Mở cổng riêng `HttpProtocols.Http2` cho gRPC, hoặc dùng TLS | 05 |
+| Lời gọi **đầu tiên** tới `localhost` mất khoảng 2 giây trên Windows, các lần sau nhanh | Client thử IPv6 (`::1`) trước, server chỉ nghe ở `127.0.0.1` | Dùng `127.0.0.1`, hoặc cho Kestrel nghe cả hai (`ListenLocalhost`) | 05 |
+| `Unimplemented` khi gọi một method có thật | Package, service hoặc method trong `.proto` hai bên khác tên; hoặc quên `MapGrpcService` | So lại URL `/package.Service/Method` | 05 |
+| `Unable to propagate server context values to the call` | Client có `EnableCallContextPropagation` nhưng được gọi ngoài một gRPC call (ví dụ từ endpoint REST) | Đặt `SuppressContextNotFoundErrors = true`, tự truyền deadline và token | 05 |
+| Đã dùng resolver mà vẫn chỉ một replica nhận tải | Chưa đặt `ServiceConfig`: mặc định là `pick_first` | Thêm `RoundRobinConfig` | 05 |
+| `Unable to determine the TLS configuration of the channel` khi dùng `static:///` hoặc `dns:///` | Địa chỉ không còn `http`/`https` | Đặt `Credentials` trong `GrpcChannelOptions` | 05 |
+| Client bị từ chối nhận 503 thay vì 429 | `RejectionStatusCode` của ASP.NET Core mặc định là 503 | Đặt `StatusCodes.Status429TooManyRequests` | 06 |
+| Một client bị 429 mãi dù đã ngừng gọi | Key đếm trong Redis không có hạn (`PTTL` trả -1) | Đặt hạn trong cùng script với `INCR`; xoá key cũ | 06 |
+| Mọi request qua gateway chậm thêm 5 giây khi Redis treo | Chờ timeout mặc định của StackExchange.Redis | Đặt deadline riêng bằng `WaitAsync`, tạm nghỉ gọi Redis sau vài lần lỗi | 06 |
+| Tất cả người dùng chung một hạn mức sau khi thêm load balancer | Gateway thấy IP của load balancer | Cấu hình `ForwardedHeaders` chỉ tin đúng proxy của mình | 06 |
+| Log `Redis does not answer` khi Redis vẫn sống | Deadline quá sát, máy bận | Nới `RedisDeadlineMs`, xem độ trễ thật tới Redis | 06 |
+| `ports in use: 516x` khi chạy `run.ps1` | Lần chạy trước còn mở ở cửa sổ khác | Ctrl+C ở cửa sổ đó | 06 |
+| `The connection pool has been exhausted` trong khi database rảnh | Giữ connection hoặc transaction trong lúc gọi service khác | Lưu, trả connection, rồi mới gọi | 07 |
+| Circuit breaker không bao giờ mở dù service rất chậm | Không có timeout nên không có lời gọi nào "lỗi" | Đặt attempt timeout bên trong breaker | 07 |
+| Timeout tính ra bằng 0 mà lời gọi vẫn treo | Polly hiểu `TimeoutGenerator` trả về ≤ 0 là "không áp timeout" | Chặn dưới ở 1 ms | 07 |
+| `TaskCanceledException` sau 100 giây dù pipeline có timeout riêng | `HttpClient.Timeout` mặc định 100 giây vẫn chạy bên ngoài pipeline | Đặt `Timeout.InfiniteTimeSpan` khi pipeline đã quản lý thời gian | 07 |
+| Lỗi build `EXTEXP0001` | Overload `IsTransient(outcome, cancellationToken)` còn thử nghiệm | Dùng overload một tham số | 07 |
+| Restart service xong vài giây lại chết | Retry đang chờ từ các tầng trên đổ xuống cùng lúc | Giảm tải hoặc tắt retry trước, restart sau | 07 |
+| Tua lại bị từ chối: `Unknown member` / `still has running consumers` dù đã tắt consumer | Consumer bị kill nên broker còn chờ hết session (45 giây mặc định) | Đợi hết session, hoặc dừng consumer tử tế (`Close()`) | 09 |
+| Container khác kết nối `sf09-kafka-1:9092`, rồi báo không tới được `localhost:20901` | Nhầm listener: sau lần kết nối đầu, broker trả về địa chỉ trong `advertised.listeners` và client dùng địa chỉ đó | Từ Windows dùng `localhost:2090x`, từ container dùng `sf09-kafka-N:19092` | 09 |
+| Consumer mới không thấy event cũ | `auto.offset.reset` mặc định là `latest` | Đặt `Earliest` cho group cần đủ dữ liệu | 09 |
+| Cùng một key nhưng producer .NET và Java ghi vào hai partition khác nhau | librdkafka mặc định băm CRC32, Java dùng murmur2 | `Partitioner = Partitioner.Murmur2Random` | 09 |
+| Test hoặc hai service "giành" partition của nhau | Dùng chung `group.id` cho hai việc khác nhau | Mỗi việc một group riêng | 09 |
+| `Coordinator load in progress` ngay sau khi Kafka vừa khởi động | Kafka đang tạo và nạp `__consumer_offsets` cho group đầu tiên | Thử lại sau vài trăm mili-giây | 09 |

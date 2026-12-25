@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Testcontainers.Redis" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ShopFlow.Services\ShopFlow.Services.csproj" />
+    <ProjectReference Include="..\..\src\ShopFlow.Web.Bff\ShopFlow.Web.Bff.csproj" />
+    <ProjectReference Include="..\..\src\ShopFlow.Gateway\ShopFlow.Gateway.csproj" />
+  </ItemGroup>
+</Project>

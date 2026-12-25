@@ -1,12 +1,12 @@
 # PROGRESS — đọc file này trước
 
-> Cập nhật: **2026-12-24** · Đang ở: **Module 0 xong, chờ người học dùng thử và duyệt Module 1**
+> Cập nhật: **2026-12-24** · Đang ở: **Module 0 xong, đang soạn Module 1 trở đi**
 
 ## Việc còn mở
 
 - [ ] Người học làm thử Module 0, góp ý độ khó và thời lượng (SPEC §7 là ước lượng).
 - [x] Remote: `https://github.com/LyQuocCuong/BeginMicroservices` (riêng tư), đã push `develop` ngày 2026-12-24.
-- [ ] Module 1 (Lab 04–08): chỉ bắt đầu khi được duyệt.
+- [ ] Soạn Lab 04–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
 
 ## Trạng thái lab
 
@@ -18,12 +18,12 @@
 | 01 | Ranh giới service | TECH-215 | ✅ xong |
 | 02 | Database per service | TECH-216 | ✅ xong |
 | 03 | Nền tảng local (Aspire) | TECH-217 | ✅ xong |
-| 04 | API contract, idempotency | TECH-218 | — |
-| 05 | gRPC nội bộ | TECH-219 | — |
-| 06 | Gateway & BFF | TECH-220 | — |
-| 07 | Resilience | TECH-221 | — |
+| 04 | API contract, idempotency | TECH-218 | ✅ xong |
+| 05 | gRPC nội bộ | TECH-219 | ✅ xong |
+| 06 | Gateway & BFF | TECH-220 | ✅ xong |
+| 07 | Resilience | TECH-221 | ✅ xong |
 | 08 | Từ gọi API sang event | TECH-222 | — |
-| 09 | Kafka | TECH-223 | — |
+| 09 | Kafka | TECH-223 | ✅ xong |
 | 10 | Schema evolution | TECH-224 | — |
 | 11 | CDC outbox | TECH-225 | — |
 | 12 | CQRS read model | TECH-226 | — |
@@ -65,9 +65,20 @@
 | Lab 03 (1 test cần Docker) | 16/16 xanh | 15 đỏ, 1 xanh |
 | `system/` | 16/16 xanh | |
 
+### Kết quả test Module 1–2 (chạy lại độc lập 2026-12-25)
+
+| | `solution/` | `start/` (cố ý đỏ) |
+|---|---|---|
+| Lab 04 | 43/43 xanh | 26 đỏ, 17 xanh |
+| Lab 05 | 26/26 xanh | 13 đỏ, 13 xanh |
+| Lab 06 | 26/26 xanh | 20 đỏ, 6 xanh |
+| Lab 07 | 34/34 xanh | 22 đỏ, 12 xanh |
+| Lab 09 | 19/19 xanh | 12 đỏ, 7 xanh |
+
 ## Quyết định đã chốt
 
 - 2026-12-23: duyệt SPEC với toàn bộ mặc định ở §10 (40 lab, lát cắt + `system/`, kind local, Keycloak, Jira/Confluence, git `develop`).
+- 2026-12-24: người học yêu cầu làm xong tất cả lab còn lại, dùng sub-agent cho nhanh. Vẫn commit, push và tạo trang Confluence theo từng module.
 - ADR nằm trong `solution/docs/` của từng lab (ADR-001 → 004), không gom về `docs/adr/`.
 - Mã ticket: `SF-4<NN>1` với NN là số lab: Lab 00 = `SF-4001`, Lab 01 = `SF-4011`, Lab 39 = `SF-4391`. Ticket phụ dùng số cuối 2–9.
 - WolverineFx giữ 6.68.4, Marten không dùng bản 10: các bản mới kéo Npgsql 11, lệch EF Core 10.
@@ -77,6 +88,11 @@
 - Lab 01: lịch sử commit là **dữ liệu mô phỏng** (README ghi rõ); công cụ chạy được trên repo thật bằng `--git`.
 - Lab 02: tải đặt hàng sinh bằng lệnh `rehearse` (C#), không dùng k6; khoá chuyển phase là advisory lock (lý do và số đo trong ADR-003).
 - Lab 03: ba service trong `system/` dùng chung user `postgres`, mỗi service một database. Tài khoản riêng để Lab 28.
+- Lab 04: cổng chặn breaking change dùng `oasdiff` (container), chưa chạy trong CI thật.
+- Lab 06: Ordering, Catalog, Shipping là một project chạy thành 3 process; database của Ordering là giả lập. Test đếm RAM 3 gateway từng đỏ một lần, chưa rõ nguyên nhân.
+- Lab 07: tài nguyên cạn là pool PostgreSQL (30), không phải thread; tải sinh bằng công cụ C# open-loop, không dùng k6.
+- Lab 09: `acks=1` không mất event trong 3 lần đo; README giải thích vì sao vẫn không an toàn.
+- Cổng hạ tầng từ Lab 04: `20000 + NN*100`. Container và volume đặt tên `sfNN-…`.
 - YamlDotNet ghim 18.1.2 trong `Directory.Packages.props` vì Aspire 17.0.2 kéo bản có lỗ hổng GHSA-r5w3-c3gf-w53h. Bỏ ghim khi Aspire nâng.
 
 ## Chưa kiểm chứng
@@ -97,6 +113,7 @@ xUnit v3 4.0.4, Testcontainers 4.17.0, OpenTelemetry 1.22.0, image `postgres:17-
 | 01 | 5110 |
 | 02 | 5120–5129, PostgreSQL 5434 |
 | 03 | 5130–5139 |
+| NN ≥ 04 | service `5100+NN*10` … `+9`, hạ tầng `20000+NN*100` … `+99` |
 
 ## Atlassian
 

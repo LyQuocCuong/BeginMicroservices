@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><PackageReference Include="Testcontainers.Kafka" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="..\..\src\ShopFlow.Streaming\ShopFlow.Streaming.csproj" /></ItemGroup>
+</Project>

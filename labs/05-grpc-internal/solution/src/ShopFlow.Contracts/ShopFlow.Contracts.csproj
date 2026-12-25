@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The .proto files ARE the contract. One project generates server base classes and clients for everybody in this lab;
+       between real teams, share the .proto files (or a package) instead of a project reference. -->
+  <ItemGroup><PackageReference Include="Grpc.AspNetCore" /></ItemGroup>
+  <ItemGroup><Protobuf Include="Protos\*.proto" GrpcServices="Both" /></ItemGroup>
+</Project>

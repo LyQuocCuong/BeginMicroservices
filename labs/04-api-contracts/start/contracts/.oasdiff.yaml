@@ -1,0 +1,4 @@
+# The rule of the team, used by check-contract.ps1, by the tests and by CI.
+# TODO Lab 04 (2): oasdiff prints every breaking change and still exits with 0, so the pipeline stays green. One setting makes it
+#                  exit with 1 when a change is an error. Every command line flag of "oasdiff changelog" can be written here.
+#                  See: docker run --rm tufin/oasdiff:v1.46.0 changelog --help

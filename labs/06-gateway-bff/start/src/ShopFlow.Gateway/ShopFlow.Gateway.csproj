@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- No reference to another ShopFlow project, on purpose: ArchitectureTests keeps it that way. -->
+  <ItemGroup>
+    <PackageReference Include="Yarp.ReverseProxy" />
+    <PackageReference Include="StackExchange.Redis" />
+  </ItemGroup>
+</Project>

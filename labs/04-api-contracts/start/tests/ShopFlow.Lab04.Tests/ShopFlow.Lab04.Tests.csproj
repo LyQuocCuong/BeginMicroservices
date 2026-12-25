@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSQL" />
+  </ItemGroup>
+  <ItemGroup><ProjectReference Include="..\..\src\ShopFlow.Ordering.Api\ShopFlow.Ordering.Api.csproj" /></ItemGroup>
+  <!-- The published contracts and the rule of the gate: the tests check the same files as CI. -->
+  <ItemGroup><Content Include="..\..\contracts\**" LinkBase="contracts" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+</Project>

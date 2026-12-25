@@ -32,3 +32,39 @@
 | 03 | Service discovery hoạt động thế nào? | Code gọi theo tên; Aspire tiêm địa chỉ qua cấu hình, Kubernetes dùng DNS của Service. |
 | 03 | Aspire khác Docker Compose và Kubernetes ra sao? | Aspire phục vụ vòng lặp dev và test bằng code; Compose dựng container bằng YAML; Kubernetes là runtime production. |
 | 03 | Service nên làm gì khi database chưa lên? | Vẫn khởi động, báo "not ready", tự thử lại; không tự thoát để rơi vào vòng lặp restart. |
+| 04 | Thiết kế API thanh toán an toàn khi client retry? | Client gửi `Idempotency-Key`; server giành key bằng unique constraint, so fingerprint, lưu kết quả để trả lại. Có gọi cổng thanh toán thì lưu trạng thái từng bước và truyền một key cố định sang cổng. |
+| 04 | Vì sao "kiểm tra rồi ghi" vẫn tạo hai đơn? | Giữa hai lệnh có một khoảng hở dài bằng thời gian xử lý. Hai request cùng lúc đều thấy chưa có. Phải kiểm tra và giành chỗ trong một thao tác nguyên tử. |
+| 04 | Có unique constraint rồi, process chết giữa đường thì sao? | Nếu key và đơn commit riêng thì vẫn sai. Đặt chung một transaction thì cả hai cùng rollback, và lần gửi lại chạy như lần đầu. |
+| 04 | Khi nào trả 409, khi nào 422? | 409: request đầu với key đó còn đang chạy, cứ gửi lại y nguyên. 422: key đã dùng cho một request khác, client phải tạo key mới. |
+| 04 | Thêm giá trị enum vào response có phải breaking change? | Có, nếu contract không nói trước là danh sách sẽ còn dài ra: client cũ có thể không có nhánh xử lý. |
+| 04 | Tắt một version API cũ như thế nào? | Công bố ngày, gửi `Deprecation` và `Sunset`, đo lưu lượng theo version, tìm ai còn dùng, tắt thử vài phút, hết lưu lượng mới xoá. |
+| 04 | OpenAPI diff không bắt được gì? | Thay đổi về ý nghĩa mà giữ nguyên hình dạng, ví dụ đổi đơn vị tiền. Cần contract test (Pact). |
+| 05 | gRPC nhanh hơn REST bao nhiêu? | Tuỳ hình dạng lời gọi. Lab này đo: gọi từng cái thì gRPC không nhanh hơn REST; phần lợi lớn đến từ batch. gRPC cho thêm body nhỏ hơn, hợp đồng chặt, deadline và streaming. |
+| 05 | Vì sao load balancer L4 không chia đều gRPC? | Nó chia kết nối. gRPC dồn mọi lời gọi vào một kết nối HTTP/2 sống lâu, nên một replica nhận hết. Dùng load balancer L7 hoặc cân bằng tải phía client. |
+| 05 | Trình duyệt gọi gRPC được không? | Không trực tiếp, vì trình duyệt không cho điều khiển HTTP/2 đủ sâu. Dùng gRPC-Web, JSON transcoding, hoặc để BFF đứng giữa. |
+| 05 | Deadline khác timeout thế nào? | Timeout là khoảng thời gian của một lời gọi. Deadline là một thời điểm, truyền được qua nhiều service nên cả chuỗi dùng chung một ngân sách thời gian. |
+| 05 | Quên deadline thì sao? | gRPC không có giá trị mặc định. Service phía sau treo thì lời gọi, bộ nhớ và stream của mọi tầng phía trước bị giữ theo. |
+| 05 | Xoá một field trong `.proto` thế nào cho an toàn? | Gửi song song field cũ và mới, chờ client cũ biến mất, xoá field rồi `reserved` cả số lẫn tên. Dùng lại số cũ cho giá trị sai mà không báo lỗi. |
+| 05 | Khi nào không dùng gRPC? | API cho trình duyệt hoặc đối tác, team nhỏ ít service, hoặc khi event hợp hơn. REST batch đã đủ cho phần lớn trang chậm vì N+1. |
+| 06 | API gateway và BFF khác nhau thế nào? | Gateway lo việc kỹ thuật chung cho mọi client: định tuyến, nhận diện, giới hạn. BFF ghép dữ liệu cho một loại client và do team frontend sở hữu. |
+| 06 | Gateway có phải điểm chết duy nhất không? | Có, nếu chỉ chạy một bản. Chạy nhiều replica không giữ trạng thái sau load balancer, để trạng thái chung ở Redis và có đường lui khi Redis hỏng. |
+| 06 | Logic nào không được đặt ở gateway? | Luật nghiệp vụ. Người gọi nội bộ không đi qua gateway nên nhận kết quả khác, và mọi team phải chờ team gateway. |
+| 06 | Rate limit trong RAM với N replica thì sao? | Mỗi bản đếm riêng nên giới hạn thực gấp N. Đếm chung ở Redis bằng một script nguyên tử. |
+| 06 | Redis chết thì rate limiter làm gì? | Tuỳ endpoint. Shop thì chuyển sang bộ đếm tại chỗ với giới hạn chia cho số replica; chống dò mật khẩu thì từ chối. Phải có deadline ngắn để không treo theo Redis. |
+| 06 | Một service lỗi thì trang ghép từ ba service trả gì? | Phân loại phần bắt buộc và phần phụ. Phần phụ lỗi thì trả 200 kèm danh sách phần thiếu; phần bắt buộc lỗi thì 503. |
+| 06 | Fixed window có nhược điểm gì? | Dồn cục: cả hạn mức có thể đi hết trong vài phần mười giây đầu, và hai ô liền nhau cho gấp đôi ở ranh giới. Dùng ô nhỏ hơn, sliding window hoặc token bucket. |
+| 07 | Một service chậm nguy hiểm hơn một service chết ở điểm nào? | Chết thì lời gọi lỗi ngay và trả lại tài nguyên. Chậm thì mỗi lời gọi giữ connection, bộ nhớ, chỗ trong pool suốt thời gian chờ, tới khi phần không liên quan cũng hết tài nguyên. |
+| 07 | Khi nào không được retry? | Lỗi vĩnh viễn (4xx, thẻ bị từ chối); thao tác không idempotent; server báo quá tải; hết ngân sách thời gian; một tầng khác đã retry rồi. |
+| 07 | Vì sao chỉ retry ở một tầng? | Số lần thử nhân với nhau: 3 tầng × 3 lần là 27 lời gọi. Chọn tầng ngay trên nơi lỗi và biết thao tác có idempotent không. |
+| 07 | Timeout chọn bao nhiêu? | Lấy percentile của service phía sau ứng với tỷ lệ timeout nhầm chấp nhận được (0,1% → p99,9), rồi kiểm tra tổng cả chuỗi không vượt thời gian khách chịu chờ. |
+| 07 | Circuit breaker khác bulkhead thế nào? | Bulkhead giới hạn số lời gọi cùng lúc, có tác dụng từ giây đầu. Breaker cần đủ lỗi mới mở, sau đó ngừng gọi hẳn để cả hai bên được nghỉ. Breaker không thấy "chậm" nếu thiếu timeout. |
+| 07 | Hệ thống không tự hồi phục dù nguyên nhân gốc đã hết, làm gì? | Giảm mạnh tải hoặc tắt retry, bỏ hàng chờ cũ, rồi mở lại dần. Chỉ restart thì cơn retry đang chờ sẽ đè service mới. Về lâu dài: deadline, hàng chờ ngắn, retry budget. |
+| 07 | Gọi thanh toán bị timeout thì trả lời khách thế nào? | Kết quả là "không biết", không phải "lỗi". Lưu đơn ở trạng thái chờ thanh toán, hỏi lại sau với cùng idempotency key. |
+| 09 | Kafka giữ thứ tự ở mức nào? | Trong một partition. Cùng key thì cùng partition, miễn là số partition không đổi và mọi producer dùng chung cách băm. |
+| 09 | Consumer nhiều hơn partition thì sao? | Phần dư ngồi chờ. Số partition là mức song song tối đa của một group. |
+| 09 | Commit offset lúc nào? | Sau khi đã lưu kết quả. Crash ở giữa thì event đến lần nữa, nên chỗ lưu phải idempotent. Commit trước thì crash là mất, mà lag vẫn về 0. |
+| 09 | Exactly-once của Kafka có thật không? | Có, trong phạm vi đọc Kafka → xử lý → ghi Kafka bằng transaction. Ra database hay gọi API thì không: phải lưu offset cùng transaction với kết quả, hoặc khử trùng theo mã event. |
+| 09 | `acks=all` đã đủ an toàn chưa? | Chưa. ISR có thể chỉ còn một mình leader. Cần thêm `min.insync.replicas=2` với 3 bản sao. |
+| 09 | Lag tăng, bạn làm gì? | Xem theo từng partition. Tăng đều thì thêm consumer (tới bằng số partition); chỉ một partition tăng thì là hot key hoặc một event lỗi chặn cả hàng. |
+| 09 | Tăng số partition có rủi ro gì? | Key đổi partition nên thứ tự vỡ với các đối tượng đang dở. Tạo topic mới, cho consumer đọc hết topic cũ rồi mới chuyển. |
+| 09 | Kafka hay RabbitMQ? | Nhiều bên đọc cùng luồng, cần tua lại, cần thứ tự theo key: Kafka. Giao việc từng message với retry, trễ, ưu tiên: RabbitMQ. |

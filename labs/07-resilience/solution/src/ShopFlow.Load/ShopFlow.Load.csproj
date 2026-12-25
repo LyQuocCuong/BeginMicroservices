@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <!-- Built together with this tool, but started as separate processes: that is the point of the lab. -->
+  <ItemGroup>
+    <ProjectReference Include="..\ShopFlow.Web\ShopFlow.Web.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\ShopFlow.Ordering\ShopFlow.Ordering.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\ShopFlow.Payment\ShopFlow.Payment.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <ItemGroup><PackageReference Include="Npgsql" /></ItemGroup>
+</Project>

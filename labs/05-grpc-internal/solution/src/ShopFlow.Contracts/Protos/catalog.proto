@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package shopflow.catalog.v1;   // the version is part of the URL: /shopflow.catalog.v1.CatalogPrices/GetPrices
+option csharp_namespace = "ShopFlow.Contracts.Catalog.V1";
+
+service CatalogPrices {
+  rpc GetPrice (GetPriceRequest) returns (Price);
+  rpc GetPrices (GetPricesRequest) returns (GetPricesResponse);
+  // Price + stock. Catalog asks Inventory, so this call has a second hop.
+  rpc GetOffers (GetOffersRequest) returns (GetOffersResponse);
+}
+
+message Price {
+  // Was `double price = 2`: replaced by price_cents, because a double cannot hold 0.1 exactly.
+  // The number and the name may never be used again.
+  reserved 2;
+  reserved "price";
+
+  string sku = 1;
+  string currency = 3;
+  // `optional` = presence: "the sender did not set it" is different from "the price is 0".
+  optional int64 price_cents = 4;
+}
+
+message GetPriceRequest {
+  string sku = 1;
+}
+
+message GetPricesRequest {
+  repeated string skus = 1;   // at most 200
+}
+
+message GetPricesResponse {
+  repeated Price prices = 1;
+  // One unknown product must not break a cart of 40: it is reported here, the call still succeeds.
+  repeated string unknown_skus = 2;
+}
+
+message GetOffersRequest {
+  repeated string skus = 1;
+}
+
+message Offer {
+  Price price = 1;
+  int32 on_hand = 2;
+}
+
+message GetOffersResponse {
+  repeated Offer offers = 1;
+}

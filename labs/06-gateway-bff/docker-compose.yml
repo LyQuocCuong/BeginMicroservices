@@ -1,0 +1,17 @@
+# Lab 06 only: the shared counter of the gateway replicas.
+#   docker compose up -d --wait
+#   docker compose down
+name: sf06-gateway
+services:
+  redis:
+    image: redis:8.8.6-alpine
+    container_name: sf06-redis
+    # No persistence: a counter that lives for one second is not worth a disk write.
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "volatile-ttl"]
+    ports:
+      - "20600:6379"
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 15

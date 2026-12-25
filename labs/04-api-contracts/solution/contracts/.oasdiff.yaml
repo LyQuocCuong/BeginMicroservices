@@ -1,0 +1,3 @@
+# The rule of the team, used by check-contract.ps1, by the tests and by CI.
+# Without fail-on, oasdiff lists the breaking changes and still exits with 0: the pipeline stays green.
+fail-on: ERR

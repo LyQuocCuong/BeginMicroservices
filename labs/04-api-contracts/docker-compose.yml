@@ -1,0 +1,25 @@
+# Lab 04 only. Demo credentials, never used outside this machine.
+#   docker compose up -d --wait
+#   docker compose down -v      (removes the container AND its data)
+name: sf04-api-contracts
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: sf04-postgres
+    environment:
+      POSTGRES_USER: shopflow
+      POSTGRES_PASSWORD: shopflow_dev
+      POSTGRES_DB: ordering
+    ports:
+      - "20400:5432"
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shopflow -d ordering"]
+      interval: 2s
+      retries: 20
+    volumes:
+      - sf04-pg:/var/lib/postgresql/data
+
+volumes:
+  sf04-pg:
+    name: sf04-pg

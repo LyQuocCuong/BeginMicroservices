@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package shopflow.inventory.v1;
+option csharp_namespace = "ShopFlow.Contracts.Inventory.V1";
+
+service InventoryStock {
+  rpc GetStock (GetStockRequest) returns (GetStockResponse);
+  // First the current level of every requested SKU, then one message for each change, until the client cancels.
+  rpc WatchStock (WatchStockRequest) returns (stream StockLevel);
+}
+
+message StockLevel {
+  string sku = 1;
+  int32 on_hand = 2;
+}
+
+message GetStockRequest {
+  repeated string skus = 1;
+}
+
+message GetStockResponse {
+  repeated StockLevel levels = 1;
+}
+
+message WatchStockRequest {
+  repeated string skus = 1;
+}

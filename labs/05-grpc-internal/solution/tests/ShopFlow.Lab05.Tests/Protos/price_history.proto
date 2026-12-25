@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+// The life of the Price message. Message names are not on the wire, so these can read each other's bytes.
+package shopflow.history;
+option csharp_namespace = "ShopFlow.Lab05.Tests.History";
+
+// Year 1: a double for money.
+message PriceOld {
+  string sku = 1;
+  double price = 2;
+  string currency = 3;
+}
+
+// Expand: old and new field side by side; the server fills both.
+message PriceExpanded {
+  string sku = 1;
+  double price = 2;
+  string currency = 3;
+  optional int64 price_cents = 4;
+}
+
+// Contract is the current shopflow.catalog.v1.Price: field 2 is gone and reserved.
+
+// WRONG: "2 is free again, let us use it".
+message PriceNumberReused {
+  string sku = 1;
+  int64 price_cents = 2;     // other wire type than double: silently skipped
+  string currency = 3;
+}
+
+// WRONG in the same way, but with a type that has the wire type of double.
+message PriceNumberReusedSameWireType {
+  string sku = 1;
+  fixed64 price_cents = 2;
+  string currency = 3;
+}

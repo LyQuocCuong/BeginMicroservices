@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Web apps get server GC by default, console apps do not. The services run in this process, so measure them the way they would run. -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ShopFlow.Cart\ShopFlow.Cart.csproj" />
+    <ProjectReference Include="..\ShopFlow.Catalog\ShopFlow.Catalog.csproj" />
+    <ProjectReference Include="..\ShopFlow.Inventory\ShopFlow.Inventory.csproj" />
+  </ItemGroup>
+</Project>

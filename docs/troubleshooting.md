@@ -91,3 +91,8 @@
 | Workflow đứng im ở `Running`, không ai báo lỗi | Workflow task lỗi và được thử lại mãi | Tìm `WorkflowTaskFailed` trong history; đặt cảnh báo riêng cho nó | 15 |
 | Activity nào cũng `heartbeat timeout` | Đặt `HeartbeatTimeout` nhưng không gọi `Heartbeat()` | Gọi trong vòng lặp | 15 |
 | Container `temporalio/server` thoát ngay, nhắc `dynamicconfig/docker.yaml` | Image không tự kèm file cấu hình động | Đặt `DYNAMIC_CONFIG_FILE_PATH` tới một file có thật | 15 |
+| Keycloak: `Requested audience not available` | Có `audience` nhưng thiếu `scope` mang audience đó | Gửi thêm scope; `audience` chỉ lọc, không thêm | 16 |
+| Mọi token 401 sau khi đặt `ValidTypes = ["at+jwt"]` | Client Keycloak mặc định ghi `typ: JWT` | Bật *Use at+jwt as access token header type* cho client | 16 |
+| 401 `The issuer … is invalid` với token hợp lệ | Service khởi động khi Keycloak chưa trả lời, chưa có khoá nào | Đợi Keycloak rồi gọi lại | 16 |
+| Token hợp lệ bị 401 vài phút sau khi xoay khoá | `RefreshInterval` 5 phút giới hạn việc tải lại khoá | Công bố khoá mới trước với priority thấp, dùng sau | 16 |
+| Import realm xong thì token không có `sub` | File realm có `clientScopes` nên Keycloak không tạo scope `basic` | Khai báo `basic` trong file | 16 |

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers" />
+    <None Include="..\..\..\keycloak\shopflow-realm.json" Link="shopflow-realm.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ShopFlow.Ordering\ShopFlow.Ordering.csproj" />
+    <ProjectReference Include="..\..\src\ShopFlow.Payment\ShopFlow.Payment.csproj" />
+  </ItemGroup>
+</Project>

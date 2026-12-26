@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="..\ShopFlow.Identity\ShopFlow.Identity.csproj" />
+  </ItemGroup>
+</Project>

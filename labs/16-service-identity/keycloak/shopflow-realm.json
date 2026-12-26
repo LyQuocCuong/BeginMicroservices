@@ -1,0 +1,340 @@
+{
+  "realm": "shopflow",
+  "enabled": true,
+  "accessTokenLifespan": 300,
+  "sslRequired": "none",
+  "roles": {
+    "realm": [
+      {
+        "name": "customer",
+        "description": "Buys things"
+      },
+      {
+        "name": "accountant",
+        "description": "May give money back"
+      }
+    ]
+  },
+  "defaultRole": {
+    "name": "default-roles-shopflow",
+    "description": "Empty: nobody gets a role by accident",
+    "composite": false,
+    "clientRole": false
+  },
+  "clientScopes": [
+    {
+      "name": "basic",
+      "description": "sub: who the token is about",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "config": {
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "roles",
+      "description": "Realm roles of the user, as a flat list",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "realm roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "legacy-shopflow",
+      "description": "OLD: one audience for everything. Remove it when no service accepts it any more",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience shopflow",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "shopflow",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "orders.write",
+      "description": "Place and refund orders",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience ordering",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "ordering",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "orders.contact",
+      "description": "Read who to write to about an order",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience ordering",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "ordering",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "payments.read",
+      "description": "Read payments",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience payment",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "payment",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "payments.refund",
+      "description": "Give money back",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience payment",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "payment",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "defaultDefaultClientScopes": [],
+  "defaultOptionalClientScopes": [],
+  "clients": [
+    {
+      "clientId": "shop-web",
+      "description": "The web site: users sign in here. The password grant is on for the labs only",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "shop-web-dev-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "legacy-shopflow",
+        "orders.write"
+      ],
+      "optionalClientScopes": [],
+      "attributes": {
+        "access.token.header.type.rfc9068": "true"
+      }
+    },
+    {
+      "clientId": "ordering",
+      "description": "Ordering: exchanges the token of a user, and has work of its own",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "ordering-dev-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "legacy-shopflow"
+      ],
+      "optionalClientScopes": [
+        "payments.read",
+        "payments.refund"
+      ],
+      "attributes": {
+        "access.token.header.type.rfc9068": "true",
+        "standard.token.exchange.enabled": "true"
+      }
+    },
+    {
+      "clientId": "payment",
+      "description": "Payment: only receives tokens. It is a client so that others can ask for the audience payment",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "payment-dev-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [],
+      "optionalClientScopes": [],
+      "attributes": {
+        "access.token.header.type.rfc9068": "true"
+      }
+    },
+    {
+      "clientId": "notification",
+      "description": "Notification: only has work of its own",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "notification-dev-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "legacy-shopflow"
+      ],
+      "optionalClientScopes": [
+        "orders.contact"
+      ],
+      "attributes": {
+        "access.token.header.type.rfc9068": "true"
+      }
+    }
+  ],
+  "scopeMappings": [
+    {
+      "client": "shop-web",
+      "roles": [
+        "customer",
+        "accountant"
+      ]
+    },
+    {
+      "client": "ordering",
+      "roles": [
+        "customer",
+        "accountant"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-ordering",
+      "enabled": true,
+      "serviceAccountClientId": "ordering",
+      "realmRoles": []
+    },
+    {
+      "username": "service-account-notification",
+      "enabled": true,
+      "serviceAccountClientId": "notification",
+      "realmRoles": []
+    },
+    {
+      "username": "lan",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "lan@shopflow.test",
+      "firstName": "Lan",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "customer"
+      ]
+    },
+    {
+      "username": "nam",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "nam@shopflow.test",
+      "firstName": "Nam",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "accountant"
+      ]
+    }
+  ]
+}

@@ -158,3 +158,12 @@
 | Signal / Update / Query | Gửi không chờ / gửi và chờ kết quả / chỉ đọc, với một workflow đang chạy | 15 |
 | Patch (`Workflow.Patched`) | Rẽ nhánh cho đơn cũ và đơn mới khi sửa quy trình đang chạy | 15 |
 | Retention | Thời gian Temporal còn nhớ workflow đã xong | 15 |
+| Zero trust | Không tin ai chỉ vì họ đứng trong mạng nội bộ; mỗi service kiểm tra mọi request | 16 |
+| Audience (`aud`) | Token này làm ra cho ai; service chỉ nhận token có tên mình | 16 |
+| `azp` | Client đã được cấp token, tức là service đang gọi | 16 |
+| Client credentials | Service lấy token nhân danh chính nó, không có user | 16 |
+| Token exchange (RFC 8693) | Đổi token của user lấy token mới: vẫn user đó, nhưng cho service khác và ít quyền hơn | 16 |
+| Confused deputy | Thành phần có quyền bị lợi dụng để làm việc cho người không có quyền | 16 |
+| Fallback policy | Policy cho endpoint không khai báo gì; dùng để đóng theo mặc định | 16 |
+| JWKS | Danh sách khoá công khai của nơi phát hành; service tải về và nhớ để kiểm tra chữ ký | 16 |
+| Client scope (Keycloak) | Gói quyền và audience mà một client được xin | 16 |

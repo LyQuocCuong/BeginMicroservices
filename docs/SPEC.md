@@ -340,7 +340,7 @@ flowchart LR
 **Lab 16 — `16-service-identity`: "Service nào trong mạng nội bộ cũng gọi được Payment"** · ôn Entra 04–06, 12–13
 - **T:** Vy phát hiện một container bị chiếm có thể hoàn tiền tuỳ ý. Token của user được chuyển nguyên đi khắp nơi.
 - **L:** Zero trust; xác thực ở gateway và ở từng service; audience riêng; client credentials; **token exchange** (RFC 8693); confused deputy.
-- **Làm:** Keycloak trong Aspire; mỗi service một client và quyền tối thiểu; đổi token theo từng chặng.
+- **Làm:** Keycloak bằng Docker Compose trong lab, vào Aspire khi ghép `system/` cuối Module 3; mỗi service một client và quyền tối thiểu; đổi token theo từng chặng.
 - **B&F:** mọi service chấp nhận audience `shopflow` → token lấy từ Notification gọi được hoàn tiền.
 - **⚖️** chuyển nguyên token / token exchange / chỉ mTLS; Keycloak / Entra ID.
 - **🎤** Service B biết gì về user và về service A? Message trong Kafka thì xác thực ra sao?

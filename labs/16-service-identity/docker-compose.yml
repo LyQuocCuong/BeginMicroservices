@@ -1,0 +1,16 @@
+name: sf16-identity
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    container_name: sf16-keycloak
+    # start-dev: plain HTTP and a small database inside the container. For a laptop only.
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://localhost:21600   # the issuer in every token, whoever asks and from wherever
+      KC_HEALTH_ENABLED: "true"
+    ports: ["21600:8080", "21601:9000"]
+    volumes: ["./keycloak:/opt/keycloak/data/import:ro"]
+    mem_limit: 1g

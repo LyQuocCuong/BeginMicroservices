@@ -1,14 +1,15 @@
 # PROGRESS — đọc file này trước
 
-> Cập nhật: **2026-12-26** · Đang ở: **Module 0, 1, 2 xong (Lab 00–15, `system/`, Confluence). Kế tiếp: Module 3, Lab 16**
+> Cập nhật: **2026-12-26** · Đang ở: **Module 0, 1, 2 xong (Lab 00–15, `system/`, Confluence). Module 3: Lab 16 xong, kế tiếp Lab 17**
 
 ## Việc còn mở
 
 - [ ] Người học làm thử Module 0, góp ý độ khó và thời lượng (SPEC §7 là ước lượng).
 - [x] Remote: `https://github.com/LyQuocCuong/BeginMicroservices` (riêng tư), đã push `develop` ngày 2026-12-24.
 - [ ] Thời lượng ghi trong README của Lab 04, 07, 08, 10, 12, 13, 14 dài hơn bảng SPEC §7 (cộng lại khoảng 7,5 giờ). Chỉnh SPEC sau khi có người làm thử.
-- Sub-agent: người học cho dùng lại từ 2026-12-26 (tối đa 4 cái cùng lúc để không nghẽn máy).
-- [ ] Soạn Lab 16–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
+- Sub-agent: **không dùng nữa** theo yêu cầu của người học ngày 2026-12-26. Coordinator làm một mình.
+- [ ] Cuối Module 3: đưa Keycloak, audience riêng và token exchange (Lab 16) vào `system/`; endpoint duyệt đơn của Fulfilment phải đòi đăng nhập, rồi mới mở qua gateway.
+- [ ] Soạn Lab 17–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
 
 ## Trạng thái lab
 
@@ -32,7 +33,7 @@
 | 13 | Cache phân tán | TECH-227 | ✅ xong |
 | 14 | Flash sale | TECH-228 | ✅ xong |
 | 15 | Temporal | TECH-229 | ✅ xong |
-| 16 | Danh tính service | TECH-230 | — |
+| 16 | Danh tính service | TECH-230 | ✅ xong |
 | 17 | OpenFGA | TECH-231 | — |
 | 18 | Contract testing | TECH-232 | — |
 | 19 | Chiến lược test | TECH-233 | — |
@@ -85,6 +86,7 @@
 | Lab 14 | 33/33 xanh | 29 đỏ, 4 xanh |
 | Lab 13 | 38/38 xanh | 30 đỏ, 8 xanh |
 | Lab 15 | 37/37 xanh | 25 đỏ, 12 xanh |
+| Lab 16 | 38/38 xanh | 27 đỏ, 11 xanh |
 
 ## Quyết định đã chốt
 
@@ -118,6 +120,7 @@
 - `system/` chưa kiểm tra: hai bản Fulfilment, `ALTER TABLE` trên database Ordering đã có đơn, Temporal mất dữ liệu khi đơn đang chờ (đơn đứng ở `Pending`), trace đi qua Temporal.
 - Consumer Kafka chỉ thử commit offset **một lần** rồi đi tiếp. Thử lại mãi mà không gọi `Consume()` thì consumer đã bị loại khỏi nhóm không bao giờ vào lại. Gặp ở `system/`, Lab 12 đã sửa theo (2026-12-26, không tái hiện riêng ở Lab 12).
 - Lag của Kafka tính bằng `consumer.Committed()`, không dùng `ListConsumerGroupOffsetsAsync`: hàm này có thể làm cả process crash (Confluent.Kafka 2.16.0, gặp ở Lab 12). Lab 09, 10 và `system/` đã đổi (2026-12-26).
+- Lab 16: Keycloak 26.8.4 qua Docker Compose (cổng 21600), không phải Aspire như SPEC cũ. Đổi khoá ký hai lần liền thì service từ chối token hợp lệ 303 giây (đo một lần). Keycloak chết lúc service khởi động: 401 chứ không phải 503, lab chỉ mô tả, chưa sửa. Ghim thêm Microsoft.Bcl.Cryptography 10.0.16 vì bản đi kèm JwtBearer có lỗ hổng. start/ có 1 cảnh báo CS9113, hết khi xong TODO 5.
 - YamlDotNet ghim 18.1.2 trong `Directory.Packages.props` vì Aspire 17.0.2 kéo bản có lỗ hổng GHSA-r5w3-c3gf-w53h. Bỏ ghim khi Aspire nâng.
 
 ## Chưa kiểm chứng

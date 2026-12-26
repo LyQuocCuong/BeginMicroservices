@@ -120,3 +120,9 @@
 | 15 | Vì sao code workflow phải tất định? | Trạng thái được dựng lại bằng cách so từng lệnh với history. .NET không có sandbox, nên cần replay test trong CI. |
 | 15 | Sửa quy trình khi còn hàng nghìn đơn đang chạy? | `Patched` hoặc Worker Versioning, chạy replay test với history thật trước khi deploy. Deploy hỏng thì đơn đứng yên, không mất. |
 | 15 | Hoàn tác trong saga hay sai ở đâu? | Đăng ký sau khi làm (mất dấu bước tưởng lỗi mà đã chạy), hoàn tác không chịu được "chưa có gì", và hoàn tác bị huỷ theo khi workflow bị huỷ. |
+| 16 | Service B biết gì về user và về service A? | Với token exchange: `sub` và `roles` là user, `azp` là service A, `aud` là chính B, `scope` là việc A được xin. |
+| 16 | Có gateway rồi sao service còn kiểm tra token? | Kẻ đã vào mạng nội bộ không đi qua gateway, và quyền trên từng thao tác chỉ service đó biết. |
+| 16 | Confused deputy là gì? | Service có quyền làm thay cho người không có quyền, vì nơi quyết định chỉ thấy service. Mang danh tính user tới nơi quyết định. |
+| 16 | Message trong Kafka thì xác thực ra sao? | Broker xác thực kết nối, ACL cho phép ghi topic nào. Không bỏ access token vào message. |
+| 16 | Thu hồi quyền bao lâu có hiệu lực? | JWT kiểm tại chỗ thì tới khi hết hạn, cộng dung sai đồng hồ (mặc định .NET là 5 phút). Cần nhanh hơn thì token ngắn hoặc introspection. |
+| 16 | Có mTLS rồi thì cần token không? | mTLS chứng minh máy nào gọi; không nói user nào và được phép làm gì. |

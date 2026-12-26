@@ -70,6 +70,7 @@
 | Event qua Debezium trễ khoảng nửa giây | `poll.interval.ms` mặc định 500 | Đặt 50, rồi đo lại | 11 |
 | `no partition of relation "outbox" found for row` | Chưa tạo partition cho ngày hôm nay | Tạo trước ít nhất một tuần, cảnh báo khi sắp hết | 11 |
 | Process .NET tắt ngang, không log lỗi, ngay sau khi dựng broker Kafka mới | Confluent.Kafka 2.16.0 crash (access violation) khi gọi `ListConsumerGroups` hoặc `ListConsumerGroupOffsets` lúc broker đang tạo group đầu tiên | Đọc offset đã commit bằng `consumer.Committed()`; lỗi "Not coordinator" thì thử lại | 12 |
+| Consumer Kafka đứng mãi sau khi broker treo một lúc rồi chạy lại | Vòng lặp thử commit mãi mà không gọi `Consume()`; Kafka đã loại nó khỏi nhóm, và chỉ `Consume()` mới đưa nó vào lại | Commit một lần, hỏng thì ghi log rồi đọc tiếp; event đọc lại phải vô hại | 12 |
 | Đơn đứng mãi ở "đã đặt", lag bằng 0 | Mất một event, các event sau đang chờ trong `Pending` | Xem `gaps` ở `/status`, nhờ Ordering gửi lại event đó | 12 |
 | Lệnh `switch` báo `REFUSED` | Thế hệ mới còn lag, thiếu event cũ do retention, hoặc thế hệ kia đã dừng | `status`, rồi `compare` để xem đơn lệch | 12 |
 | Tên có dấu gõ từ một số máy không tìm thấy | Chữ được gửi ở dạng ký tự rời (NFD), `asciifolding` không nhận ra | Chuẩn hoá NFC trước khi index và khi tìm | 12 |

@@ -1,12 +1,12 @@
 # PROGRESS — đọc file này trước
 
-> Cập nhật: **2026-12-26** · Đang ở: **Module 1 xong (cả `system/`). Module 2: xong Lab 10–15, còn ghép `system/` và trang Confluence**
+> Cập nhật: **2026-12-26** · Đang ở: **Module 1 xong (cả `system/`). Module 2: xong Lab 09–15, trang Confluence đã đăng, `system/` đã có Lab 09–14; còn `Fulfilment` của Lab 15**
 
 ## Việc còn mở
 
 - [ ] Người học làm thử Module 0, góp ý độ khó và thời lượng (SPEC §7 là ước lượng).
 - [x] Remote: `https://github.com/LyQuocCuong/BeginMicroservices` (riêng tư), đã push `develop` ngày 2026-12-24.
-- [ ] Module 2 còn lại: ghép Module 2 vào `system/` (Lab 10–14 đang làm, sau đó `Fulfilment` của Lab 15), đăng trang Confluence Module 2.
+- [ ] Module 2 còn lại: thêm `Fulfilment` (Lab 15) vào `system/`.
 - [ ] Thời lượng ghi trong README của Lab 04, 07, 08, 10, 12, 13, 14 dài hơn bảng SPEC §7 (cộng lại khoảng 7,5 giờ). Chỉnh SPEC sau khi có người làm thử.
 - Sub-agent: người học cho dùng lại từ 2026-12-26 (tối đa 4 cái cùng lúc để không nghẽn máy).
 - [ ] Soạn Lab 16–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
@@ -81,6 +81,7 @@
 | Lab 10 | 31/31 xanh | 23 đỏ, 8 xanh |
 | Lab 12 | 37/37 xanh | 18 đỏ, 19 xanh |
 | `system/` sau Module 1 | 62/62 xanh (54 Platform, 8 AppHost, cần Docker) | |
+| `system/` với Lab 09–14 | 99/99 xanh (75 Platform, 11 Component, 13 AppHost) | |
 | Lab 11 | 37/37 xanh | 32 đỏ, 5 xanh |
 | Lab 14 | 33/33 xanh | 29 đỏ, 4 xanh |
 | Lab 13 | 38/38 xanh | 30 đỏ, 8 xanh |
@@ -113,6 +114,8 @@
 - Lab 14: tải bằng công cụ C# open model thay cho k6; thêm bản thứ năm (một câu `UPDATE` có điều kiện), là lựa chọn mặc định trong ADR-015. Chưa thử mất điện thật với AOF `everysec`; Redlock và failover chỉ bàn, không chạy.
 - Lab 13: thiết lập đo đã được chỉnh (PostgreSQL 1 CPU, gấp đôi dữ liệu) để thấy sự cố; lần đo đầu với 2 CPU cache-aside không sập. README, ADR đều ghi rõ. Chưa thử `dotnet-counters monitor` (chỉ chạy `collect`).
 - Lab 15: Temporal server 1.33.0 thật trên PostgreSQL trong compose (dev server chỉ dùng cho test); không dùng server tua thời gian vì nó tải file .exe. So với bản viết tay thay cho saga Wolverine: Temporal 122 dòng, viết tay 111, tức là không tiết kiệm code. Server cần 2 GB RAM: với 1 GB lệnh duyệt bị hết giờ chờ.
+- `system/` Module 2: event vào Kafka đi từ outbox của Wolverine qua một handler dùng producer Confluent (không Debezium, không `WolverineFx.Kafka` vì nó ghi tin "ping" vào topic); event mang cả đơn, version cao nhất thắng (Lab 12 dùng delta); kiểm tra tương thích hợp đồng bằng test, không có registry. Chưa đo lại số liệu hai replica của Module 1.
+- Consumer Kafka chỉ thử commit offset **một lần** rồi đi tiếp. Thử lại mãi mà không gọi `Consume()` thì consumer đã bị loại khỏi nhóm không bao giờ vào lại. Gặp ở `system/`, Lab 12 đã sửa theo (2026-12-26, không tái hiện riêng ở Lab 12).
 - Lag của Kafka tính bằng `consumer.Committed()`, không dùng `ListConsumerGroupOffsetsAsync`: hàm này có thể làm cả process crash (Confluent.Kafka 2.16.0, gặp ở Lab 12). Lab 09, 10 và `system/` đã đổi (2026-12-26).
 - YamlDotNet ghim 18.1.2 trong `Directory.Packages.props` vì Aspire 17.0.2 kéo bản có lỗ hổng GHSA-r5w3-c3gf-w53h. Bỏ ghim khi Aspire nâng.
 
@@ -134,7 +137,7 @@ xUnit v3 4.0.4, Testcontainers 4.17.0, OpenTelemetry 1.22.0, image `postgres:17-
 | 01 | 5110 |
 | 02 | 5120–5129, PostgreSQL 5434 |
 | 03 | 5130–5139 |
-| `system/` | dashboard 5135; Gateway 5500, BFF 5501, Payment 5502, Notification 5503, Catalog gRPC 5504 |
+| `system/` | dashboard 5135; Gateway 5500, BFF 5501, Payment 5502, Notification 5503, Catalog gRPC 5504, OrderHistory 5505, Fulfilment 5506 (đang làm) |
 | NN ≥ 04 | service `5100+NN*10` … `+9`, hạ tầng `20000+NN*100` … `+99` |
 
 ## Atlassian
@@ -147,3 +150,4 @@ xUnit v3 4.0.4, Testcontainers 4.17.0, OpenTelemetry 1.22.0, image `postgres:17-
 |---|---|---|
 | 0 | Microservices Module 0 – Foundations & Decomposition | `224493594` |
 | 1 | Microservices Module 1 – Communication | `224428037` |
+| 2 | Microservices Module 2 – Distributed Data | `224493640` |

@@ -73,14 +73,24 @@ public sealed class OrderFeed(ReadModelSet models, string generation, ILogger lo
         {
             var views = _store.SaveAsync([.. _batch.Select(r => OrderEvent.FromBytes(r.Message.Value))]).GetAwaiter().GetResult();
             _index.SaveAsync(views).GetAwaiter().GetResult();
-            consumer.Commit(_batch.GroupBy(r => r.TopicPartition).Select(p => new TopicPartitionOffset(p.Key, p.Max(r => r.Offset.Value) + 1)));
         }
         catch (Exception e)
         {
             log.LogWarning("{Count} events of {Generation} not saved, will try again: {Reason}", _batch.Count, generation, e.Message);
             return false;
         }
+        Commit(consumer);
         _batch.Clear();
         return true;
+    }
+
+    /// <summary>
+    /// Tried once. Saved but not committed costs nothing: the events come again and change nothing. Trying it for ever would be the end:
+    /// after a long silence Kafka has removed us from the group, and only Consume() brings us back in.
+    /// </summary>
+    private void Commit(IConsumer<string, byte[]> consumer)
+    {
+        try { consumer.Commit(_batch.GroupBy(r => r.TopicPartition).Select(p => new TopicPartitionOffset(p.Key, p.Max(r => r.Offset.Value) + 1))); }
+        catch (KafkaException e) { log.LogWarning("Saved, but not committed: {Reason}", e.Error.Reason); }
     }
 }

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\ShopFlow.Testing\ShopFlow.Testing.csproj" />
+    <ProjectReference Include="..\..\src\ShopFlow.FlakyHunter\ShopFlow.FlakyHunter.csproj" />
+  </ItemGroup>
+</Project>

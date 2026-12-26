@@ -1,0 +1,14 @@
+<Solution>
+  <Project Path="src/ShopFlow.Messaging/ShopFlow.Messaging.csproj" />
+  <Project Path="src/ShopFlow.Catalog/ShopFlow.Catalog.csproj" />
+  <Project Path="src/ShopFlow.Ordering/ShopFlow.Ordering.csproj" />
+  <Project Path="src/ShopFlow.Payment/ShopFlow.Payment.csproj" />
+  <Project Path="src/ShopFlow.AppHost/ShopFlow.AppHost.csproj" />
+  <Project Path="src/ShopFlow.FlakyHunter/ShopFlow.FlakyHunter.csproj" />
+  <Project Path="tests/ShopFlow.Testing/ShopFlow.Testing.csproj" />
+  <Project Path="tests/ShopFlow.Testing.Tests/ShopFlow.Testing.Tests.csproj" />
+  <Project Path="tests/ShopFlow.Catalog.Tests/ShopFlow.Catalog.Tests.csproj" />
+  <Project Path="tests/ShopFlow.Ordering.Tests/ShopFlow.Ordering.Tests.csproj" />
+  <Project Path="tests/ShopFlow.Payment.Tests/ShopFlow.Payment.Tests.csproj" />
+  <Project Path="tests/ShopFlow.System.Tests/ShopFlow.System.Tests.csproj" />
+</Solution>

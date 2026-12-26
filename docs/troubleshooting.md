@@ -106,3 +106,7 @@
 | Pact Broker: `Cannot change the content of the pact` | Publish contract khác với cùng một version | Version là commit | 18 |
 | Pact: yêu cầu cũ vẫn nằm trong file | PactNet chỉ thêm vào file, không xoá | Xoá file trước khi chạy test của consumer | 18 |
 | Pact: verifier không gọi được API trong test | `TestServer` không có cổng TCP | .NET 10: `WebApplicationFactory.UseKestrel(0)` | 18 |
+| Test treo mãi sau khi thêm retry của Polly | Polly lấy `FakeTimeProvider` từ DI nên khoảng nghỉ không bao giờ hết | `pipeline.TimeProvider = TimeProvider.System` | 19 |
+| Retry không chạy khi kết nối đứt giữa body | `HttpClient` đọc body sau khi các handler đã xong | Handler nằm trong cùng gọi `LoadIntoBufferAsync` | 19 |
+| Thiếu field mà giá thành 0 | `System.Text.Json` điền giá trị mặc định | `[JsonRequired]` | 19 |
+| `Process.Start` báo không thấy file dù file có thật | Windows không nhận đường dẫn tương đối dùng dấu `/` | `Path.GetFullPath` | 19 |

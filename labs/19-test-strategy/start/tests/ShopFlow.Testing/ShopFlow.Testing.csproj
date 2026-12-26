@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What the test projects of all teams share. No tests in here. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Testcontainers.PostgreSQL" />
+    <PackageReference Include="Testcontainers.RabbitMq" />
+    <ProjectReference Include="..\..\src\ShopFlow.Messaging\ShopFlow.Messaging.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- One file for both sides: Catalog's tests check it against the real answer, the fake Catalog gives it to Ordering. -->
+    <EmbeddedResource Include="..\..\contracts\*.json" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

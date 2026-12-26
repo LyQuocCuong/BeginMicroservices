@@ -137,3 +137,8 @@
 | 18 | `can-i-deploy` hơn build xanh ở đâu? | Nó so với bản đang ở production, không phải bản mới nhất. Chỉ đúng khi mọi lần deploy đều được ghi lại. |
 | 18 | Bỏ một field đang có người dùng thế nào? | Consumer thôi dùng và deploy trước, `can-i-deploy` của provider xanh rồi mới bỏ. |
 | 18 | Vì sao nhiều team bỏ Pact? | Contract quá chặt, không bật pending, dùng để kiểm tra nghiệp vụ, hoặc chỉ một bên tham gia. |
+| 19 | Chia tỉ lệ test thế nào cho 8 service? | Phần lớn là component test cho từng service, unit test cho chỗ nhiều nhánh tính toán, contract cho mỗi cặp gọi nhau, vài test toàn hệ thống cho luồng ra tiền. |
+| 19 | Xử lý test flaky thế nào? | Đo tỉ lệ đỏ, cách ly có ticket và hạn, tìm nguyên nhân (chờ cố định, dữ liệu chung, đồng hồ, thứ tự). Không tự động chạy lại cho xanh. |
+| 19 | Test bất đồng bộ mà không `sleep`? | Hỏi lại điều kiện với giới hạn dài. Muốn chứng minh "không có gì xảy ra" thì gửi thêm một message phía sau rồi đợi message đó. |
+| 19 | Mock hàng xóm có đáng tin không? | Chỉ khi câu trả lời của mock được bên thật kiểm tra (contract). Không thì test xanh mà hệ thống hỏng. |
+| 19 | Khi nào dùng `Aspire.Hosting.Testing`, khi nào `WebApplicationFactory`? | Aspire để kiểm tra các service tìm thấy và hiểu nhau. `WebApplicationFactory` khi cần thay hàng xóm hay đồng hồ. |

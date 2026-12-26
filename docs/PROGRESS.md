@@ -1,6 +1,6 @@
 # PROGRESS — đọc file này trước
 
-> Cập nhật: **2026-12-26** · Đang ở: **Module 0, 1, 2 xong (Lab 00–15, `system/`, Confluence). Module 3: Lab 16, 17, 18 xong, kế tiếp Lab 19**
+> Cập nhật: **2026-12-26** · Đang ở: **Module 0, 1, 2 xong (Lab 00–15, `system/`, Confluence). Module 3: Lab 16–19 xong, còn ghép vào `system/` và trang Confluence**
 
 ## Việc còn mở
 
@@ -9,8 +9,10 @@
 - [ ] Thời lượng ghi trong README của Lab 04, 07, 08, 10, 12, 13, 14 dài hơn bảng SPEC §7 (cộng lại khoảng 7,5 giờ). Chỉnh SPEC sau khi có người làm thử.
 - Sub-agent: **không dùng nữa** theo yêu cầu của người học ngày 2026-12-26. Coordinator làm một mình.
 - [ ] Cuối Module 3: đưa Keycloak, audience riêng và token exchange (Lab 16) vào `system/`; endpoint duyệt đơn của Fulfilment phải đòi đăng nhập, rồi mới mở qua gateway.
+- [ ] Cuối Module 3: đăng trang Confluence của Module 3 (Lab 16–19), sau khi ghép xong `system/`.
+- [ ] Cuối Module 3: áp dụng Lab 19 cho `system/`: `pipeline.TimeProvider` và đọc hết body bên trong retry (kiểm tra xem các HTTP client có lỗ hổng này không).
 - [ ] Cuối Module 3: cân nhắc đưa OpenFGA (Lab 17) vào `system/` cho endpoint xem đơn và duyệt đơn. Header `X-User` của lab phải thay bằng token của Lab 16.
-- [ ] Soạn Lab 19–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
+- [ ] Soạn Lab 20–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
 
 ## Trạng thái lab
 
@@ -37,7 +39,7 @@
 | 16 | Danh tính service | TECH-230 | ✅ xong |
 | 17 | OpenFGA | TECH-231 | ✅ xong |
 | 18 | Contract testing | TECH-232 | ✅ xong |
-| 19 | Chiến lược test | TECH-233 | — |
+| 19 | Chiến lược test | TECH-233 | ✅ xong |
 | 20 | Observability | TECH-234 | — |
 | 21 | SLO | TECH-235 | — |
 | 22 | Load & capacity | TECH-236 | — |
@@ -90,6 +92,7 @@
 | Lab 16 | 38/38 xanh | 27 đỏ, 11 xanh |
 | Lab 17 | 66/66 xanh | 32 đỏ, 34 xanh |
 | Lab 18 | 37/37 xanh | 25 đỏ, 12 xanh |
+| Lab 19 | 42/42 xanh | 26 đỏ, 16 xanh |
 
 ## Quyết định đã chốt
 
@@ -126,6 +129,7 @@
 - Lab 16: Keycloak 26.8.4 qua Docker Compose (cổng 21600), không phải Aspire như SPEC cũ. Đổi khoá ký hai lần liền thì service từ chối token hợp lệ 303 giây (đo một lần). Keycloak chết lúc service khởi động: 401 chứ không phải 503, lab chỉ mô tả, chưa sửa. Ghim thêm Microsoft.Bcl.Cryptography 10.0.16 vì bản đi kèm JwtBearer có lỗ hổng. start/ có 1 cảnh báo CS9113, hết khi xong TODO 5.
 - Lab 17: OpenFGA 1.23.1, SDK .NET 0.10.5 (bản cũ hơn có lỗi lộ token GHSA-q6gq-jv82-w5xf). Đơn không lưu trong OpenFGA mà gửi kèm câu hỏi; danh sách lọc theo kho và đại lý. Danh tính trong lab là header, không kiểm tra.
 - Lab 18: PactNet 5.1.0 (MIT), Pact Broker 2.125.0, CLI pact 1.0.1. Không có Kafka: message pact chỉ nói về nội dung. Đã tắt thống kê ẩn danh bằng PACT_DO_NOT_TRACK.
+- Lab 19: đo thật: bộ E2E cũ xanh 5/20 lần, component test 20/20. `start/` có 26 hoặc 27 test đỏ tuỳ thứ tự chạy (một test cố ý flaky cho tới TODO 2). Bộ cũ nằm ở `old/`, cố ý không có trong file solution. Polly lấy `TimeProvider` từ DI, nên đồng hồ giả làm retry treo.
 - YamlDotNet ghim 18.1.2 trong `Directory.Packages.props` vì Aspire 17.0.2 kéo bản có lỗ hổng GHSA-r5w3-c3gf-w53h. Bỏ ghim khi Aspire nâng.
 
 ## Chưa kiểm chứng

@@ -183,3 +183,9 @@
 | Pact Broker | Nơi giữ pact, kết quả kiểm tra, và bản nào đang ở môi trường nào | 18 |
 | `can-i-deploy` | Câu hỏi trước khi deploy: bản này có hợp với những bản đang chạy không | 18 |
 | Pending pact | Pact mà provider chưa từng đáp ứng: báo đỏ nhưng không làm hỏng build | 18 |
+| Component test | Test cả một service qua API và queue của nó, với database thật và hàng xóm giả | 19 |
+| Test double / stub / fake | Thứ đứng thay một thành phần thật trong test | 19 |
+| Flaky test | Test lúc xanh lúc đỏ dù code không đổi | 19 |
+| Quarantine (test) | Khu riêng cho test flaky, có ticket và hạn, để bộ test chính luôn đáng tin | 19 |
+| Testing honeycomb | Cách chia test của Spotify: phần lớn là test một service qua ranh giới của nó | 19 |
+| Fault injection (trong test) | Cố ý làm hàng xóm lỗi, im lặng hoặc đứt giữa chừng | 19 |

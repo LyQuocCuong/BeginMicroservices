@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ShopFlow.Analytics\ShopFlow.Analytics.csproj" />
+    <ProjectReference Include="..\ShopFlow.WarehouseAdapter\ShopFlow.WarehouseAdapter.csproj" />
+  </ItemGroup>
+</Project>

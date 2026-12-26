@@ -1,0 +1,31 @@
+{
+  "_1": "The warehouse program of 2009. Nobody can change its code, so its table is all we have. The raw topic is for the adapter ONLY.",
+  "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+  "tasks.max": "1",
+  "database.hostname": "sf11-postgres",
+  "database.port": "5432",
+  "database.dbname": "warehouse",
+  "database.user": "cdc",
+  "database.password": "${env:CDC_PASSWORD}",
+  "topic.prefix": "legacy",
+
+  "plugin.name": "pgoutput",
+  "slot.name": "legacy_warehouse",
+  "publication.name": "warehouse_pub",
+  "publication.autocreate.mode": "disabled",
+  "table.include.list": "public.shp_dlv",
+
+  "_2": "Plain JSON: { before, after, op, source, ... }. The key is the primary key of the row, not the order.",
+  "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "key.converter.schemas.enable": "false",
+  "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "value.converter.schemas.enable": "false",
+  "extended.headers.enabled": "false",
+
+  "snapshot.mode": "when_needed",
+  "heartbeat.interval.ms": "5000",
+  "heartbeat.action.query": "SELECT pg_logical_emit_message(true, 'heartbeat', '')",
+  "message.prefix.exclude.list": "heartbeat",
+  "topic.creation.default.replication.factor": "1",
+  "topic.creation.default.partitions": "1"
+}

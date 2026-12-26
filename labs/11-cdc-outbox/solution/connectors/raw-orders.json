@@ -1,0 +1,28 @@
+{
+  "_1": "BREAK 2 ONLY. CDC directly on a private table of Ordering: every column becomes a public contract.",
+  "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+  "tasks.max": "1",
+  "database.hostname": "sf11-postgres",
+  "database.port": "5432",
+  "database.dbname": "ordering",
+  "database.user": "cdc",
+  "database.password": "${env:CDC_PASSWORD}",
+  "topic.prefix": "raw",
+
+  "plugin.name": "pgoutput",
+  "slot.name": "raw_orders",
+  "publication.name": "raw_orders_pub",
+  "publication.autocreate.mode": "disabled",
+  "table.include.list": "ordering.orders",
+  "decimal.handling.mode": "string",
+
+  "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "key.converter.schemas.enable": "false",
+  "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "value.converter.schemas.enable": "false",
+  "extended.headers.enabled": "false",
+
+  "snapshot.mode": "initial",
+  "topic.creation.default.replication.factor": "1",
+  "topic.creation.default.partitions": "1"
+}

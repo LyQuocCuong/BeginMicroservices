@@ -26,7 +26,7 @@
 | 08 | Từ gọi API sang event | TECH-222 | ✅ xong |
 | 09 | Kafka | TECH-223 | ✅ xong |
 | 10 | Schema evolution | TECH-224 | ✅ xong |
-| 11 | CDC outbox | TECH-225 | — |
+| 11 | CDC outbox | TECH-225 | ✅ xong |
 | 12 | CQRS read model | TECH-226 | ✅ xong |
 | 13 | Cache phân tán | TECH-227 | — |
 | 14 | Flash sale | TECH-228 | — |
@@ -79,6 +79,7 @@
 | Lab 10 | 31/31 xanh | 23 đỏ, 8 xanh |
 | Lab 12 | 37/37 xanh | 18 đỏ, 19 xanh |
 | `system/` sau Module 1 | 62/62 xanh (54 Platform, 8 AppHost, cần Docker) | |
+| Lab 11 | 37/37 xanh | 32 đỏ, 5 xanh |
 
 ## Quyết định đã chốt
 
@@ -103,6 +104,7 @@
 - Lab 12: năm service giả lập trong một host; topic giữ event vô thời hạn vì dựng lại read model cần đủ event. Client Elasticsearch 9.6.2 chạy với server 9.5.8, chưa được hỗ trợ chính thức.
 - `system/` Module 1: Idempotency-Key là cột unique trên dòng đơn (Lab 04 dùng bảng riêng); có thêm event `order.cancelled`; Payment retry bằng hàng đợi. Phần hạ tầng event nằm ở `ShopFlow.Messaging`.
 - `system/`: một lần khởi động AppHost không service nào sẵn sàng sau 81 giây, chưa rõ nguyên nhân; 4 lần chạy đủ sau đó bình thường. Rate limit của Gateway chưa đọc forwarded header, cần sửa khi đứng sau load balancer (Lab 25).
+- Lab 11: dùng Debezium 3.8.0.Final. Đo được: database nóng do thiếu partial index, không phải do polling; README nói rõ khi nào không cần CDC. Failover slot và exactly-once của Connect chỉ dựa vào tài liệu, chưa thử.
 - YamlDotNet ghim 18.1.2 trong `Directory.Packages.props` vì Aspire 17.0.2 kéo bản có lỗ hổng GHSA-r5w3-c3gf-w53h. Bỏ ghim khi Aspire nâng.
 
 ## Chưa kiểm chứng

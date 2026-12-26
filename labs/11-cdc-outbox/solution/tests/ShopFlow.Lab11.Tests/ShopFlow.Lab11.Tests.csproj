@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Testcontainers.Kafka" />
+    <PackageReference Include="Testcontainers.PostgreSQL" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ShopFlow.Analytics\ShopFlow.Analytics.csproj" />
+    <ProjectReference Include="..\..\src\ShopFlow.WarehouseAdapter\ShopFlow.WarehouseAdapter.csproj" />
+  </ItemGroup>
+</Project>

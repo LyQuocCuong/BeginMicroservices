@@ -1,0 +1,52 @@
+{
+  "_1": "WHERE to read. The password is an environment variable of the Connect worker, never a value in this file.",
+  "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+  "tasks.max": "1",
+  "database.hostname": "sf11-postgres",
+  "database.port": "5432",
+  "database.dbname": "ordering",
+  "database.user": "cdc",
+  "database.password": "${env:CDC_PASSWORD}",
+  "topic.prefix": "ordering",
+
+  "_2": "The slot is this connector's bookmark in the WAL. The publication was made by the database owner.",
+  "plugin.name": "pgoutput",
+  "slot.name": "ordering_outbox",
+  "publication.name": "outbox_pub",
+  "publication.autocreate.mode": "disabled",
+  "table.include.list": "ordering.outbox",
+
+  "_3": "Outbox Event Router: one row becomes one event. aggregatetype -> topic, aggregateid -> key, id and type -> headers.",
+  "transforms": "outbox",
+  "transforms.outbox.type": "io.debezium.transforms.outbox.EventRouter",
+  "transforms.outbox.route.topic.replacement": "${routedByValue}.v1",
+  "transforms.outbox.table.fields.additional.placement": "type:header:type",
+  "transforms.outbox.table.field.event.timestamp": "occurred_at",
+  "transforms.outbox.predicate": "isOutbox",
+  "predicates": "isOutbox",
+  "predicates.isOutbox.type": "org.apache.kafka.connect.transforms.predicates.TopicNameMatches",
+  "predicates.isOutbox.pattern": "ordering\\.ordering\\.outbox",
+
+  "_4": "The payload column already is the JSON of the event: pass the text on, do not wrap it.",
+  "key.converter": "org.apache.kafka.connect.storage.StringConverter",
+  "value.converter": "org.apache.kafka.connect.storage.StringConverter",
+  "header.converter": "org.apache.kafka.connect.storage.StringConverter",
+  "extended.headers.enabled": "false",
+
+  "_5": "Look into the internal queue every 50 ms. The default is 500, and that alone makes an event about half a second late.",
+  "poll.interval.ms": "50",
+
+  "_6": "No usable position (first start, or the slot was lost)? Send what the relay has not sent, oldest first.",
+  "snapshot.mode": "when_needed",
+  "snapshot.select.statement.overrides": "ordering.outbox",
+  "snapshot.select.statement.overrides.ordering.outbox": "SELECT * FROM ordering.outbox WHERE published_at IS NULL ORDER BY seq",
+
+  "_7": "A quiet outbox in a busy database: write a tiny message to the WAL, read it back, so that the slot moves on.",
+  "heartbeat.interval.ms": "5000",
+  "heartbeat.action.query": "SELECT pg_logical_emit_message(true, 'heartbeat', '')",
+  "message.prefix.exclude.list": "heartbeat",
+
+  "_8": "The broker does not create topics by itself; this lets Connect create the heartbeat topic.",
+  "topic.creation.default.replication.factor": "1",
+  "topic.creation.default.partitions": "1"
+}

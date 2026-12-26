@@ -63,6 +63,12 @@
 | `The given schema does not match any schema under the subject` | Schema chưa đăng ký và `AutoRegisterSchemas = false` | Đăng ký trước khi deploy producer | 10 |
 | Registry sập, cả topic chảy vào DLQ | Coi sự cố hạ tầng là poison message | Bắt riêng `HttpRequestException` và chờ; riêng `SchemaRegistryException` 404 mới là poison | 10 |
 | Record Avro không có field mới dù schema có default | `AvroDeserializer<GenericRecord>` trả về hình dạng của người ghi | Đọc bằng `GenericReader(writer, reader)` hoặc class có schema riêng | 10 |
+| Connector `RUNNING` nhưng không có event | Task đã `FAILED` | Xem `tasks[0].trace` ở `/connectors/<tên>/status` | 11 |
+| `Field '…' is not of type INT64` từ Outbox Event Router | Cột thời gian là `timestamptz`, Debezium đổi thành chuỗi | Dùng cột `timestamp` lưu UTC | 11 |
+| `Replication slot … has been invalidated by PostgreSQL` | Slot vượt `max_slot_wal_keep_size` | Dừng connector, xoá slot, chạy lại với `snapshot.mode=when_needed` | 11 |
+| Ổ đĩa của PostgreSQL đầy, `pg_wal` rất lớn | Có slot không ai đọc, hoặc connector chạy nhưng bảng của nó im lặng | Xem `pg_replication_slots`; xoá slot thừa, thêm heartbeat | 11 |
+| Event qua Debezium trễ khoảng nửa giây | `poll.interval.ms` mặc định 500 | Đặt 50, rồi đo lại | 11 |
+| `no partition of relation "outbox" found for row` | Chưa tạo partition cho ngày hôm nay | Tạo trước ít nhất một tuần, cảnh báo khi sắp hết | 11 |
 | Process .NET tắt ngang, không log lỗi, ngay sau khi dựng broker Kafka mới | Confluent.Kafka 2.16.0 crash (access violation) khi gọi `ListConsumerGroups` hoặc `ListConsumerGroupOffsets` lúc broker đang tạo group đầu tiên | Đọc offset đã commit bằng `consumer.Committed()`; lỗi "Not coordinator" thì thử lại | 12 |
 | Đơn đứng mãi ở "đã đặt", lag bằng 0 | Mất một event, các event sau đang chờ trong `Pending` | Xem `gaps` ở `/status`, nhờ Ordering gửi lại event đó | 12 |
 | Lệnh `switch` báo `REFUSED` | Thế hệ mới còn lag, thiếu event cũ do retention, hoặc thế hệ kia đã dừng | `status`, rồi `compare` để xem đơn lệch | 12 |

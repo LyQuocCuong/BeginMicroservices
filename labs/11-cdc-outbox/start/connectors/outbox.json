@@ -1,0 +1,37 @@
+{
+  "_1": "WHERE to read. The password is an environment variable of the Connect worker, never a value in this file.",
+  "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+  "tasks.max": "1",
+  "database.hostname": "sf11-postgres",
+  "database.port": "5432",
+  "database.dbname": "ordering",
+  "database.user": "cdc",
+  "database.password": "${env:CDC_PASSWORD}",
+  "topic.prefix": "ordering",
+
+  "_2": "The slot is this connector's bookmark in the WAL. The publication was made by the database owner.",
+  "plugin.name": "pgoutput",
+  "slot.name": "ordering_outbox",
+  "publication.name": "outbox_pub",
+  "publication.autocreate.mode": "disabled",
+  "table.include.list": "ordering.outbox",
+
+  "_3": "TODO Lab 11 (2): add the Outbox Event Router (transforms, transforms.outbox.type). The route is <aggregatetype>.v1, the type column goes into a header, occurred_at is the time of the event. A predicate keeps the router away from heartbeat messages. Without all this, the topic gets the raw row change.",
+
+  "_4": "The payload column already is the JSON of the event: pass the text on, do not wrap it.",
+  "key.converter": "org.apache.kafka.connect.storage.StringConverter",
+  "value.converter": "org.apache.kafka.connect.storage.StringConverter",
+  "header.converter": "org.apache.kafka.connect.storage.StringConverter",
+  "extended.headers.enabled": "false",
+
+  "_5": "Look into the internal queue every 50 ms. The default is 500, and that alone makes an event about half a second late.",
+  "poll.interval.ms": "50",
+
+  "_6": "TODO Lab 11 (3): survive two accidents. (a) The slot is lost: choose the snapshot.mode that takes a snapshot when the old position is gone, and replace its SELECT so that it only sends unpublished rows, oldest first. (b) The outbox is quiet but the database is busy: add a heartbeat.action.query that writes a transactional logical message, and exclude its prefix.",
+  "snapshot.mode": "initial",
+  "heartbeat.interval.ms": "5000",
+
+  "_8": "The broker does not create topics by itself; this lets Connect create the heartbeat topic.",
+  "topic.creation.default.replication.factor": "1",
+  "topic.creation.default.partitions": "1"
+}

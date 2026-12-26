@@ -109,6 +109,16 @@
 | Upcaster | Đoạn code đổi event kiểu cũ thành kiểu hôm nay, là nơi duy nhất biết về version cũ | 10 |
 | Poison message | Event thử bao nhiêu lần cũng lỗi; không xử lý thì chặn cả partition | 10 |
 | Dead-letter topic (DLQ) | Topic thường chứa bản sao event đã chịu thua, kèm header nói lý do và vị trí gốc | 10 |
+| WAL (write-ahead log) | Nhật ký mọi thay đổi của PostgreSQL, ghi trước khi sửa bảng; chung cho cả server, không chia theo database | 11 |
+| CDC (change data capture) | Lấy thay đổi của database từ log của nó, thay vì hỏi bảng theo nhịp | 11 |
+| Logical replication | Dịch WAL thành thay đổi theo dòng (INSERT, UPDATE, DELETE) để gửi ra ngoài; cần `wal_level=logical` | 11 |
+| Publication | Danh sách bảng và loại thao tác mà PostgreSQL cho phép gửi ra qua logical replication | 11 |
+| Replication slot | Dấu trang của một người đọc WAL. PostgreSQL phải giữ mọi WAL từ dấu trang trở đi, kể cả khi không ai đọc | 11 |
+| `max_slot_wal_keep_size` | Lượng WAL tối đa một slot được giữ. Vượt quá thì slot bị bỏ (`lost`) để cứu đĩa; mặc định không giới hạn | 11 |
+| Kafka Connect, connector, task | Connect là tiến trình chạy connector. Connector là cấu hình, **task** là phần làm việc thật; task chết thì connector vẫn báo `RUNNING` | 11 |
+| Outbox Event Router | Bước xử lý (SMT) của Debezium biến một dòng outbox thành event: chọn topic, key, header, nội dung | 11 |
+| Heartbeat (Debezium) | Câu lệnh nhỏ chạy theo nhịp trên database nguồn, để slot tiến lên dù bảng được theo dõi không có gì mới | 11 |
+| Lớp dịch cho hệ cũ | Anti-corruption layer giữa CDC thô và event công khai: nơi duy nhất biết tên cột và mã của bảng cũ | 11 |
 | CQRS | Tách model để ghi khỏi model để đọc. Không bắt buộc hai database, cũng không bắt buộc event sourcing | 12 |
 | Read model (materialized view) | Bản dữ liệu ghép sẵn theo đúng màn hình cần, cập nhật từ event, xoá đi dựng lại được | 12 |
 | Projection | Hàm biến "document cũ + event" thành document mới | 12 |

@@ -83,6 +83,13 @@
 | 10 | Consumer gặp event không đọc được thì làm gì? | Phân biệt lỗi của event với sự cố xung quanh. Sự cố thì chờ, thử lại. Event hỏng thì chép sang DLQ, đợi xác nhận, rồi mới dời offset. |
 | 10 | DLQ ảnh hưởng thứ tự ra sao? | Bỏ qua event 2 mà làm event 3 là vỡ thứ tự của key. Cần thứ tự thì đỗ luôn các event sau của key đó tới khi sửa xong. |
 | 10 | Version mới trong topic cũ hay topic mới? | Upcaster nối được cũ với mới thì ở lại topic cũ. Đổi key, số partition hoặc ý nghĩa thì tạo topic mới và chạy song song. |
+| 11 | CDC có thay được domain event không? | Không. CDC nói cột nào đổi, không nói vì sao, và biến cấu trúc bảng thành hợp đồng công khai. Dùng CDC để chuyển event đã viết sẵn trong outbox. |
+| 11 | Replication slot nguy hiểm ở đâu? | Nó cấm PostgreSQL xoá WAL. Không ai đọc thì đĩa đầy và cả database dừng. Đặt `max_slot_wal_keep_size`, cảnh báo theo WAL bị giữ, xoá slot bỏ không. |
+| 11 | Mất slot thì làm gì? | Dừng connector, bỏ slot, chạy lại với snapshot. Event còn trong bảng outbox được gửi lại, consumer khử trùng. Dòng outbox đã xoá thì phải đối soát với bảng đơn. |
+| 11 | Khi nào polling đủ tốt? | Một service, trễ cỡ giây chấp nhận được, có partial index cho dòng chưa gửi. CDC đáng tiền khi nhiều nguồn, cần nhanh, hoặc nguồn không sửa được code. |
+| 11 | Vì sao consumer vẫn phải idempotent khi dùng Debezium? | Khi khôi phục sau lỗi hoặc snapshot lại, event được gửi lần nữa. Lưu mã event trong cùng transaction với kết quả. |
+| 11 | Connector đang `RUNNING` mà WAL vẫn phình, vì sao? | Bảng được theo dõi im lặng còn bảng khác ghi nhiều. WAL chung cả server, slot chỉ tiến khi có gì để xác nhận. Thêm heartbeat ghi vào WAL. |
+| 11 | Lấy event từ một hệ cũ không sửa được code? | CDC bảng của nó ra topic thô, một adapter dịch thành event có tên nghiệp vụ và mã tất định; gặp dữ liệu lạ thì dừng chứ không đoán. |
 | 12 | Khách vừa đặt xong mà không thấy đơn, xử lý thế nào? | Trang xác nhận dùng dữ liệu lệnh ghi trả về; trang lịch sử gửi mã đơn + version và chờ có giới hạn; quá hạn thì báo "đang xử lý". |
 | 12 | API composition hay read model? | Composition trước, nhớ gộp lượt gọi. Read model khi phải lọc, sắp xếp, đếm qua nhiều service, đọc nhiều, hoặc phải sống khi service nguồn hỏng. |
 | 12 | `OrderShipped` đến trước `OrderPaid` thì sao? | Áp dụng theo số thứ tự của đơn: nhỏ hơn là trùng, kế tiếp thì làm, lớn hơn thì cất và báo thiếu. Event mang toàn bộ trạng thái thì chỉ cần giữ version cao nhất. |

@@ -1,0 +1,95 @@
+# PostgreSQL 17 + one Kafka broker + one Kafka Connect worker with Debezium. Local only: no encryption, demo passwords.
+#   docker compose up -d --wait
+#   docker compose down -v      (removes the containers AND their data)
+# From Windows: PostgreSQL localhost:21100, Kafka localhost:21101, Connect REST http://localhost:21102
+name: sf11-cdc-outbox
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: sf11-postgres
+    mem_limit: 1g
+    environment:
+      POSTGRES_PASSWORD: shopflow
+      POSTGRES_DB: ordering
+    # wal_level=logical is the switch for CDC. It needs a restart, so plan it: on a real system this is the only downtime.
+    # max_wal_size is small on purpose: the drills must reach a checkpoint within seconds, not minutes.
+    command: >
+      postgres -c wal_level=logical -c max_wal_size=128MB -c min_wal_size=32MB
+      -c shared_preload_libraries=pg_stat_statements -c pg_stat_statements.track=all
+    ports: ["21100:5432"]
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      # -h: the image first runs a temporary server on the unix socket only
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "ordering"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  kafka:
+    image: apache/kafka:4.4.0
+    container_name: sf11-kafka
+    hostname: sf11-kafka
+    mem_limit: 700m
+    ports: ["21101:9092"]
+    environment:
+      CLUSTER_ID: c2YxMS1rYWZrYS1sYWItMA
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx384m
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@sf11-kafka:9093
+      KAFKA_LISTENERS: INTERNAL://:19092,EXTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://sf11-kafka:19092,EXTERNAL://localhost:21101
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1      # one broker: every "3 copies" setting has to be 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    volumes: ["kafka:/var/lib/kafka/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:19092 > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  connect:
+    image: quay.io/debezium/connect:3.8.0.Final      # built on Kafka 4.4.0, the same version as the broker
+    container_name: sf11-connect
+    mem_limit: 1g
+    depends_on:
+      kafka: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+    ports: ["21102:8083"]
+    environment:
+      HEAP_OPTS: -Xms256m -Xmx512m
+      BOOTSTRAP_SERVERS: sf11-kafka:19092
+      GROUP_ID: sf11-connect
+      CONFIG_STORAGE_TOPIC: connect.configs           # Connect keeps everything it knows in these three topics
+      OFFSET_STORAGE_TOPIC: connect.offsets           # "read the WAL up to here"
+      STATUS_STORAGE_TOPIC: connect.status
+      OFFSET_FLUSH_INTERVAL_MS: 5000                # default 60 s: how much is sent twice after a crash, and how late the slot moves
+      CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      STATUS_STORAGE_REPLICATION_FACTOR: 1
+      # Connector files say ${env:CDC_PASSWORD}: a password written in the file would be readable through the REST API.
+      CONNECT_CONFIG_PROVIDERS: env
+      CONNECT_CONFIG_PROVIDERS_ENV_CLASS: org.apache.kafka.common.config.provider.EnvVarConfigProvider
+      CONNECT_CONFIG_PROVIDERS_ENV_PARAM_ALLOWLIST_PATTERN: CDC_.*
+      CDC_PASSWORD: cdc-demo
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8083/connectors > /dev/null"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+volumes:
+  postgres:
+    name: sf11-postgres
+  kafka:
+    name: sf11-kafka

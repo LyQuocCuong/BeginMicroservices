@@ -320,7 +320,7 @@ flowchart LR
 **Lab 14 — `14-flash-sale` 🔥: "100 chiếc iPhone, 10.000 người bấm cùng lúc"** · ôn DDD 18
 - **T:** Mai mở flash sale. Lần trước bán 137 chiếc và khoá database 4 phút.
 - **L:** Tranh chấp hàng nóng; trừ tồn nguyên tử bằng Lua; hàng đợi vào cửa; distributed lock, lease, **fencing token**; đối soát Redis với PostgreSQL.
-- **Làm:** 4 bản (khoá dòng, optimistic, Redis lock, Redis Lua + event) chạy cùng kịch bản k6; bảng throughput, p99, số chiếc bán lố.
+- **Làm:** 5 bản (khoá dòng, optimistic, một câu `UPDATE` có điều kiện, Redis lock, Redis Lua + event) chạy cùng một kịch bản tải open model bằng C#; bảng throughput, p99, số chiếc bán lố.
 - **B&F:** tiến trình giữ lock dừng lâu hơn thời hạn → hai bên cùng ghi; sửa bằng fencing token.
 - **⚖️** chính là 4 bản trên, kèm chi phí vận hành.
 - **🎤** Thiết kế flash sale / bán vé. Redis lock có đủ an toàn cho tiền không?

@@ -98,3 +98,11 @@
 | 12 | Dựng lại từ topic có gì cần để ý? | Topic còn đủ event từ đầu không. Lag bằng 0 không chứng minh là đủ, phải so khớp. Thiếu thì dùng snapshot rồi đọc tiếp. |
 | 12 | Xoá dữ liệu cá nhân khi event nằm trong Kafka? | Crypto-shredding: xoá khoá trước, rồi lau mọi read model, cache, kho dữ liệu; nhớ bản sao lưu của kho khoá. |
 | 12 | Ghi hai kho (MongoDB và Elasticsearch) mà không có transaction chung thì sao? | Ghi cả hai rồi mới commit offset, mỗi lần ghi đều idempotent, lô nào lỗi thì chạy lại cả lô. |
+| 14 | Thiết kế flash sale 100 chiếc, 10.000 người bấm? | Phòng chờ cho vào theo nhịp; trừ tồn nguyên tử ở một chỗ (một câu `UPDATE` có điều kiện, hoặc Lua trong Redis khi cần nhanh hơn); mỗi khách một chiếc bằng khoá chính; phần sau (thanh toán, email) đi bất đồng bộ; đối soát sau sự cố. |
+| 14 | Redis lock có đủ an toàn cho tiền không? | Tự nó thì không. Người giữ khoá có thể dừng lâu hơn thời hạn và vẫn ghi. Cần database kiểm tra fencing token hoặc điều kiện ghi; khi đó khoá chỉ còn để đỡ tốn công. |
+| 14 | `SELECT FOR UPDATE` đúng, sao vẫn làm sập shop? | Người xếp hàng giữ connection. Pool cạn thì trang không liên quan cũng phải chờ. Sửa: câu lệnh ngắn hơn, pool riêng, hoặc phòng chờ. |
+| 14 | Optimistic hay pessimistic? | Ít va chạm: optimistic. Hàng nóng: phần lớn lần thử bị vứt đi; dùng một câu `UPDATE` có điều kiện để database tự tính. |
+| 14 | Redis trừ tồn xong thì process chết, làm sao không mất hàng? | Trừ và ghi vào stream trong cùng một script. Worker ghi PostgreSQL rồi mới `XACK`; worker khác nhận lại tin bỏ dở; ghi lặp lại vô hại. |
+| 14 | Redis khởi động lại và mất dữ liệu? | Thiếu key tồn kho nghĩa là đóng cửa, không phải còn đủ hàng. Tính lại từ PostgreSQL: tổng − đã bán. Ai đã được hứa mà hàng hết thì phải xử lý bằng tay. |
+| 14 | Kleppmann và antirez bất đồng ở đâu? | Kleppmann: Redlock dựa vào thời gian và không có token tăng dần, nên không dùng khi sai là hỏng dữ liệu. antirez: giả định về thời gian là hợp lý, và nơi lưu kiểm tra được token thì đâu cần khoá mạnh. Cả hai cùng dẫn tới: với tiền, để nơi lưu dữ liệu quyết định. |
+| 14 | Vì sao kết quả load test đẹp mà ngày sale vẫn sập? | Hay gặp vì dùng closed model: người ảo chờ trả lời rồi mới bấm tiếp, nên hệ thống chậm thì tải tự giảm. Dùng open model. |

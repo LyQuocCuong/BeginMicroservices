@@ -1,0 +1,44 @@
+# Lab 14 only. Demo credentials, never used outside this machine.
+#   docker compose up -d --wait
+#   docker compose down -v      (removes the containers AND their data)
+name: sf14-flash-sale
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: sf14-postgres
+    mem_limit: 1g
+    cpus: 2
+    environment:
+      POSTGRES_USER: shopflow
+      POSTGRES_PASSWORD: shopflow_dev
+      POSTGRES_DB: inventory
+    ports:
+      - "21400:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shopflow -d inventory"]
+      interval: 2s
+      retries: 20
+    volumes:
+      - sf14-pg:/var/lib/postgresql/data
+
+  redis:
+    image: redis:8.8.6-alpine
+    container_name: sf14-redis
+    mem_limit: 256m
+    # Not a cache this time: every write goes to the append-only file, and no key may be evicted.
+    # The experiment "redis" of ShopFlow.Load starts it with other values.
+    command: ["redis-server", "--save", "", "--appendonly", "${SF14_APPENDONLY:-yes}", "--appendfsync", "${SF14_APPENDFSYNC:-everysec}", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "21401:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 20
+    volumes:
+      - sf14-redis:/data
+
+volumes:
+  sf14-pg:
+    name: sf14-pg
+  sf14-redis:
+    name: sf14-redis

@@ -129,3 +129,13 @@
 | Thế hệ (blue/green read model) | Mỗi lần dựng là một collection, index và consumer group riêng; so khớp rồi mới đổi con trỏ, alias | 12 |
 | External version | Elasticsearch nhận số version từ bên ngoài và từ chối bản không cao hơn (409) | 12 |
 | Crypto-shredding | Mã hoá dữ liệu cá nhân bằng khoá riêng từng người; xoá khoá là mọi bản sao trong log không đọc được nữa | 12 |
+| Lost update | Hai người cùng đọc một giá trị rồi cùng ghi đè; một lần ghi biến mất mà không có lỗi nào | 14 |
+| Pessimistic lock | Khoá trước khi đọc (`SELECT … FOR UPDATE`), người sau phải đứng chờ, tay vẫn giữ connection | 14 |
+| Optimistic concurrency | Không khoá khi đọc; lúc ghi kiểm tra `version` còn như cũ không, thua thì đọc lại từ đầu | 14 |
+| Lease | Khoá có thời hạn: hết hạn là tự mở, kể cả khi người giữ vẫn đang làm | 14 |
+| Fencing token | Số tăng dần phát kèm mỗi lần cấp khoá; nơi lưu dữ liệu từ chối token cũ hơn token đã thấy | 14 |
+| Redlock | Thuật toán lấy khoá trên đa số của N Redis độc lập; tính an toàn dựa vào giả định về thời gian | 14 |
+| Consumer group (Redis Streams) | Nhiều worker chia nhau một stream; tin đã giao mà chưa `XACK` nằm trong danh sách pending | 14 |
+| Waiting room (admission queue) | Phát số thứ tự và cho vào cửa theo nhịp cố định, để phần sau không nhận nhiều hơn sức của nó | 14 |
+| Open model (tải) | Khách đến theo nhịp riêng, không chờ người trước xong; ngược lại là closed model, hệ thống chậm thì tải tự giảm | 14 |
+| AOF, `appendfsync` | Redis ghi mỗi lệnh thay đổi vào file; `always` đẩy xuống đĩa trước khi trả lời, `everysec` mỗi giây một lần | 14 |

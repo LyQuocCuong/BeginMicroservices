@@ -29,7 +29,7 @@
 | 11 | CDC outbox | TECH-225 | ✅ xong |
 | 12 | CQRS read model | TECH-226 | ✅ xong |
 | 13 | Cache phân tán | TECH-227 | — |
-| 14 | Flash sale | TECH-228 | — |
+| 14 | Flash sale | TECH-228 | ✅ xong |
 | 15 | Temporal | TECH-229 | — |
 | 16 | Danh tính service | TECH-230 | — |
 | 17 | OpenFGA | TECH-231 | — |
@@ -80,6 +80,7 @@
 | Lab 12 | 37/37 xanh | 18 đỏ, 19 xanh |
 | `system/` sau Module 1 | 62/62 xanh (54 Platform, 8 AppHost, cần Docker) | |
 | Lab 11 | 37/37 xanh | 32 đỏ, 5 xanh |
+| Lab 14 | 33/33 xanh | 29 đỏ, 4 xanh |
 
 ## Quyết định đã chốt
 
@@ -105,6 +106,7 @@
 - `system/` Module 1: Idempotency-Key là cột unique trên dòng đơn (Lab 04 dùng bảng riêng); có thêm event `order.cancelled`; Payment retry bằng hàng đợi. Phần hạ tầng event nằm ở `ShopFlow.Messaging`.
 - `system/`: một lần khởi động AppHost không service nào sẵn sàng sau 81 giây, chưa rõ nguyên nhân; 4 lần chạy đủ sau đó bình thường. Rate limit của Gateway chưa đọc forwarded header, cần sửa khi đứng sau load balancer (Lab 25).
 - Lab 11: dùng Debezium 3.8.0.Final. Đo được: database nóng do thiếu partial index, không phải do polling; README nói rõ khi nào không cần CDC. Failover slot và exactly-once của Connect chỉ dựa vào tài liệu, chưa thử.
+- Lab 14: tải bằng công cụ C# open model thay cho k6; thêm bản thứ năm (một câu `UPDATE` có điều kiện), là lựa chọn mặc định trong ADR-015. Chưa thử mất điện thật với AOF `everysec`; Redlock và failover chỉ bàn, không chạy.
 - YamlDotNet ghim 18.1.2 trong `Directory.Packages.props` vì Aspire 17.0.2 kéo bản có lỗ hổng GHSA-r5w3-c3gf-w53h. Bỏ ghim khi Aspire nâng.
 
 ## Chưa kiểm chứng

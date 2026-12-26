@@ -74,3 +74,9 @@
 | Lệnh `switch` báo `REFUSED` | Thế hệ mới còn lag, thiếu event cũ do retention, hoặc thế hệ kia đã dừng | `status`, rồi `compare` để xem đơn lệch | 12 |
 | Tên có dấu gõ từ một số máy không tìm thấy | Chữ được gửi ở dạng ký tự rời (NFD), `asciifolding` không nhận ra | Chuẩn hoá NFC trước khi index và khi tìm | 12 |
 | Bulk của Elasticsearch trả 200 mà thiếu document | Lỗi nằm trong từng item | Đọc `ItemsWithErrors`; 409 với external version là bình thường | 12 |
+| `The connection pool has been exhausted` trong lúc sale | Mọi connection đang xếp hàng trước một dòng bị khoá | Rút ngắn transaction, tách pool cho sale, thêm phòng chờ | 14 |
+| `NOGROUP No such key … or consumer group` | Redis khởi động lại rỗng, consumer group mất theo | Tạo lại group từ `0-0` với `MKSTREAM`, rồi đối soát | 14 |
+| Ai cũng nhận `Busy` sau khi Redis mất dữ liệu (bản khoá có fencing) | Bộ đếm token đếm lại từ 1, thấp hơn token PostgreSQL đã thấy | `reconcile`: đẩy bộ đếm lên bằng `fence` trong PostgreSQL | 14 |
+| `CROSSSLOT Keys in request don't hash to the same slot` | Redis Cluster, các key của script nằm khác slot | Hash tag chung trong tên key: `sale:{iphone}:stock` | 14 |
+| Tin nằm mãi trong pending | Worker chết trước `XACK`, không ai nhận lại | Gọi `XAUTOCLAIM` định kỳ; xem bằng `XPENDING` | 14 |
+| Khoá không bao giờ mở | `SETNX` rồi mới `EXPIRE`, chết ở giữa | Một lệnh: `SET key owner NX PX ms` | 14 |

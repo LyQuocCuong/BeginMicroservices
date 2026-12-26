@@ -24,7 +24,7 @@ public sealed class Redriver(ConsumerOptions options, IOrderReader reader, Ledge
 
         // A fixed goal: what is in the topic now. Events that fail again are appended behind it.
         List<TopicPartitionOffset> from = [], to = [];
-        foreach (var p in await admin.LagAsync($"{options.GroupId}.redrive", topic))
+        foreach (var p in await admin.LagAsync(options.BootstrapServers, $"{options.GroupId}.redrive", topic))
         {
             from.Add(new TopicPartitionOffset(topic, p.Partition, p.Next));
             to.Add(new TopicPartitionOffset(topic, p.Partition, p.End));

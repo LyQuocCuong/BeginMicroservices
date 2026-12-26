@@ -13,7 +13,7 @@ builder.Services.AddSingleton(_ => new SalesStore(feed.Database ?? Path.Combine(
 builder.Services.AddSingleton<OrderFeed>();
 builder.Services.AddHostedService(services => services.GetRequiredService<OrderFeed>());
 builder.Services.AddSingleton(_ => new AdminClientBuilder(new AdminClientConfig { BootstrapServers = feed.BootstrapServers }).Build());
-builder.Services.AddSingleton<GroupOffsets>();
+builder.Services.AddSingleton(services => new GroupOffsets(services.GetRequiredService<IAdminClient>(), feed.BootstrapServers));
 
 var app = builder.Build();
 app.MapGet("/sales", (SalesStore store) => store.Report());

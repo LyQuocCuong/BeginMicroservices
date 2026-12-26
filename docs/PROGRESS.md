@@ -1,16 +1,15 @@
 # PROGRESS — đọc file này trước
 
-> Cập nhật: **2026-12-26** · Đang ở: **Module 1 xong (cả `system/`). Module 2: xong Lab 10–14, còn Lab 15**
+> Cập nhật: **2026-12-26** · Đang ở: **Module 1 xong (cả `system/`). Module 2: xong Lab 10–15, còn ghép `system/` và trang Confluence**
 
 ## Việc còn mở
 
 - [ ] Người học làm thử Module 0, góp ý độ khó và thời lượng (SPEC §7 là ước lượng).
 - [x] Remote: `https://github.com/LyQuocCuong/BeginMicroservices` (riêng tư), đã push `develop` ngày 2026-12-24.
-- [ ] Lab 09 và 10 tính lag bằng `ListConsumerGroupOffsetsAsync`, có thể làm process crash trên broker mới tạo (lỗi Confluent.Kafka 2.16.0, gặp ở Lab 12). Đã ghi vào 🧯; đổi sang `consumer.Committed()` khi sửa hai lab này.
-- [ ] Module 2 còn lại: soạn Lab 15 (Temporal), ghép Module 2 vào `system/`, đăng trang Confluence Module 2 (chưa đăng, chờ Lab 15).
+- [ ] Module 2 còn lại: ghép Module 2 vào `system/` (Lab 10–14 đang làm, sau đó `Fulfilment` của Lab 15), đăng trang Confluence Module 2.
 - [ ] Thời lượng ghi trong README của Lab 04, 07, 08, 10, 12, 13, 14 dài hơn bảng SPEC §7 (cộng lại khoảng 7,5 giờ). Chỉnh SPEC sau khi có người làm thử.
 - Sub-agent: người học cho dùng lại từ 2026-12-26 (tối đa 4 cái cùng lúc để không nghẽn máy).
-- [ ] Soạn Lab 15–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
+- [ ] Soạn Lab 16–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
 
 ## Trạng thái lab
 
@@ -114,6 +113,7 @@
 - Lab 14: tải bằng công cụ C# open model thay cho k6; thêm bản thứ năm (một câu `UPDATE` có điều kiện), là lựa chọn mặc định trong ADR-015. Chưa thử mất điện thật với AOF `everysec`; Redlock và failover chỉ bàn, không chạy.
 - Lab 13: thiết lập đo đã được chỉnh (PostgreSQL 1 CPU, gấp đôi dữ liệu) để thấy sự cố; lần đo đầu với 2 CPU cache-aside không sập. README, ADR đều ghi rõ. Chưa thử `dotnet-counters monitor` (chỉ chạy `collect`).
 - Lab 15: Temporal server 1.33.0 thật trên PostgreSQL trong compose (dev server chỉ dùng cho test); không dùng server tua thời gian vì nó tải file .exe. So với bản viết tay thay cho saga Wolverine: Temporal 122 dòng, viết tay 111, tức là không tiết kiệm code. Server cần 2 GB RAM: với 1 GB lệnh duyệt bị hết giờ chờ.
+- Lag của Kafka tính bằng `consumer.Committed()`, không dùng `ListConsumerGroupOffsetsAsync`: hàm này có thể làm cả process crash (Confluent.Kafka 2.16.0, gặp ở Lab 12). Lab 09, 10 và `system/` đã đổi (2026-12-26).
 - YamlDotNet ghim 18.1.2 trong `Directory.Packages.props` vì Aspire 17.0.2 kéo bản có lỗ hổng GHSA-r5w3-c3gf-w53h. Bỏ ghim khi Aspire nâng.
 
 ## Chưa kiểm chứng

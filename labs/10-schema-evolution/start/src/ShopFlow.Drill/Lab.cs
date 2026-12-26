@@ -59,8 +59,8 @@ public sealed class Lab : IDisposable
         BootstrapServers = Servers, Registry = RegistryUrl, Topic = topic, GroupId = group, OnPoison = onPoison, RetryDelay = TimeSpan.FromMilliseconds(10),
     };
 
-    public async Task<long> LagAsync(string topic, string group = "billing") => (await Admin.LagAsync(group, topic)).Sum(p => p.Lag);
-    public async Task<long> EndAsync(string topic) => (await Admin.LagAsync("nobody", topic)).Sum(p => p.End);
+    public async Task<long> LagAsync(string topic, string group = "billing") => (await Admin.LagAsync(Servers, group, topic)).Sum(p => p.Lag);
+    public async Task<long> EndAsync(string topic) => (await Admin.LagAsync(Servers, "nobody", topic)).Sum(p => p.End);
 }
 
 /// <summary>One consumer process and the platform around it: when it crashes, it is started again a second later.</summary>

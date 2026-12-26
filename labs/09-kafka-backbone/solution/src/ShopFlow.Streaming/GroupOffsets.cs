@@ -11,7 +11,7 @@ public sealed record PartitionLag(int Partition, long Next, long End)
 }
 
 /// <summary>Where consumer groups stand, and how to move one.</summary>
-public sealed class GroupOffsets(IAdminClient admin)
+public sealed class GroupOffsets(IAdminClient admin, string bootstrapServers)
 {
     /// <summary>Lag = events written minus events done, per partition.</summary>
     public async Task<IReadOnlyList<PartitionLag>> LagAsync(string group, string topic)
@@ -19,13 +19,12 @@ public sealed class GroupOffsets(IAdminClient admin)
         var partitions = await PartitionsAsync(topic);
         var start = await OffsetsAsync(partitions, OffsetSpec.Earliest());
         var end = await OffsetsAsync(partitions, OffsetSpec.Latest());
-        var committed = (await admin.ListConsumerGroupOffsetsAsync([new ConsumerGroupTopicPartitions(group, partitions)]))[0]
-            .Partitions.ToDictionary(p => p.TopicPartition, p => p.Offset);
+        var committed = await CommittedAsync(group, partitions);
 
         // No commit yet (Unset), or the committed event is already deleted by retention: the group will start at the oldest event.
         return [.. partitions.Select(p => new PartitionLag(
             p.Partition.Value,
-            committed.TryGetValue(p, out var offset) && offset != Offset.Unset ? Math.Max(offset.Value, start[p]) : start[p],
+            committed[p] != Offset.Unset ? Math.Max(committed[p].Value, start[p]) : start[p],
             end[p]))];
     }
 
@@ -62,5 +61,26 @@ public sealed class GroupOffsets(IAdminClient admin)
     {
         var result = await admin.ListOffsetsAsync(partitions.Select(p => new TopicPartitionOffsetSpec { TopicPartition = p, OffsetSpec = spec }));
         return result.ResultInfos.ToDictionary(r => r.TopicPartitionOffsetError.TopicPartition, r => r.TopicPartitionOffsetError.Offset.Value);
+    }
+
+    /// <summary>
+    /// The committed offsets, asked by a consumer that never joins the group. Do not use admin.ListConsumerGroupOffsetsAsync for this:
+    /// in Confluent.Kafka 2.16.0 it can end the whole process, without an exception, while a new broker creates its first group.
+    /// </summary>
+    private async Task<Dictionary<TopicPartition, Offset>> CommittedAsync(string group, List<TopicPartition> partitions)
+    {
+        using var reader = new ConsumerBuilder<Ignore, Ignore>(new ConsumerConfig { BootstrapServers = bootstrapServers, GroupId = group })
+            .SetLogHandler((_, _) => { }).Build();
+        var giveUp = DateTime.UtcNow.AddSeconds(30);
+        while (true)
+        {
+            try { return (await Task.Run(() => reader.Committed(partitions, TimeSpan.FromSeconds(3)))).ToDictionary(p => p.TopicPartition, p => p.Offset); }
+            // A new broker needs a moment before it can answer for its first group.
+            catch (KafkaException e) when (DateTime.UtcNow < giveUp && e.Error.Code is
+                ErrorCode.NotCoordinatorForGroup or ErrorCode.GroupLoadInProgress or ErrorCode.GroupCoordinatorNotAvailable or ErrorCode.Local_TimedOut)
+            {
+                await Task.Delay(100);
+            }
+        }
     }
 }

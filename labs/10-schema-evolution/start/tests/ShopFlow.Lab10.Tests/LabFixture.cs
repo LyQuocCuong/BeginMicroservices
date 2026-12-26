@@ -131,7 +131,7 @@ public abstract class LabTest(LabFixture lab) : IAsyncLifetime
     protected static OrderEvent Event(string order, int sequence, long value = 100_000, string currency = "VND") => new(
         Guid.CreateVersion7(), order, sequence, (OrderEventType)sequence, "VN", new Money(value, currency), new DateTimeOffset(2026, 12, 25, 0, 0, 0, TimeSpan.Zero));
 
-    protected async Task<long> LagAsync() => (await Admin.LagAsync("billing", Topic)).Sum(p => p.Lag);
+    protected async Task<long> LagAsync() => (await Admin.LagAsync(Lab.Servers, "billing", Topic)).Sum(p => p.Lag);
 
     protected static async Task UntilAsync(Func<Task<bool>> condition, string what)
     {

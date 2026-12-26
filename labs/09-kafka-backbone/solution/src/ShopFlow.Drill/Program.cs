@@ -9,7 +9,7 @@ string Option(string name, string otherwise) => options.GetValueOrDefault(name, 
 
 var cluster = new Cluster(Environment.GetEnvironmentVariable("LAB09_KAFKA") ?? new FeedOptions().BootstrapServers);
 using var admin = cluster.Admin();
-var offsets = new GroupOffsets(admin);
+var offsets = new GroupOffsets(admin, cluster.Servers);
 var topic = Option("topic", OrdersTopic.Name);
 
 switch (args.FirstOrDefault())

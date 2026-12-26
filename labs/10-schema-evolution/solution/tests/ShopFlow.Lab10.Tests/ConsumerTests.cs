@@ -47,7 +47,7 @@ public sealed class ConsumerTests(LabFixture lab) : LabTest(lab)
             using var old = await StartAsync(ledger, Reader(OrderSchemas.V1), OnPoison.Stop);
             await Should.ThrowAsync<PoisonException>(() => old.ExecuteTask!);
 
-            var stuck = (await Admin.LagAsync("billing", Topic)).Single(p => p.Partition == bad.Partition.Value);
+            var stuck = (await Admin.LagAsync(Lab.Servers, "billing", Topic)).Single(p => p.Partition == bad.Partition.Value);
             (stuck.Next, stuck.Lag).ShouldBe((bad.Offset.Value, 1 + restart * 10));
         }
 

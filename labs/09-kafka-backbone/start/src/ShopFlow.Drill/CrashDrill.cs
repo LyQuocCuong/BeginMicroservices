@@ -15,7 +15,7 @@ public sealed class CrashDrill(Cluster cluster)
         var folder = Directory.CreateTempSubdirectory("lab09-crash-").FullName;
         var file = Path.Combine(folder, "analytics.db");
         var store = new SalesStore(file);
-        var offsets = new GroupOffsets(admin);
+        var offsets = new GroupOffsets(admin, cluster.Servers);
         Process Start() => Process.Start(new ProcessStartInfo("dotnet",
         [
             Path.Combine(AppContext.BaseDirectory, "ShopFlow.Analytics.dll"), "--urls", "http://localhost:5199",

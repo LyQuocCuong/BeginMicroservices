@@ -53,9 +53,19 @@ public sealed class Cluster(string servers)
         for (; left > 0; left--) yield return consumer.Consume();
     }
 
+    /// <summary>Right after a topic was created, a broker that has not heard of it yet answers "unknown topic": ask again, for up to 5 seconds.</summary>
+    private static async Task<List<TopicPartitionInfo>> PartitionsAsync(IAdminClient admin, string topic)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try { return (await admin.DescribeTopicsAsync(TopicCollection.OfTopicNames([topic]))).TopicDescriptions[0].Partitions; }
+            catch (KafkaException) when (attempt < 25) { await Task.Delay(200); }
+        }
+    }
+
     public async Task PrintTopicAsync(IAdminClient admin, string topic)
     {
-        foreach (var p in (await admin.DescribeTopicsAsync(TopicCollection.OfTopicNames([topic]))).TopicDescriptions[0].Partitions)
+        foreach (var p in await PartitionsAsync(admin, topic))
             Console.WriteLine($"partition {p.Partition}   leader {p.Leader?.Id.ToString() ?? "none"}   replicas {Ids(p.Replicas)}   in sync {Ids(p.ISR)}");
         static string Ids(IEnumerable<Node> nodes) => string.Join(',', nodes.Select(n => n.Id).Order());
     }
@@ -65,7 +75,7 @@ public sealed class Cluster(string servers)
     {
         while (true)
         {
-            var partitions = (await admin.DescribeTopicsAsync(TopicCollection.OfTopicNames([topic]))).TopicDescriptions[0].Partitions;
+            var partitions = await PartitionsAsync(admin, topic);
             if (partitions.All(p => p.ISR.Count == p.Replicas.Count)) return;
             await Task.Delay(200);
         }

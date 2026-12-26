@@ -33,7 +33,7 @@ switch (args.FirstOrDefault())
         break;
 
     case "lag":
-        foreach (var p in await lab.Admin.LagAsync(group, topic)) Console.WriteLine($"partition {p.Partition}   next {p.Next,9:N0}   end {p.End,9:N0}   lag {p.Lag,9:N0}");
+        foreach (var p in await lab.Admin.LagAsync(lab.Servers, group, topic)) Console.WriteLine($"partition {p.Partition}   next {p.Next,9:N0}   end {p.End,9:N0}   lag {p.Lag,9:N0}");
         break;
 
     case "dead-letters":

@@ -22,7 +22,7 @@ var app = builder.Build();
 app.MapGet("/ledger", (Ledger ledger) => ledger.Report());
 app.MapGet("/lag", async (IAdminClient admin) =>
 {
-    var partitions = await admin.LagAsync(options.GroupId, options.Topic);
+    var partitions = await admin.LagAsync(options.BootstrapServers, options.GroupId, options.Topic);
     return new { group = options.GroupId, lag = partitions.Sum(p => p.Lag), partitions };
 });
 app.Run();

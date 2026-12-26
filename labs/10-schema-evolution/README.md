@@ -334,7 +334,7 @@ Bỏ qua event 2 rồi làm event 3 là vỡ thứ tự của key đó. Nếu ng
 | Registry khởi động lại là mất hết schema | Mặc định lưu trong RAM | `APICURIO_STORAGE_KIND` là `kafkasql` hoặc `sql` |
 | Sai thứ tự một đơn đúng lúc deploy producer | Bản cũ còn event trong bộ đệm | `Flush()` khi tắt, rồi mới cho bản mới gửi |
 | `port is already allocated` (21001, 21080) | Cổng đang bị dùng | Đổi trong `docker-compose.yml` (Kafka: cả `KAFKA_ADVERTISED_LISTENERS`), đặt `LAB10_KAFKA`, `LAB10_REGISTRY` (Drill, SchemaCheck) và `Consumer__BootstrapServers`, `Consumer__Registry` (Billing) |
-| Process .NET tắt ngang, không có exception, ở lần chạy đầu trên broker mới tạo | Lỗi của Confluent.Kafka 2.16.0: `ListConsumerGroupOffsetsAsync` (dùng để tính lag) có thể crash đúng lúc broker tạo group đầu tiên | Chạy lại lệnh là được. Cho production: đọc offset bằng `consumer.Committed()` như Lab 12 |
+| Code của bạn gọi `ListConsumerGroupOffsetsAsync`, process .NET tắt ngang, không có exception | Lỗi của Confluent.Kafka 2.16.0: lệnh này có thể gây access violation đúng lúc broker mới tạo group đầu tiên | Vì vậy lab không dùng nó: `LagAsync` (trong `OrdersTopic.cs`) đọc offset bằng `consumer.Committed()`, từ một consumer không tham gia group. Làm giống vậy trong code của bạn |
 
 ## 🧠 Quiz
 

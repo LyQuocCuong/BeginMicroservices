@@ -47,7 +47,7 @@ public sealed class StuckDrill(Lab lab)
         async Task UntilAsync(int second) { if (TimeSpan.FromSeconds(second) - clock.Elapsed is { Ticks: > 0 } rest) await Task.Delay(rest); }
         async Task PrintAsync(string more)
         {
-            var lag = await lab.Admin.LagAsync("billing", topic);
+            var lag = await lab.Admin.LagAsync(lab.Servers, "billing", topic);
             Console.WriteLine($"{clock.Elapsed.TotalSeconds,5:F0} s   lag {lag.Sum(p => p.Lag),7:N0}   per partition {string.Join(' ', lag.Select(p => $"{p.Lag,5}"))}   next offset {string.Join(' ', lag.Select(p => $"{p.Next,5}"))}   {more}");
         }
         async Task<OrderPublisher> SwapAsync()

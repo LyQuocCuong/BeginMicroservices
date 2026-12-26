@@ -55,7 +55,7 @@ public abstract class KafkaTest(KafkaFixture kafka) : IAsyncLifetime
     protected string Topic { get; } = $"orders-{Guid.NewGuid():N}";
     protected string Team => $"team-{Topic}";
     protected IAdminClient Admin { get; } = new AdminClientBuilder(new AdminClientConfig { BootstrapServers = kafka.Servers }).Build();
-    protected GroupOffsets Offsets => new(Admin);
+    protected GroupOffsets Offsets => new(Admin, Kafka.Servers);
 
     public async ValueTask InitializeAsync() => await CreateTopicAsync(Topic, partitions: 4);
 

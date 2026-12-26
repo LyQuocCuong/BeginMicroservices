@@ -167,3 +167,12 @@
 | Fallback policy | Policy cho endpoint không khai báo gì; dùng để đóng theo mặc định | 16 |
 | JWKS | Danh sách khoá công khai của nơi phát hành; service tải về và nhớ để kiểm tra chữ ký | 16 |
 | Client scope (Keycloak) | Gói quyền và audience mà một client được xin | 16 |
+| RBAC / ABAC / ReBAC | Quyền theo vai trò / theo thuộc tính / theo quan hệ giữa người và vật | 17 |
+| Zanzibar | Hệ thống phân quyền chung của Google; OpenFGA, SpiceDB làm theo ý tưởng này | 17 |
+| Tuple (OpenFGA) | Một sự thật: ai có quan hệ gì với vật nào | 17 |
+| Authorization model | Luật biến quan hệ thành quyền; không sửa được, chỉ thêm phiên bản | 17 |
+| Contextual tuple | Sự thật gửi kèm một câu hỏi, không lưu lại | 17 |
+| Condition (OpenFGA) | Điều kiện gắn vào quan hệ, ví dụ "tới 18:00" | 17 |
+| `ListObjects` | Câu hỏi ngược: người này có quyền trên những vật nào; mặc định cắt ở 1.000 | 17 |
+| Cửa sổ thu hồi | Thời gian từ lúc thu hồi quyền tới lúc quyền cũ hết tác dụng | 17 |
+| Fail open / fail closed | Khi không kiểm tra được thì cho qua / thì chặn | 17 |

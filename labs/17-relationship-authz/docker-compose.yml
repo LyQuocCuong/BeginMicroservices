@@ -1,0 +1,34 @@
+name: sf17-access
+
+services:
+  postgres:
+    image: postgres:18.6
+    container_name: sf17-postgres
+    environment: { POSTGRES_PASSWORD: postgres }
+    volumes: ["./postgres/databases.sql:/docker-entrypoint-initdb.d/databases.sql:ro"]   # one database per service, one for OpenFGA
+    ports: ["21732:5432"]
+    mem_limit: 512m
+    healthcheck: { test: ["CMD-SHELL", "psql -U postgres -h 127.0.0.1 -d ordering -c 'select 1'"], interval: 2s, retries: 30 }
+
+  migrate:
+    image: openfga/openfga:v1.23.1
+    container_name: sf17-migrate
+    command: migrate
+    environment: &datastore
+      OPENFGA_DATASTORE_ENGINE: postgres
+      OPENFGA_DATASTORE_URI: postgres://postgres:postgres@postgres:5432/openfga?sslmode=disable
+    depends_on: { postgres: { condition: service_healthy } }
+
+  openfga:
+    image: openfga/openfga:v1.23.1
+    container_name: sf17-openfga
+    command: run
+    environment:
+      <<: *datastore
+      OPENFGA_LOG_LEVEL: warn
+      OPENFGA_METRICS_ENABLE_RPC_HISTOGRAMS: "true"
+      # No sign-in: whoever reaches this port can give himself every permission. For a laptop only.
+      OPENFGA_AUTHN_METHOD: none
+    ports: ["127.0.0.1:21780:8080", "127.0.0.1:21712:2112"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    mem_limit: 512m

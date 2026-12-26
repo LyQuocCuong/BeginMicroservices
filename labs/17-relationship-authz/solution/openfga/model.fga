@@ -1,0 +1,42 @@
+model
+  schema 1.1
+
+# Who may see and do what at ShopFlow. The people and places are facts (tuples); this file only says how facts turn into permissions.
+
+type user
+
+type region
+  relations
+    define parent: [region]
+    define director: [user] or director from parent
+    define can_assign: director from parent
+
+type warehouse
+  relations
+    define region: [region]
+    define manager: [user]
+    # "with until": somebody who stands in for a while. OpenFGA itself stops counting it, no clean-up job needed.
+    define staff: [user, user with until]
+    define can_view_orders: staff or manager or director from region
+    define can_cancel_orders: manager or director from region
+    define can_assign: director from region
+
+type dealer
+  relations
+    define admin: [user]
+    define member: [user]
+    define can_view_orders: member or admin
+    define can_cancel_orders: admin
+    define can_assign: admin
+
+# Orders are never stored here. Ordering sends the two relations of the order along with each question.
+type order
+  relations
+    define warehouse: [warehouse]
+    define dealer: [dealer]
+    define can_view: can_view_orders from warehouse or can_view_orders from dealer
+    define can_cancel: can_cancel_orders from warehouse or can_cancel_orders from dealer
+
+condition until(now: timestamp, end: timestamp) {
+  now < end
+}

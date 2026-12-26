@@ -96,3 +96,8 @@
 | 401 `The issuer … is invalid` với token hợp lệ | Service khởi động khi Keycloak chưa trả lời, chưa có khoá nào | Đợi Keycloak rồi gọi lại | 16 |
 | Token hợp lệ bị 401 vài phút sau khi xoay khoá | `RefreshInterval` 5 phút giới hạn việc tải lại khoá | Công bố khoá mới trước với priority thấp, dùng sau | 16 |
 | Import realm xong thì token không có `sub` | File realm có `clientScopes` nên Keycloak không tạo scope `basic` | Khai báo `basic` trong file | 16 |
+| OpenFGA: `cannot write a tuple which already exists` | Batch được gửi lần hai | `OnDuplicateWrites.Ignore`, `OnMissingDeletes.Ignore` | 17 |
+| OpenFGA 409 `already exists with a different condition` | Đổi điều kiện khi tuple cũ còn đó; `Ignore` không giúp được | Xoá trước, ghi sau, trong hai request | 17 |
+| OpenFGA 400 `missing context parameters '[now]'` | Quan hệ có điều kiện mà câu hỏi thiếu context | Gửi `now` ở mọi câu hỏi | 17 |
+| Danh sách từ `ListObjects` thiếu mà không có lỗi | Bị cắt ở 1.000 | Hỏi về thứ ít hơn, và coi chạm trần là lỗi | 17 |
+| Bật cache OpenFGA mà không nhanh hơn | `now` khác nhau ở mỗi câu hỏi | Làm tròn `now` | 17 |

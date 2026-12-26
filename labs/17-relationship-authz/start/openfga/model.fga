@@ -1,0 +1,46 @@
+model
+  schema 1.1
+
+# Who may see and do what at ShopFlow. The people and places are facts (tuples); this file only says how facts turn into permissions.
+
+type user
+
+type region
+  relations
+    define parent: [region]
+    # TODO Lab 17 (1): a director of a region is also director of every region below it. And who may appoint a director? The one above.
+    define director: [user]
+    define can_assign: director
+
+type warehouse
+  relations
+    define region: [region]
+    define manager: [user]
+    # "with until": somebody who stands in for a while. OpenFGA itself stops counting it, no clean-up job needed.
+    define staff: [user, user with until]
+    # TODO Lab 17 (1): managers and the directors of the region may look too. Staff may not cancel. Only a director gives jobs.
+    define can_view_orders: staff
+    define can_cancel_orders: staff
+    define can_assign: manager
+
+type dealer
+  relations
+    define admin: [user]
+    define member: [user]
+    # TODO Lab 17 (1): the admin of a dealer may look as well, and only the admin may cancel.
+    define can_view_orders: member
+    define can_cancel_orders: member
+    define can_assign: admin
+
+# Orders are never stored here. Ordering sends the two relations of the order along with each question.
+type order
+  relations
+    define warehouse: [warehouse]
+    define dealer: [dealer]
+    # TODO Lab 17 (1): the dealer that bought the order counts too.
+    define can_view: can_view_orders from warehouse
+    define can_cancel: can_cancel_orders from warehouse
+
+condition until(now: timestamp, end: timestamp) {
+  now < end
+}

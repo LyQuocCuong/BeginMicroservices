@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Npgsql.DependencyInjection" />
+    <ProjectReference Include="..\ShopFlow.Access\ShopFlow.Access.csproj" />
+  </ItemGroup>
+</Project>

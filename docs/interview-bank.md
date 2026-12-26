@@ -126,3 +126,9 @@
 | 16 | Message trong Kafka thì xác thực ra sao? | Broker xác thực kết nối, ACL cho phép ghi topic nào. Không bỏ access token vào message. |
 | 16 | Thu hồi quyền bao lâu có hiệu lực? | JWT kiểm tại chỗ thì tới khi hết hạn, cộng dung sai đồng hồ (mặc định .NET là 5 phút). Cần nhanh hơn thì token ngắn hoặc introspection. |
 | 16 | Có mTLS rồi thì cần token không? | mTLS chứng minh máy nào gọi; không nói user nào và được phép làm gì. |
+| 17 | Phân quyền tập trung hay phân tán? | Luật và quan hệ tập trung, việc chặn ở từng service vì chỉ nó biết tài nguyên. |
+| 17 | Khi nào RBAC không đủ? | Khi tên role bắt đầu chứa tên kho hoặc tên khách hàng. Lúc đó cái thiếu là quan hệ. |
+| 17 | Thu hồi quyền bao lâu có hiệu lực? | Độ trễ đồng bộ, cộng thời gian nhớ ở service, cộng cache của engine. Thao tác thay đổi thì không dùng câu trả lời cũ. |
+| 17 | Dịch vụ phân quyền chết thì sao? | Thay đổi thì 503. Xem thì dùng câu trả lời gần đây trong thời hạn đã thống nhất. Không trả 403 cho "không biết". |
+| 17 | Lọc danh sách theo quyền thế nào? | Hỏi engine các cấp cha (kho, thư mục), để database lọc và phân trang. Để ý trần kết quả. |
+| 17 | Đồng bộ quyền từ database của mình sang OpenFGA? | Outbox, đúng thứ tự, idempotent, để riêng dòng hỏng, và đối soát định kỳ. |

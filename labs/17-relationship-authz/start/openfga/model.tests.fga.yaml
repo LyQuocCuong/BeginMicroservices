@@ -1,0 +1,57 @@
+name: ShopFlow access
+model_file: ./model.fga
+tuples:
+  - { user: "region:vietnam", relation: parent, object: "region:north" }
+  - { user: "region:vietnam", relation: parent, object: "region:south" }
+  - { user: "region:north", relation: region, object: "warehouse:hanoi" }
+  - { user: "region:south", relation: region, object: "warehouse:saigon" }
+  - { user: "user:quan", relation: director, object: "region:vietnam" }
+  - { user: "user:phuong", relation: director, object: "region:north" }
+  - { user: "user:ha", relation: manager, object: "warehouse:hanoi" }
+  - { user: "user:minh", relation: staff, object: "warehouse:hanoi" }
+  - { user: "user:son", relation: manager, object: "warehouse:saigon" }
+  - { user: "user:thu", relation: admin, object: "dealer:thanhcong" }
+  - { user: "user:dai", relation: member, object: "dealer:thanhcong" }
+  - user: "user:kim"
+    relation: staff
+    object: "warehouse:hanoi"
+    condition: { name: until, context: { end: "2026-12-26T18:00:00Z" } }
+  # An order that leaves from Saigon, bought by the dealer Thanh Cong.
+  - { user: "warehouse:saigon", relation: warehouse, object: "order:1" }
+  - { user: "dealer:thanhcong", relation: dealer, object: "order:1" }
+  - { user: "warehouse:hanoi", relation: warehouse, object: "order:2" }
+tests:
+  - name: The ticket - Hanoi does not see Saigon
+    check:
+      - { user: "user:ha", object: "order:1", assertions: { can_view: false, can_cancel: false } }
+      - { user: "user:ha", object: "order:2", assertions: { can_view: true, can_cancel: true } }
+      - { user: "user:son", object: "order:1", assertions: { can_view: true, can_cancel: true } }
+  - name: Staff look, managers decide
+    check:
+      - { user: "user:minh", object: "order:2", assertions: { can_view: true, can_cancel: false } }
+  - name: A director has everything below, at any depth
+    check:
+      - { user: "user:quan", object: "order:1", assertions: { can_view: true, can_cancel: true } }
+      - { user: "user:phuong", object: "order:2", assertions: { can_view: true, can_cancel: true } }
+      - { user: "user:phuong", object: "order:1", assertions: { can_view: false } }
+  - name: A dealer sees its own orders, wherever they leave from
+    check:
+      - { user: "user:dai", object: "order:1", assertions: { can_view: true, can_cancel: false } }
+      - { user: "user:thu", object: "order:1", assertions: { can_view: true, can_cancel: true } }
+      - { user: "user:thu", object: "order:2", assertions: { can_view: false } }
+  - name: Standing in ends by itself
+    check:
+      - { user: "user:kim", object: "order:2", context: { now: "2026-12-26T17:59:59Z" }, assertions: { can_view: true, can_cancel: false } }
+      - { user: "user:kim", object: "order:2", context: { now: "2026-12-26T18:00:00Z" }, assertions: { can_view: false } }
+  - name: Nobody gives permissions to himself
+    check:
+      - { user: "user:ha", object: "warehouse:hanoi", assertions: { can_assign: false } }
+      - { user: "user:phuong", object: "warehouse:hanoi", assertions: { can_assign: true } }
+      - { user: "user:phuong", object: "region:north", assertions: { can_assign: false } }
+      - { user: "user:quan", object: "region:north", assertions: { can_assign: true } }
+      - { user: "user:phuong", object: "warehouse:saigon", assertions: { can_assign: false } }
+  - name: Which warehouses to filter by
+    list_objects:
+      - { user: "user:quan", type: warehouse, assertions: { can_view_orders: ["warehouse:hanoi", "warehouse:saigon"] } }
+      - { user: "user:ha", type: warehouse, assertions: { can_view_orders: ["warehouse:hanoi"] } }
+      - { user: "user:thu", type: warehouse, assertions: { can_view_orders: [] } }

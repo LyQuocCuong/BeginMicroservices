@@ -9,7 +9,7 @@
 - [ ] Lab 09 và 10 tính lag bằng `ListConsumerGroupOffsetsAsync`, có thể làm process crash trên broker mới tạo (lỗi Confluent.Kafka 2.16.0, gặp ở Lab 12). Đã ghi vào 🧯; đổi sang `consumer.Committed()` khi sửa hai lab này.
 - [ ] Module 2 còn lại: soạn Lab 15 (Temporal), ghép Module 2 vào `system/`, đăng trang Confluence Module 2 (chưa đăng, chờ Lab 15).
 - [ ] Thời lượng ghi trong README của Lab 04, 07, 08, 10, 12, 13, 14 dài hơn bảng SPEC §7 (cộng lại khoảng 7,5 giờ). Chỉnh SPEC sau khi có người làm thử.
-- [ ] Người học yêu cầu không tạo thêm sub-agent (2026-12-25).
+- Sub-agent: người học cho dùng lại từ 2026-12-26 (tối đa 4 cái cùng lúc để không nghẽn máy).
 - [ ] Soạn Lab 15–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
 
 ## Trạng thái lab
@@ -33,7 +33,7 @@
 | 12 | CQRS read model | TECH-226 | ✅ xong |
 | 13 | Cache phân tán | TECH-227 | ✅ xong |
 | 14 | Flash sale | TECH-228 | ✅ xong |
-| 15 | Temporal | TECH-229 | — |
+| 15 | Temporal | TECH-229 | ✅ xong |
 | 16 | Danh tính service | TECH-230 | — |
 | 17 | OpenFGA | TECH-231 | — |
 | 18 | Contract testing | TECH-232 | — |
@@ -85,6 +85,7 @@
 | Lab 11 | 37/37 xanh | 32 đỏ, 5 xanh |
 | Lab 14 | 33/33 xanh | 29 đỏ, 4 xanh |
 | Lab 13 | 38/38 xanh | 30 đỏ, 8 xanh |
+| Lab 15 | 37/37 xanh | 25 đỏ, 12 xanh |
 
 ## Quyết định đã chốt
 
@@ -112,6 +113,7 @@
 - Lab 11: dùng Debezium 3.8.0.Final. Đo được: database nóng do thiếu partial index, không phải do polling; README nói rõ khi nào không cần CDC. Failover slot và exactly-once của Connect chỉ dựa vào tài liệu, chưa thử.
 - Lab 14: tải bằng công cụ C# open model thay cho k6; thêm bản thứ năm (một câu `UPDATE` có điều kiện), là lựa chọn mặc định trong ADR-015. Chưa thử mất điện thật với AOF `everysec`; Redlock và failover chỉ bàn, không chạy.
 - Lab 13: thiết lập đo đã được chỉnh (PostgreSQL 1 CPU, gấp đôi dữ liệu) để thấy sự cố; lần đo đầu với 2 CPU cache-aside không sập. README, ADR đều ghi rõ. Chưa thử `dotnet-counters monitor` (chỉ chạy `collect`).
+- Lab 15: Temporal server 1.33.0 thật trên PostgreSQL trong compose (dev server chỉ dùng cho test); không dùng server tua thời gian vì nó tải file .exe. So với bản viết tay thay cho saga Wolverine: Temporal 122 dòng, viết tay 111, tức là không tiết kiệm code. Server cần 2 GB RAM: với 1 GB lệnh duyệt bị hết giờ chờ.
 - YamlDotNet ghim 18.1.2 trong `Directory.Packages.props` vì Aspire 17.0.2 kéo bản có lỗ hổng GHSA-r5w3-c3gf-w53h. Bỏ ghim khi Aspire nâng.
 
 ## Chưa kiểm chứng

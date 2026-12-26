@@ -1,0 +1,109 @@
+# Lab 15 only. Demo credentials, never used outside this machine.
+#   docker compose up -d --wait
+#   docker compose down -v      (removes the containers AND their data)
+#
+# The "small self-hosted" setup of the Temporal documentation: one server process, PostgreSQL, the web UI.
+# "temporal server start-dev" would be one container, but it keeps its state in SQLite. The tests use that one.
+name: sf15-fulfilment
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: sf15-db
+    mem_limit: 1g
+    # Databases: temporal + temporal_visibility (Temporal), fulfilment (ShopFlow.ByHand).
+    command: ["postgres", "-c", "max_connections=200"]
+    environment:
+      POSTGRES_USER: shopflow
+      POSTGRES_PASSWORD: shopflow_dev
+      POSTGRES_DB: fulfilment
+    ports:
+      - "21512:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shopflow -d fulfilment"]
+      interval: 2s
+      retries: 30
+    volumes:
+      - sf15-db:/var/lib/postgresql/data
+
+  # Runs once and ends: creates both databases of Temporal, or brings them up to date.
+  schema:
+    image: temporalio/admin-tools:1.33.0
+    container_name: sf15-schema
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SQL_PASSWORD: shopflow_dev
+    entrypoint: ["/bin/sh", "/scripts/schema.sh"]
+    volumes:
+      - ./scripts:/scripts:ro
+
+  server:
+    image: temporalio/server:1.33.0
+    container_name: sf15-server
+    mem_limit: 2g     # with 1 GB it stood at the limit after a few thousand orders, and calls timed out
+    depends_on:
+      schema:
+        condition: service_completed_successfully
+    environment:
+      DB: postgres12
+      DB_PORT: 5432
+      POSTGRES_SEEDS: db
+      POSTGRES_USER: shopflow
+      POSTGRES_PWD: shopflow_dev
+      BIND_ON_IP: 0.0.0.0
+      NUM_HISTORY_SHARDS: 512     # fixed for ever at the first start; the default of the image is 4
+      LOG_LEVEL: warn
+      DYNAMIC_CONFIG_FILE_PATH: /scripts/dynamicconfig.yaml
+    volumes:
+      - ./scripts:/scripts:ro
+    ports:
+      - "21510:7233"    # gRPC: workers and clients
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "7233"]
+      interval: 2s
+      retries: 60
+
+  # Runs once and ends: the namespace, with the time that finished orders stay readable (retention).
+  namespace:
+    image: temporalio/admin-tools:1.33.0
+    container_name: sf15-namespace
+    depends_on:
+      server:
+        condition: service_healthy
+    environment:
+      TEMPORAL_ADDRESS: server:7233
+    entrypoint: ["/bin/sh", "/scripts/namespace.sh"]
+    volumes:
+      - ./scripts:/scripts:ro
+
+  ui:
+    image: temporalio/ui:2.61.0
+    container_name: sf15-ui
+    mem_limit: 128m
+    depends_on:
+      namespace:
+        condition: service_completed_successfully
+    environment:
+      TEMPORAL_ADDRESS: server:7233
+    ports:
+      - "21511:8080"
+
+  # Only on request: runs ShopFlow.Drill inside the network of the server, as in production. From Windows every call to the server
+  # also passes the port forwarding of Docker, which made one order four times slower here.
+  #   docker compose run --rm drill price
+  drill:
+    image: mcr.microsoft.com/dotnet/aspnet:10.0
+    profiles: ["drill"]
+    working_dir: /app
+    entrypoint: ["dotnet", "ShopFlow.Drill.dll"]
+    environment:
+      Temporal__Address: server:7233
+      Lab__Database: db
+      ASPNETCORE_HTTP_PORTS: ""
+    volumes:
+      - ./${LAB15_FOLDER:-solution}/src/ShopFlow.Drill/bin/Release/net10.0:/app:ro
+
+volumes:
+  sf15-db:
+    name: sf15-db

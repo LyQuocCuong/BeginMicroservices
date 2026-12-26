@@ -114,3 +114,9 @@
 | 14 | Redis khởi động lại và mất dữ liệu? | Thiếu key tồn kho nghĩa là đóng cửa, không phải còn đủ hàng. Tính lại từ PostgreSQL: tổng − đã bán. Ai đã được hứa mà hàng hết thì phải xử lý bằng tay. |
 | 14 | Kleppmann và antirez bất đồng ở đâu? | Kleppmann: Redlock dựa vào thời gian và không có token tăng dần, nên không dùng khi sai là hỏng dữ liệu. antirez: giả định về thời gian là hợp lý, và nơi lưu kiểm tra được token thì đâu cần khoá mạnh. Cả hai cùng dẫn tới: với tiền, để nơi lưu dữ liệu quyết định. |
 | 14 | Vì sao kết quả load test đẹp mà ngày sale vẫn sập? | Hay gặp vì dùng closed model: người ảo chờ trả lời rồi mới bấm tiếp, nên hệ thống chậm thì tải tự giảm. Dùng open model. |
+| 15 | Temporal khác message queue ở đâu? | Queue giao một message rồi quên; Temporal nhớ cả quy trình: đã làm gì, đang chờ gì, hẹn giờ nào. Báo tin cho nhiều service vẫn là việc của Kafka. |
+| 15 | Khi nào Temporal quá nặng? | Một transaction và một event (outbox là đủ), quy trình ngắn, khách đang chờ câu trả lời, hoặc không ai vận hành thêm một cụm. |
+| 15 | Chạy lại từ đầu mà sao không trừ tiền hai lần? | Bước đã có kết quả thì không chạy lại. Worker chết trước khi báo kết quả thì activity chạy lại thật, nên cần khoá idempotency không đổi. |
+| 15 | Vì sao code workflow phải tất định? | Trạng thái được dựng lại bằng cách so từng lệnh với history. .NET không có sandbox, nên cần replay test trong CI. |
+| 15 | Sửa quy trình khi còn hàng nghìn đơn đang chạy? | `Patched` hoặc Worker Versioning, chạy replay test với history thật trước khi deploy. Deploy hỏng thì đơn đứng yên, không mất. |
+| 15 | Hoàn tác trong saga hay sai ở đâu? | Đăng ký sau khi làm (mất dấu bước tưởng lỗi mà đã chạy), hoàn tác không chịu được "chưa có gì", và hoàn tác bị huỷ theo khi workflow bị huỷ. |

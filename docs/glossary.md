@@ -149,3 +149,12 @@
 | Waiting room (admission queue) | Phát số thứ tự và cho vào cửa theo nhịp cố định, để phần sau không nhận nhiều hơn sức của nó | 14 |
 | Open model (tải) | Khách đến theo nhịp riêng, không chờ người trước xong; ngược lại là closed model, hệ thống chậm thì tải tự giảm | 14 |
 | AOF, `appendfsync` | Redis ghi mỗi lệnh thay đổi vào file; `always` đẩy xuống đĩa trước khi trả lời, `everysec` mỗi giây một lần | 14 |
+| Durable execution | Hàm chạy tiếp được sau khi process chết, vì kết quả từng bước được lưu lại và hàm được chạy lại từ đầu với các kết quả đó | 15 |
+| Event history | Danh sách mọi việc đã xảy ra với một workflow; trạng thái được dựng lại từ đây | 15 |
+| Replay | Chạy lại code workflow từ dòng đầu, lấy kết quả cũ từ history thay vì làm lại | 15 |
+| Activity | Bước chạm ra ngoài (HTTP, database); chạy ít nhất một lần nên cần khoá idempotency | 15 |
+| Tất định (determinism) | Cùng history thì code phải ra cùng quyết định: không đồng hồ máy, không random, không I/O | 15 |
+| Heartbeat (Temporal) | Activity báo "còn sống"; server dựa vào đó để biết worker chết và để chuyển lệnh huỷ | 15 |
+| Signal / Update / Query | Gửi không chờ / gửi và chờ kết quả / chỉ đọc, với một workflow đang chạy | 15 |
+| Patch (`Workflow.Patched`) | Rẽ nhánh cho đơn cũ và đơn mới khi sửa quy trình đang chạy | 15 |
+| Retention | Thời gian Temporal còn nhớ workflow đã xong | 15 |

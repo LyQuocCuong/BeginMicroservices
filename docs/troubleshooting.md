@@ -86,3 +86,7 @@
 | `CROSSSLOT Keys in request don't hash to the same slot` | Redis Cluster, các key của script nằm khác slot | Hash tag chung trong tên key: `sale:{iphone}:stock` | 14 |
 | Tin nằm mãi trong pending | Worker chết trước `XACK`, không ai nhận lại | Gọi `XAUTOCLAIM` định kỳ; xem bằng `XPENDING` | 14 |
 | Khoá không bao giờ mở | `SETNX` rồi mới `EXPIRE`, chết ở giữa | Một lệnh: `SET key owner NX PX ms` | 14 |
+| `[TMPRL1100] Nondeterminism error` | Đổi thứ tự lệnh, hoặc dùng `DateTime.UtcNow` trong workflow | `Workflow.Patched`, `Workflow.UtcNow`; đơn tự chạy tiếp sau khi deploy bản đúng | 15 |
+| Workflow đứng im ở `Running`, không ai báo lỗi | Workflow task lỗi và được thử lại mãi | Tìm `WorkflowTaskFailed` trong history; đặt cảnh báo riêng cho nó | 15 |
+| Activity nào cũng `heartbeat timeout` | Đặt `HeartbeatTimeout` nhưng không gọi `Heartbeat()` | Gọi trong vòng lặp | 15 |
+| Container `temporalio/server` thoát ngay, nhắc `dynamicconfig/docker.yaml` | Image không tự kèm file cấu hình động | Đặt `DYNAMIC_CONFIG_FILE_PATH` tới một file có thật | 15 |

@@ -1,0 +1,2 @@
+# Settings the server reads again while it runs. Empty: all defaults. The image does not start without this file.
+{}

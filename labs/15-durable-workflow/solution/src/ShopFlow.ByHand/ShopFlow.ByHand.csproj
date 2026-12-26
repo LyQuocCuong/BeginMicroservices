@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The same process without Temporal: one table, one loop. Only here to compare. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ShopFlow.Fulfilment\ShopFlow.Fulfilment.csproj" />
+  </ItemGroup>
+</Project>

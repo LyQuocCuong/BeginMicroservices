@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <ProjectReference Include="..\ShopFlow.Changes\ShopFlow.Changes.csproj" />
+  </ItemGroup>
+</Project>

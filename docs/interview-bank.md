@@ -132,3 +132,8 @@
 | 17 | Dịch vụ phân quyền chết thì sao? | Thay đổi thì 503. Xem thì dùng câu trả lời gần đây trong thời hạn đã thống nhất. Không trả 403 cho "không biết". |
 | 17 | Lọc danh sách theo quyền thế nào? | Hỏi engine các cấp cha (kho, thư mục), để database lọc và phân trang. Để ý trần kết quả. |
 | 17 | Đồng bộ quyền từ database của mình sang OpenFGA? | Outbox, đúng thứ tự, idempotent, để riêng dòng hỏng, và đối soát định kỳ. |
+| 18 | Contract test thay được integration test không? | Thay được phần hai bên hiểu nhau (đường dẫn, field, kiểu, mã lỗi), không thay được nghiệp vụ, mạng, cấu hình. |
+| 18 | Pact khác gì so OpenAPI? | OpenAPI không biết ai dùng field nào. Pact chỉ chứa thứ consumer dùng, nên biết field nào bỏ được. |
+| 18 | `can-i-deploy` hơn build xanh ở đâu? | Nó so với bản đang ở production, không phải bản mới nhất. Chỉ đúng khi mọi lần deploy đều được ghi lại. |
+| 18 | Bỏ một field đang có người dùng thế nào? | Consumer thôi dùng và deploy trước, `can-i-deploy` của provider xanh rồi mới bỏ. |
+| 18 | Vì sao nhiều team bỏ Pact? | Contract quá chặt, không bật pending, dùng để kiểm tra nghiệp vụ, hoặc chỉ một bên tham gia. |

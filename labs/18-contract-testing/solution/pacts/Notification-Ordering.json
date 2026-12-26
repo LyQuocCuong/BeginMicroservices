@@ -1,0 +1,72 @@
+{
+  "consumer": {
+    "name": "Notification"
+  },
+  "interactions": [
+    {
+      "contents": {
+        "content": {
+          "currency": "VND",
+          "customerId": "lan",
+          "orderId": "0197a1b2-0000-7000-8000-000000000001",
+          "total": 385000
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "an order was placed",
+      "matchingRules": {
+        "body": {
+          "$.currency": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[A-Z]{3}$"
+              }
+            ]
+          },
+          "$.customerId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+              }
+            ]
+          },
+          "$.total": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "number"
+              }
+            ]
+          }
+        }
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "Ordering"
+  }
+}

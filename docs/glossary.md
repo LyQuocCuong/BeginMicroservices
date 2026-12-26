@@ -176,3 +176,10 @@
 | `ListObjects` | Câu hỏi ngược: người này có quyền trên những vật nào; mặc định cắt ở 1.000 | 17 |
 | Cửa sổ thu hồi | Thời gian từ lúc thu hồi quyền tới lúc quyền cũ hết tác dụng | 17 |
 | Fail open / fail closed | Khi không kiểm tra được thì cho qua / thì chặn | 17 |
+| Consumer / provider (contract test) | Bên dùng / bên cung cấp. Với event, consumer là bên đọc message | 18 |
+| Consumer-driven contract | Contract do bên dùng viết: chỉ gồm thứ mình thật sự cần | 18 |
+| Pact | File JSON chứa contract, và tên bộ công cụ tạo và kiểm tra nó | 18 |
+| Provider state | Điều phải đúng ở provider trước khi gửi request, viết trong `Given` | 18 |
+| Pact Broker | Nơi giữ pact, kết quả kiểm tra, và bản nào đang ở môi trường nào | 18 |
+| `can-i-deploy` | Câu hỏi trước khi deploy: bản này có hợp với những bản đang chạy không | 18 |
+| Pending pact | Pact mà provider chưa từng đáp ứng: báo đỏ nhưng không làm hỏng build | 18 |

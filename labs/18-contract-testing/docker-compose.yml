@@ -1,0 +1,23 @@
+name: sf18-pact
+
+services:
+  broker:
+    image: pactfoundation/pact-broker:3.3.1-pactbroker2.125.0
+    container_name: sf18-broker
+    environment:
+      # A file inside the container is enough for a laptop. A team uses PostgreSQL and turns on basic auth.
+      PACT_BROKER_DATABASE_URL: sqlite:////tmp/broker.sqlite3
+      PACT_BROKER_LOG_LEVEL: WARN
+      PACT_BROKER_BASE_URL: "http://localhost:21800 http://broker:9292"
+    ports: ["127.0.0.1:21800:9292"]
+    mem_limit: 512m
+    healthcheck: { test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9292/diagnostic/status/heartbeat"], interval: 3s, retries: 30 }
+
+  # The official command line tool, kept alive so that every step is a quick "docker compose exec".
+  cli:
+    image: pactfoundation/pact:1.0.1
+    container_name: sf18-cli
+    entrypoint: ["sleep", "infinity"]
+    init: true
+    environment: { PACT_BROKER_BASE_URL: "http://broker:9292", PACT_DO_NOT_TRACK: "true" }
+    depends_on: { broker: { condition: service_healthy } }

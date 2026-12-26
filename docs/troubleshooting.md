@@ -101,3 +101,8 @@
 | OpenFGA 400 `missing context parameters '[now]'` | Quan hệ có điều kiện mà câu hỏi thiếu context | Gửi `now` ở mọi câu hỏi | 17 |
 | Danh sách từ `ListObjects` thiếu mà không có lỗi | Bị cắt ở 1.000 | Hỏi về thứ ít hơn, và coi chạm trần là lỗi | 17 |
 | Bật cache OpenFGA mà không nhanh hơn | `now` khác nhau ở mỗi câu hỏi | Làm tròn `now` | 17 |
+| Pact: kiểm tra provider đứng im khoảng 2 phút rồi đỏ | Cửa provider state trả 5xx nên verifier thử lại nhiều lần | Trạng thái lạ thì trả 400 | 18 |
+| Pact: `can-i-deploy` báo yes cho bản đã đỏ | Consumer trên production chưa được `record-deployment` | Ghi lại trong mọi lần deploy, kể cả rollback | 18 |
+| Pact Broker: `Cannot change the content of the pact` | Publish contract khác với cùng một version | Version là commit | 18 |
+| Pact: yêu cầu cũ vẫn nằm trong file | PactNet chỉ thêm vào file, không xoá | Xoá file trước khi chạy test của consumer | 18 |
+| Pact: verifier không gọi được API trong test | `TestServer` không có cổng TCP | .NET 10: `WebApplicationFactory.UseKestrel(0)` | 18 |

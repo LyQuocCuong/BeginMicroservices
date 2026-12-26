@@ -8,19 +8,28 @@ public sealed class ServiceStandardTests
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Theory, MemberData(nameof(ServiceHosts.All), MemberType = typeof(ServiceHosts))]
-    public async Task A_service_whose_database_is_down_is_alive(string service)
+    public async Task A_service_whose_dependencies_are_down_is_alive(string service)
     {
         using var host = ServiceHosts.Start(service);
 
         (await host.Client.GetAsync("/health/live", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
-    [Theory, MemberData(nameof(ServiceHosts.All), MemberType = typeof(ServiceHosts))]
+    [Theory, MemberData(nameof(ServiceHosts.WithDatabase), MemberType = typeof(ServiceHosts))]
     public async Task A_service_whose_database_is_down_is_not_ready(string service)
     {
         using var host = ServiceHosts.Start(service);
 
         (await host.Client.GetAsync("/health/ready", Ct)).StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+    }
+
+    /// <summary>The BFF answers partially without its neighbours, the gateway limits locally without Redis: both can do their work.</summary>
+    [Theory, MemberData(nameof(ServiceHosts.WithoutDatabase), MemberType = typeof(ServiceHosts))]
+    public async Task A_service_without_a_database_is_ready_even_when_everybody_else_is_down(string service)
+    {
+        using var host = ServiceHosts.Start(service);
+
+        (await host.Client.GetAsync("/health/ready", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Theory, MemberData(nameof(ServiceHosts.All), MemberType = typeof(ServiceHosts))]

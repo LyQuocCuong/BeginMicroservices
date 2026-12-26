@@ -1,10 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Services\ShopFlow.Catalog\ShopFlow.Catalog.csproj" />
+    <ProjectReference Include="..\..\src\Services\ShopFlow.Gateway\ShopFlow.Gateway.csproj" />
     <ProjectReference Include="..\..\src\Services\ShopFlow.Inventory\ShopFlow.Inventory.csproj" />
+    <ProjectReference Include="..\..\src\Services\ShopFlow.Notification\ShopFlow.Notification.csproj" />
     <ProjectReference Include="..\..\src\Services\ShopFlow.Ordering\ShopFlow.Ordering.csproj" />
+    <ProjectReference Include="..\..\src\Services\ShopFlow.Payment\ShopFlow.Payment.csproj" />
+    <ProjectReference Include="..\..\src\Services\ShopFlow.Web.Bff\ShopFlow.Web.Bff.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\contracts\shopflow.asyncapi.yaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

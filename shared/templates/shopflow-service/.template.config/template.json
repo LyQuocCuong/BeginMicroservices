@@ -35,7 +35,7 @@
       "description": "Finish the wiring",
       "manualInstructions": [
         {
-          "text": "1) dotnet sln add <the new project>   2) AppHost.cs: one AddService(...) line   3) ServiceHosts.cs in the platform tests: add the service to All and Start"
+          "text": "1) dotnet sln add <the new project>   2) AppHost.cs: one WithDatabase(AddService(...)) line   3) ServiceHosts.cs in the platform tests: add the service to All, WithDatabase and Start"
         }
       ],
       "actionId": "AC1156F7-BB77-4DB8-B28F-24EEBCCA1E5C",

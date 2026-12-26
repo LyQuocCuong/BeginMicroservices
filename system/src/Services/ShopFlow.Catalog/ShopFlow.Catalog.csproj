@@ -2,4 +2,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\ShopFlow.ServiceDefaults\ShopFlow.ServiceDefaults.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Grpc.AspNetCore" />
+    <Protobuf Include="..\..\..\contracts\catalog.proto" GrpcServices="Server" Link="Protos\catalog.proto" />
+  </ItemGroup>
 </Project>

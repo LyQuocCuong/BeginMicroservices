@@ -1,61 +1,64 @@
-using System.Net;
+using ShopFlow.Messaging;
 
 namespace ShopFlow.Ordering;
 
-public sealed record PlaceOrderRequest(string Sku, int Quantity);
+public sealed record PlaceOrderLine(string Sku, int Quantity);
+/// <summary>Who the customer is will come from the token instead of the body in Lab 16.</summary>
+public sealed record PlaceOrderRequest(string CustomerId, IReadOnlyList<PlaceOrderLine> Lines);
 
-public sealed class PlaceOrder(CatalogClient catalog, InventoryClient inventory, OrderStore orders)
+/// <summary>
+/// The customer waits for two questions only: what does it cost, and is there stock? Everything else is a consequence of the
+/// order, so it is told as an event. No database connection is held while another service is asked (Lab 07).
+/// </summary>
+public sealed class PlaceOrder(PriceClient prices, InventoryClient inventory, OrderStore orders, Outbox outbox, TimeProvider clock)
 {
-    public async Task<IResult> HandleAsync(PlaceOrderRequest request, CancellationToken ct)
+    public const int MaxLines = 50;
+
+    public async Task<IResult> HandleAsync(string? keyHeader, PlaceOrderRequest request, HttpResponse response, CancellationToken ct)
     {
-        if (request.Quantity <= 0) return Results.Problem("Quantity must be positive", statusCode: 400);
+        if (Problem(request) is { } problem) return Results.Problem(problem, statusCode: 400);
+        if (IdempotencyKey.From(keyHeader, request) is not { } key)
+            return Results.Problem($"Send {IdempotencyKey.Header}: a new UUID for every order, the same one when you repeat a request.", statusCode: 400);
 
-        var price = await catalog.GetPriceAsync(request.Sku, ct);
-        if (price is null) return Results.NotFound();
+        if (await orders.FindByKeyAsync(key, ct) is { } earlier) return Replay(earlier, key, response);
 
-        var order = new Order(Guid.CreateVersion7(), request.Sku, request.Quantity, price.Value * request.Quantity);
-        // A timeout here means "unknown", not "no": the stock may be taken without an order. Labs 07, 11 and 15 deal with that.
-        if (!await inventory.ReserveAsync(order.Id, request.Sku, request.Quantity, ct))
-            return Results.Problem("Out of stock", statusCode: 409);
+        var (quoted, unknown) = await prices.QuoteAsync(request.Lines, ct);
+        if (unknown.Count > 0) return Results.Problem($"Unknown product: {string.Join(", ", unknown)}", statusCode: 422);
 
-        try
+        var order = new Order(key.ToOrderId(), request.CustomerId, Order.Pending, quoted.Sum(l => l.UnitPrice * l.Quantity), quoted, clock.GetUtcNow());
+
+        // A timeout here means "unknown", not "no". The customer repeats the request with the same key, which leads to the same
+        // order id and the same reservation. If he never does, the stock stays reserved without an order: Lab 15 closes that gap.
+        if (!await inventory.ReserveAsync(order.Id, request.Lines, ct)) return Results.Problem("Out of stock", statusCode: 409);
+
+        var inserted = false;
+        await outbox.CommitAsync(async (tx, bus) =>
         {
-            await orders.AddAsync(order, ct);
-        }
-        catch
-        {
-            // Best effort: when the release fails as well, the caller must still see why the ORDER failed.
-            try { await inventory.ReleaseAsync(order.Id, CancellationToken.None); }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { }
-            throw;
-        }
-        return Results.Created($"/orders/{order.Id}", order);
+            inserted = await OrderStore.InsertAsync(tx, order, key, ct);
+            if (inserted) await bus.PublishAsync(OrderPlaced.From(order));
+        }, ct);
+        if (inserted) return Results.Created($"/orders/{order.Id}", order);
+
+        // The same key was used by a request that ran at the same time. Another body means another order id: give its stock back.
+        var winner = (await orders.FindByKeyAsync(key, ct))!.Value;
+        if (winner.Order.Id != order.Id) await inventory.ReleaseAsync(order.Id, ct);
+        return Replay(winner, key, response);
     }
-}
 
-public sealed class CatalogClient(HttpClient http)
-{
-    private sealed record ProductReply(decimal Price);   // only the field Ordering needs
-
-    public async Task<decimal?> GetPriceAsync(string sku, CancellationToken ct)
+    private static IResult Replay((Order Order, byte[] Fingerprint) earlier, IdempotencyKey key, HttpResponse response)
     {
-        using var response = await http.GetAsync($"/products/{Uri.EscapeDataString(sku)}", ct);
-        if (response.StatusCode == HttpStatusCode.NotFound) return null;
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<ProductReply>(ct))!.Price;
+        if (!earlier.Fingerprint.AsSpan().SequenceEqual(key.Fingerprint))
+            return Results.Problem($"This {IdempotencyKey.Header} was used for a different order", statusCode: 422);
+        response.Headers["Idempotent-Replayed"] = "true";
+        return Results.Created($"/orders/{earlier.Order.Id}", earlier.Order);
     }
-}
 
-public sealed class InventoryClient(HttpClient http)
-{
-    public async Task<bool> ReserveAsync(Guid orderId, string sku, int quantity, CancellationToken ct)
+    private static string? Problem(PlaceOrderRequest request) => request switch
     {
-        using var response = await http.PutAsJsonAsync($"/reservations/{orderId}", new { sku, quantity }, ct);
-        if (response.StatusCode == HttpStatusCode.Conflict) return false;
-        response.EnsureSuccessStatusCode();
-        return true;
-    }
-
-    public async Task ReleaseAsync(Guid orderId, CancellationToken ct) =>
-        (await http.DeleteAsync($"/reservations/{orderId}", ct)).Dispose();
+        { CustomerId: null or "" } => "customerId is required",
+        { Lines: null or { Count: 0 or > MaxLines } } => $"An order has 1 to {MaxLines} lines",
+        _ when request.Lines.Any(l => string.IsNullOrEmpty(l.Sku) || l.Quantity is < 1 or > 1000) => "Every line needs a sku and a quantity from 1 to 1000",
+        _ when request.Lines.DistinctBy(l => l.Sku).Count() != request.Lines.Count => "A product may appear in one line only",
+        _ => null,
+    };
 }

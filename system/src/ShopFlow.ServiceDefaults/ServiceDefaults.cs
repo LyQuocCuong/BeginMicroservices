@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpLogging;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -27,6 +28,9 @@ public static class ServiceDefaultsExtensions
     {
         builder.Services.AddHealthChecks();
         builder.Services.AddProblemDetails();
+
+        // SIGTERM: take no new work, finish what is running. Five seconds less than the 30 that Kubernetes waits before it kills.
+        builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(25));
 
         // One structured line per request, the same fields in every service.
         builder.Services.AddHttpLogging(options =>
@@ -73,8 +77,13 @@ public static class ServiceDefaultsExtensions
 
     public static WebApplication UseServiceDefaults(this WebApplication app)
     {
+        var ownBudget = TimeSpan.FromMilliseconds(app.Configuration.GetValue("RequestBudgetMs", 5000));
         // Probes arrive every few seconds: logging them would bury everything else.
-        app.UseWhen(http => !IsHealthProbe(http), branch => branch.UseHttpLogging());
+        app.UseWhen(http => !IsHealthProbe(http), branch =>
+        {
+            branch.UseHttpLogging();
+            branch.UseRequestBudget(ownBudget);
+        });
         app.UseExceptionHandler();
 
         // Live runs NO check at all: that the process answers is the answer.

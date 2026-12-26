@@ -1,6 +1,6 @@
 # PROGRESS — đọc file này trước
 
-> Cập nhật: **2026-12-24** · Đang ở: **Module 0 xong, đang soạn Module 1 trở đi**
+> Cập nhật: **2026-12-26** · Đang ở: **Module 1 xong (cả `system/`), Module 2 đang soạn**
 
 ## Việc còn mở
 
@@ -78,6 +78,7 @@
 | Lab 09 | 19/19 xanh | 12 đỏ, 7 xanh |
 | Lab 10 | 31/31 xanh | 23 đỏ, 8 xanh |
 | Lab 12 | 37/37 xanh | 18 đỏ, 19 xanh |
+| `system/` sau Module 1 | 62/62 xanh (54 Platform, 8 AppHost, cần Docker) | |
 
 ## Quyết định đã chốt
 
@@ -100,6 +101,8 @@
 - Cổng hạ tầng từ Lab 04: `20000 + NN*100`. Container và volume đặt tên `sfNN-…`.
 - Lab 10: dùng Apicurio 3.4.1 (SPEC ghi 3.3). File `ci/schema-check.yml` chưa chạy trên GitHub; lệnh bên trong đã thử đủ mã thoát 0, 1, 2.
 - Lab 12: năm service giả lập trong một host; topic giữ event vô thời hạn vì dựng lại read model cần đủ event. Client Elasticsearch 9.6.2 chạy với server 9.5.8, chưa được hỗ trợ chính thức.
+- `system/` Module 1: Idempotency-Key là cột unique trên dòng đơn (Lab 04 dùng bảng riêng); có thêm event `order.cancelled`; Payment retry bằng hàng đợi. Phần hạ tầng event nằm ở `ShopFlow.Messaging`.
+- `system/`: một lần khởi động AppHost không service nào sẵn sàng sau 81 giây, chưa rõ nguyên nhân; 4 lần chạy đủ sau đó bình thường. Rate limit của Gateway chưa đọc forwarded header, cần sửa khi đứng sau load balancer (Lab 25).
 - YamlDotNet ghim 18.1.2 trong `Directory.Packages.props` vì Aspire 17.0.2 kéo bản có lỗ hổng GHSA-r5w3-c3gf-w53h. Bỏ ghim khi Aspire nâng.
 
 ## Chưa kiểm chứng
@@ -120,6 +123,7 @@ xUnit v3 4.0.4, Testcontainers 4.17.0, OpenTelemetry 1.22.0, image `postgres:17-
 | 01 | 5110 |
 | 02 | 5120–5129, PostgreSQL 5434 |
 | 03 | 5130–5139 |
+| `system/` | dashboard 5135; Gateway 5500, BFF 5501, Payment 5502, Notification 5503, Catalog gRPC 5504 |
 | NN ≥ 04 | service `5100+NN*10` … `+9`, hạ tầng `20000+NN*100` … `+99` |
 
 ## Atlassian

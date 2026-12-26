@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="..\..\ShopFlow.Messaging\ShopFlow.Messaging.csproj" />
+    <ProjectReference Include="..\..\ShopFlow.ServiceDefaults\ShopFlow.ServiceDefaults.csproj" />
+  </ItemGroup>
+</Project>

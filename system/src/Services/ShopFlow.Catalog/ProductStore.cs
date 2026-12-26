@@ -1,4 +1,5 @@
 using Npgsql;
+using NpgsqlTypes;
 
 namespace ShopFlow.Catalog;
 
@@ -13,9 +14,11 @@ public sealed class ProductStore(NpgsqlDataSource db)
         ON CONFLICT DO NOTHING;
         """;
 
-    public async Task<IReadOnlyList<Product>> ListAsync(CancellationToken ct)
+    /// <summary>The products with these SKUs; null = all of them.</summary>
+    public async Task<IReadOnlyList<Product>> ListAsync(string[]? skus, CancellationToken ct)
     {
-        await using var command = db.CreateCommand("SELECT sku, name, price FROM products ORDER BY sku");
+        await using var command = db.CreateCommand("SELECT sku, name, price FROM products WHERE $1::text[] IS NULL OR sku = ANY($1) ORDER BY sku");
+        command.Parameters.Add(new() { Value = (object?)skus ?? DBNull.Value, NpgsqlDbType = NpgsqlDbType.Array | NpgsqlDbType.Text });
         await using var reader = await command.ExecuteReaderAsync(ct);
         var products = new List<Product>();
         while (await reader.ReadAsync(ct)) products.Add(new Product(reader.GetString(0), reader.GetString(1), reader.GetDecimal(2)));

@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package shopflow.catalog.v1;   // the version is part of the URL: /shopflow.catalog.v1.CatalogPrices/GetPrices
+option csharp_namespace = "ShopFlow.Contracts.Catalog.V1";
+
+// Internal contract between Catalog (server) and Ordering (client). Fields are only ever added (Lab 05).
+service CatalogPrices {
+  rpc GetPrices (GetPricesRequest) returns (GetPricesResponse);
+}
+
+message GetPricesRequest {
+  repeated string skus = 1;   // at most 200
+}
+
+message GetPricesResponse {
+  repeated Price prices = 1;
+  // One unknown product does not break the call: it is reported here.
+  repeated string unknown_skus = 2;
+}
+
+message Price {
+  string sku = 1;
+  string currency = 2;
+  // In the smallest unit of the currency; VND has no smaller one, so this is whole dong.
+  // `optional` = presence: "not set" is different from "the price is 0".
+  optional int64 amount = 3;
+}

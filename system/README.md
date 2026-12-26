@@ -2,7 +2,7 @@
 
 Mỗi lab là một lát cắt độc lập. Phần đã học được ghép vào đây ở cuối mỗi module.
 
-Trạng thái hiện tại: **Module 2** (Lab 04–14).
+Trạng thái hiện tại: **Module 2** (Lab 04–15).
 
 ```mermaid
 flowchart LR
@@ -19,6 +19,10 @@ flowchart LR
     ord -.->|order.placed, order.cancelled| noti[Notification]
     ord -.->|order.cancelled| inv
     pay -.->|payment.settled| ord
+    ord -.->|order.placed, trả góp| ful[Fulfilment] --- tmp[(Temporal)]
+    staff([Nhân viên duyệt]) --> ful
+    ful -->|thu tiền trả trước| pay
+    ful -->|huỷ đơn| ord
     ord -.->|order-changed| log[["Kafka orders.v1"]] -.-> hist --- mongo[(MongoDB)]
 ```
 
@@ -33,10 +37,11 @@ Nét liền: gọi và chờ. Nét đậm: khách phải chờ khi đặt hàng.
 | Inventory | 5132 | `inventory` | Tồn kho; giữ và trả hàng theo mã đơn, mỗi dòng hàng một `UPDATE` có điều kiện | 02, 08, 14 |
 | Ordering | 5133 | `ordering` | Nhận đơn với `Idempotency-Key`, phát event qua outbox, ghi mọi thay đổi vào Kafka | 04, 08, 09 |
 | Payment | 5502 | `payment` | Nghe `order.placed`, thu tiền một lần, phát `payment.settled` | 07, 08 |
+| Fulfilment | 5506 | — (trạng thái nằm trong Temporal) | Đơn trả góp: chờ người duyệt tối đa 3 ngày, rồi thu tiền trả trước hoặc huỷ đơn | 15 |
 | Notification | 5503 | `notification` | Nghe event, báo khách một lần cho mỗi loại tin (giả lập) | 08 |
 | OrderHistory | 5505 | MongoDB `order-history` | Read model "đơn của tôi", dựng từ Kafka, xoá đi dựng lại được | 09, 10, 12 |
 
-Dashboard ở cổng 5135. PostgreSQL, RabbitMQ, Redis, Kafka, MongoDB nhận cổng ngẫu nhiên, xem trong dashboard.
+Dashboard ở cổng 5135. PostgreSQL, RabbitMQ, Redis, Kafka, MongoDB, Temporal (cùng giao diện web của nó, endpoint `ui`) nhận cổng ngẫu nhiên, xem trong dashboard.
 
 ## Chạy
 
@@ -77,6 +82,28 @@ $page.status
 (Invoke-RestMethod "http://localhost:5503/notifications/$($big.id)").text
 ```
 
+**Đơn trả góp** (`installmentMonths` từ 1 đến 36): đơn nằm ở `Pending`, chưa thu đồng nào, cho tới khi có người duyệt.
+
+```powershell
+$slow = Invoke-RestMethod http://localhost:5500/api/orders -Method Post -ContentType 'application/json' -Headers @{ 'Idempotency-Key' = [guid]::NewGuid().ToString() } -Body '{"customerId":"C-1042","lines":[{"sku":"PHONE","quantity":1}],"installmentMonths":12}'
+do { Start-Sleep 1; try { $wait = Invoke-RestMethod "http://localhost:5506/orders/$($slow.id)" } catch { $wait = $null } } until ($wait)
+$wait
+```
+
+Duyệt đơn. `by` là mã nhân viên, không phải tên: nó nằm lại trong lịch sử của Temporal. Người thứ hai nhận 409. Khách chỉ bị thu 30%:
+
+```powershell
+$yes = '{"approved":true,"by":"NV-07"}'
+Invoke-RestMethod "http://localhost:5506/orders/$($slow.id)/decision" -Method Post -ContentType 'application/json' -Body $yes
+try { Invoke-RestMethod "http://localhost:5506/orders/$($slow.id)/decision" -Method Post -ContentType 'application/json' -Body $yes } catch { $_.Exception.Response.StatusCode }
+do { Start-Sleep 1; $page = Invoke-RestMethod "http://localhost:5500/web/orders/$($slow.id)" } while ($page.status -eq 'Pending')
+$page.status
+(Invoke-RestMethod "http://localhost:5502/payments/$($slow.id)").amount
+```
+
+Gửi `"approved":false` thì đơn bị huỷ, hàng được trả lại, khách nhận tin. Muốn thấy lời nhắc và hết hạn mà không chờ 3 ngày: tắt hệ thống, đặt
+`$env:Approval__RemindAfter = '00:00:20'` và `$env:Approval__Deadline = '00:01:00'`, rồi chạy lại AppHost trong cùng cửa sổ đó.
+
 Mọi đơn của một khách, chỉ một lần đọc read model. `orderId` và `version` nghĩa là "tôi vừa đặt đơn này": trang chờ nó tối đa 0,5 giây,
 chưa kịp thì trả `behind: true`.
 
@@ -102,7 +129,7 @@ Invoke-RestMethod http://localhost:5505/status | ConvertTo-Json -Depth 4
 **Thử thêm:** trong dashboard, dừng `payment` rồi đặt đơn (đơn chờ, bật lại thì được thu tiền); dừng `inventory` rồi mở trang đơn hàng
 (trang vẫn có, `missing` ghi `stock`). Ngân hàng hỏng: sửa `FailureRate` thành `1` trong `src/Services/ShopFlow.Payment/appsettings.json` khi hệ
 thống đang chạy, đặt vài đơn, rồi sửa lại `0`. Dừng `order-history`: chỉ
-trang "đơn của tôi" mất (503), đặt hàng và trang từng đơn vẫn chạy.
+trang "đơn của tôi" mất (503), đặt hàng và trang từng đơn vẫn chạy. Dừng `fulfilment` khi một đơn trả góp đang chờ, bật lại: đơn vẫn chờ, không mất gì.
 
 **Dựng lại read model** (khi sửa code của projection): đặt `Build` thành `v1,v2` trong `src/Services/ShopFlow.OrderHistory/appsettings.json`, restart
 `order-history` trong dashboard, chờ `/status` báo `v2` có `lag` 0 và đủ số đơn, đổi `Show` thành `v2`, restart. Khách không thấy gì.
@@ -124,14 +151,15 @@ dotnet run --project system/tests/ShopFlow.AppHost.Tests
 - `Platform.Tests` không cần Docker: chuẩn chung của mọi service, cách gọi hàng xóm, tắt êm, bản sao event so với hợp đồng, hợp đồng mới so với mọi bản
   đã công bố.
 - `Component.Tests` (khoảng 1 phút): từng service với kho dữ liệu thật. Hai bản Catalog cùng thấy giá mới, Redis chết, database kẹt; 200 đơn giành 100
-  điện thoại; event trùng, sai thứ tự, không đọc được; Kafka và MongoDB bị đóng băng.
-- `AppHost.Tests` chạy cả hệ thống thật (khoảng 3 phút): đơn được xác nhận, bị huỷ, gửi trùng; Payment, Inventory, OrderHistory, Kafka tắt; event thật so
+  điện thoại; event trùng, sai thứ tự, không đọc được; Kafka và MongoDB bị đóng băng. Đơn trả góp với Temporal thật: duyệt, từ chối, im lặng, restart giữa lúc
+  chờ, Temporal đóng băng; và chạy lại hai lịch sử đã ghi.
+- `AppHost.Tests` chạy cả hệ thống thật (khoảng 4 phút): đơn được xác nhận, bị huỷ, gửi trùng; đơn trả góp; Payment, Inventory, OrderHistory, Kafka, Temporal tắt; event thật so
   với hợp đồng.
 
 ## Quy tắc
 
 - Mỗi service có database riêng, chỉ nhận connection string của mình. Gọi nhau bằng tên (`http://catalog`), không bằng địa chỉ.
-- `/health/live` không kiểm gì; `/health/ready` chỉ kiểm thứ service sở hữu. RabbitMQ, Redis hay Kafka chết giữa chừng thì service vẫn "ready".
+- `/health/live` không kiểm gì; `/health/ready` chỉ kiểm thứ service sở hữu. RabbitMQ, Redis, Kafka hay Temporal chết giữa chừng thì service vẫn "ready".
 - **Hợp đồng nằm trong [`contracts/`](contracts/)**: [`catalog.proto`](contracts/catalog.proto) và [`shopflow.asyncapi.yaml`](contracts/shopflow.asyncapi.yaml).
   Mỗi service tự chép event nó cần; không có thư viện chung chứa nghiệp vụ. Sửa hợp đồng trước, code sau.
 - **Sửa hợp đồng event thì tăng `info.version` và chép file vào [`contracts/published/`](contracts/published/)**. Test so bản mới với *mọi* bản đã công bố: chỉ
@@ -143,6 +171,10 @@ dotnet run --project system/tests/ShopFlow.AppHost.Tests
 - **Gọi HTTP bằng `AddServiceClient`** ([`ServiceClients.cs`](src/ShopFlow.ServiceDefaults/ServiceClients.cs)): timeout, bulkhead, circuit breaker, ngân sách thời gian
   `X-Budget-Ms`. Mặc định **không retry**. Chỉ Ordering retry khi gọi đồng bộ; với Payment, chính hàng đợi là tầng retry.
 - Không giữ connection database trong lúc chờ service khác. Ghi dữ liệu và phát event trong một transaction bằng `Outbox`.
+- **Workflow chỉ quyết định, activity mới chạm ra ngoài.** Trong [`FulfilmentWorkflow.cs`](src/Services/ShopFlow.Fulfilment/FulfilmentWorkflow.cs) không có đồng hồ của
+  máy, số ngẫu nhiên hay I/O. Activity có thể chạy hơn một lần nên luôn gửi kèm mã đơn. Input, kết quả và mã workflow không chứa dữ liệu cá nhân.
+- **Sửa workflow thì test replay phải xanh.** Đơn đang chờ được bắt đầu bằng code cũ. Test đỏ thì dùng `Workflow.Patched()`, không ghi lại lịch sử cho xanh.
+- Endpoint nội bộ của Ordering nằm dưới `/internal`, vì gateway chuyển *mọi thứ* dưới `/api/orders` cho Ordering.
 - Consumer chống trùng bằng khoá nghiệp vụ (`orderId`, hoặc `orderId` + `version`).
 - Cấu hình chỉ qua `appsettings` hoặc biến môi trường, ví dụ `Calls__inventory__AttemptTimeoutMs`, `CardProvider__DelayMs`, `RequestBudgetMs`.
 - `ShopFlow.ServiceDefaults` và `ShopFlow.Messaging` chỉ chứa phần kỹ thuật.
@@ -160,6 +192,19 @@ dữ liệu từ hệ thống không sửa được code.
 **Không dùng transport Kafka của Wolverine (`WolverineFx.Kafka`).** Khi gửi hỏng, nó thăm dò lại bằng cách ghi message "ping" vào chính topic. Topic này giữ mãi mãi
 và có hợp đồng, nên rác nằm lại mãi mãi. Producer thường của Confluent trong một handler ngắn hơn và dễ hiểu hơn.
 
+**Temporal chỉ giữ phần phải chờ người, không giữ cả quy trình** ([Lab 15](../labs/15-durable-workflow/README.md)). Workflow trong lab đi từ giữ hàng tới giao hàng. Ở đây
+hàng đã được giữ trước khi khách nhận câu trả lời, và ShopFlow chưa có service giao hàng, nên cả hai không nằm trong workflow. Đơn trả tiền ngay cũng không: event
+và hàng đợi đã đủ cho nó, thêm Temporal chỉ thêm một thứ có thể hỏng. Payment và Ordering không biết Temporal tồn tại.
+
+**Sau khi duyệt thì không dừng được nữa.** Người vận hành có thể huỷ workflow trong lúc chờ duyệt (`Cancel`, đừng dùng `Terminate`: khi đó không ai huỷ đơn). Bước thu
+tiền thì luôn chạy tới cùng, nên không bao giờ có câu hỏi "đã thu chưa, có phải trả lại không", và chưa cần lệnh hoàn tiền.
+
+**Fulfilment không có database**, kể cả cho inbox. Message ở lại RabbitMQ tới khi workflow đã được tạo; mã workflow là `fulfilment-{mã đơn}` nên message trùng không
+tạo thêm gì. Temporal chết thì message quay lại hàng đợi sau mỗi 2 giây.
+
+**`installmentMonths` là thay đổi "tương thích", nhưng thứ tự deploy vẫn quan trọng.** Schema cho phép người đọc cũ bỏ qua field lạ. Bản Payment cũ làm đúng như vậy và
+sẽ thu *toàn bộ* tiền của đơn trả góp. Phải deploy Payment và Fulfilment trước, rồi mới cho Ordering nhận đơn trả góp. Không test hợp đồng nào thấy được điều này.
+
 **Không có schema registry.** Một bên ghi, một bên đọc, JSON, cùng một repo: luật `FULL_TRANSITIVE` của [Lab 10](../labs/10-schema-evolution/README.md) chạy trong
 test ([`ContractCompatibility.cs`](tests/ShopFlow.Platform.Tests/ContractCompatibility.cs)) và chặn trước khi merge, không tốn container nào. Cần registry khi có
 team khác repo, hoặc dùng Avro/Protobuf trên topic.
@@ -171,16 +216,21 @@ team khác repo, hoặc dùng Avro/Protobuf trên topic.
 
 ## 📏 Số đo
 
-Đo 2026-12-26 trên máy 32 luồng CPU, bản Debug, sau 400 đơn, không có phép đo khác chạy cùng lúc (có vài container của lab khác đang nghỉ). RAM của process là
+Đo 2026-12-26 trên máy 32 luồng CPU, bản Debug, sau 400 đơn trả ngay và 100 đơn trả góp đã duyệt, không có phép đo khác chạy cùng lúc. RAM của process là
 working set, của container là `docker stats`. Một lần đo, dùng để ước lượng.
 
 | Phần | RAM |
 |---|---|
-| 8 service | 1.599 MB. Ordering 342, Payment 300, Notification 296, OrderHistory 153, Inventory 142, Catalog 129, Gateway 126, Bff 111 |
-| 5 container | 995 MB (Kafka 363, PostgreSQL 279, MongoDB 205, RabbitMQ 143, Redis 6) |
-| Aspire (AppHost, dashboard, dcp) | 1.481 MB |
+| 9 service | 2.066 MB. Ordering 358, Fulfilment 338, Payment 304, Notification 297, Inventory 291, OrderHistory 134, Catalog 128, Gateway 120, Bff 96 |
+| 6 container | 1.143 MB (Kafka 366, PostgreSQL 267, MongoDB 207, Temporal 156, RabbitMQ 143, Redis 5) |
+| Aspire (AppHost, dashboard, dcp) | 1.606 MB |
 
-- Ba service nặng nhất là ba service đã biên dịch handler của Wolverine lúc chạy.
+- Năm service nặng nhất là năm service đã biên dịch handler của Wolverine lúc chạy.
+- **100 đơn trả góp cùng chờ, rồi được duyệt gần như cùng lúc:** đơn cuối thành `Confirmed` sau 1,9 giây. Ngân hàng giả trả lời sau 100 ms và nhận 10 lượt thu một lúc, nên
+  riêng phần đó đã cần khoảng 1 giây.
+
+Đo 2026-12-26, trước khi có Fulfilment (chưa đo lại):
+
 - **Lịch sử theo kịp đơn vừa đặt:** 100 lần đặt đơn rồi mở ngay "đơn của tôi": p50 61 ms, p95 81 ms, chậm nhất 355 ms, không lần nào `behind`. Mở trang bình thường:
   p50 15 ms.
 - **Kafka đóng băng 60 giây**, 150 đơn đặt trong lúc đó: cả 150 được nhận (p50 24 ms, p95 31 ms). Kafka chạy lại: 147 đơn vào lịch sử sau 1,3 giây, đủ 150 sau 6,4 giây.
@@ -194,7 +244,15 @@ working set, của container là `docker stats`. Một lần đo, dùng để ư
 
 ## Còn thiếu, có chủ đích
 
-- Giữ hàng xong mà khách không gửi lại request bị lỗi thì hàng vẫn bị giữ và không có đơn: Lab 15.
+- **Hàng bị giữ mà không có đơn.** Ordering giữ hàng trước, lưu đơn sau. Lỗi ở giữa và khách không gửi lại request thì hàng bị giữ mãi. Workflow của Lab 15 *không* chữa
+  được, vì nó chỉ bắt đầu khi đơn đã có. Thuốc đúng là lần giữ hàng tự hết hạn: Inventory đặt hạn cho mỗi lần giữ, đơn được lưu thì xác nhận, quá hạn thì trả hàng.
+- **Ai gọi được tới cổng 5506 cũng duyệt được đơn** và tự khai mã nhân viên. Vì vậy gateway không mở đường tới Fulfilment, cho tới Lab 16. `/internal/...` của Ordering và
+  `PUT /payments/{id}` cũng chỉ dựa vào việc không ai ngoài mạng nội bộ gọi được.
+- Lời nhắc sau 1 ngày mới chỉ là một dòng cảnh báo trong log: chưa có danh sách đơn chờ duyệt, chưa có kênh nào tới nhân viên.
+- Trả góp mới có khoản trả trước (30%). Các kỳ sau chưa ai thu, và chưa có hoàn tiền.
+- Temporal ở đây là bản cho máy dev, trạng thái nằm trong RAM: container đó chết thì mọi đơn đang chờ mất người theo dõi và nằm mãi ở `Pending`. Production dùng
+  `temporalio/server` với PostgreSQL, như [`docker-compose.yml`](../labs/15-durable-workflow/docker-compose.yml) của Lab 15.
+- Trace dừng ở cửa Temporal: từ `order.placed` tới lúc thu tiền là hai trace rời nhau.
 - `customerId` đến từ body, ai cũng xem được đơn của người khác nếu biết mã. Trang "đơn của tôi" làm việc này
   dễ hơn nữa, vì mã khách dễ đoán: Lab 16, 17. `PUT /products/{sku}/price` cũng chưa hỏi ai đang gọi.
 - Mọi service dùng chung user `postgres`: Lab 28.

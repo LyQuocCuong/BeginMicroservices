@@ -5,7 +5,8 @@ namespace ShopFlow.Ordering;
 public sealed record PlaceOrderLine(string Sku, int Quantity);
 /// <summary>Who the customer is will come from the token instead of the body in Lab 16.</summary>
 /// <param name="ExpectedTotal">What the page showed. Pages come from a cache: when the real total differs, we ask instead of charging it silently.</param>
-public sealed record PlaceOrderRequest(string CustomerId, IReadOnlyList<PlaceOrderLine> Lines, decimal? ExpectedTotal = null);
+/// <param name="InstallmentMonths">Missing or 0: paid at once. More: a person decides within three days (Lab 15).</param>
+public sealed record PlaceOrderRequest(string CustomerId, IReadOnlyList<PlaceOrderLine> Lines, decimal? ExpectedTotal = null, int? InstallmentMonths = null);
 
 /// <summary>
 /// The customer waits for two questions only: what does it cost, and is there stock? Everything else is a consequence of the
@@ -14,6 +15,7 @@ public sealed record PlaceOrderRequest(string CustomerId, IReadOnlyList<PlaceOrd
 public sealed class PlaceOrder(PriceClient prices, InventoryClient inventory, OrderStore orders, Outbox outbox, TimeProvider clock)
 {
     public const int MaxLines = 50;
+    public const int MaxInstallmentMonths = 36;
 
     public async Task<IResult> HandleAsync(string? keyHeader, PlaceOrderRequest request, HttpResponse response, CancellationToken ct)
     {
@@ -26,13 +28,15 @@ public sealed class PlaceOrder(PriceClient prices, InventoryClient inventory, Or
         var (quoted, unknown) = await prices.QuoteAsync(request.Lines, ct);
         if (unknown.Count > 0) return Results.Problem($"Unknown product: {string.Join(", ", unknown)}", statusCode: 422);
 
-        var order = new Order(key.ToOrderId(), Version: 1, request.CustomerId, Order.Pending, quoted.Sum(l => l.UnitPrice * l.Quantity), quoted, clock.GetUtcNow());
+        var order = new Order(key.ToOrderId(), Version: 1, request.CustomerId, Order.Pending, quoted.Sum(l => l.UnitPrice * l.Quantity), quoted,
+            clock.GetUtcNow(), request.InstallmentMonths ?? 0);
         if (request.ExpectedTotal is { } expected && expected != order.Total)
             return Results.Problem("The price has changed. Show the new total and ask again.", statusCode: 409,
                 extensions: new Dictionary<string, object?> { ["total"] = order.Total });
 
         // A timeout here means "unknown", not "no". The customer repeats the request with the same key, which leads to the same
-        // order id and the same reservation. If he never does, the stock stays reserved without an order: Lab 15 closes that gap.
+        // order id and the same reservation. If he never does, the stock stays reserved without an order. The remedy is a reservation
+        // that expires by itself; Inventory does not have that yet (see the end of README.md).
         if (!await inventory.ReserveAsync(order.Id, request.Lines, ct)) return Results.Problem("Out of stock", statusCode: 409);
 
         var inserted = false;
@@ -65,6 +69,7 @@ public sealed class PlaceOrder(PriceClient prices, InventoryClient inventory, Or
         { Lines: null or { Count: 0 or > MaxLines } } => $"An order has 1 to {MaxLines} lines",
         _ when request.Lines.Any(l => string.IsNullOrEmpty(l.Sku) || l.Quantity is < 1 or > 1000) => "Every line needs a sku and a quantity from 1 to 1000",
         _ when request.Lines.DistinctBy(l => l.Sku).Count() != request.Lines.Count => "A product may appear in one line only",
+        { InstallmentMonths: < 0 or > MaxInstallmentMonths } => $"installmentMonths is a number from 0 to {MaxInstallmentMonths}",
         _ => null,
     };
 }

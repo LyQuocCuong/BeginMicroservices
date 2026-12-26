@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <PackageReference Include="Temporalio" />
+    <PackageReference Include="Temporalio.Extensions.Hosting" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\ShopFlow.Messaging\ShopFlow.Messaging.csproj" />
+    <ProjectReference Include="..\..\ShopFlow.ServiceDefaults\ShopFlow.ServiceDefaults.csproj" />
+  </ItemGroup>
+</Project>

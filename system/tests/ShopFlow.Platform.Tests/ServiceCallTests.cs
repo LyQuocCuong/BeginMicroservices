@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using ShopFlow.ServiceDefaults;
+using ShopFlow.Tests;
 
 namespace ShopFlow.Platform.Tests;
 

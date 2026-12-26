@@ -16,7 +16,7 @@ namespace ShopFlow.Messaging;
 /// services are taken out of the normal start and run here, once both answer.
 /// </summary>
 internal sealed class MessagingStartup(
-    IServiceProvider services, IReadOnlyList<ServiceDescriptor> postponed, string database, Uri rabbit,
+    IServiceProvider services, IReadOnlyList<ServiceDescriptor> postponed, RabbitAndDatabase needs,
     IHostApplicationLifetime lifetime, ILogger<MessagingStartup> log) : BackgroundService, IHealthCheck
 {
     private readonly List<IHostedService> _running = [];
@@ -26,7 +26,7 @@ internal sealed class MessagingStartup(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        while (!await BothAnswerAsync(stoppingToken)) await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken);
+        while (!await AllAnswerAsync(stoppingToken)) await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken);
         try
         {
             foreach (var descriptor in postponed)
@@ -58,18 +58,21 @@ internal sealed class MessagingStartup(
     public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken ct = default) =>
         Task.FromResult(_ready ? HealthCheckResult.Healthy() : HealthCheckResult.Unhealthy("Messaging has not started yet"));
 
-    private async Task<bool> BothAnswerAsync(CancellationToken ct)
+    private async Task<bool> AllAnswerAsync(CancellationToken ct)
     {
         try
         {
-            await using var postgres = new NpgsqlConnection(database);
-            await postgres.OpenAsync(ct);
-            await using var broker = await new ConnectionFactory { Uri = rabbit }.CreateConnectionAsync(ct);
+            if (needs.Database is not null)
+            {
+                await using var postgres = new NpgsqlConnection(needs.Database);
+                await postgres.OpenAsync(ct);
+            }
+            await using var broker = await new ConnectionFactory { Uri = needs.Rabbit }.CreateConnectionAsync(ct);
             return true;
         }
         catch (Exception ex) when (ex is NpgsqlException or TimeoutException or BrokerUnreachableException)
         {
-            log.LogWarning("Messaging waits for its database and RabbitMQ: {Reason}", ex.Message);
+            log.LogWarning("Messaging waits for what it needs: {Reason}", ex.Message);
             return false;
         }
     }
@@ -80,16 +83,19 @@ internal sealed class MessagingStartup(
         ?? ActivatorUtilities.CreateInstance(services, descriptor.ImplementationType!));
 }
 
+/// <param name="Database">Null: this service has none.</param>
+internal sealed record RabbitAndDatabase(Uri Rabbit, string? Database);
+
 internal static class MessagingStartupExtensions
 {
     /// <summary>Takes every hosted service registered at or after position <paramref name="from"/> out of the normal start.</summary>
-    public static void StartLater(this IServiceCollection services, int from, string database, Uri rabbit)
+    public static void StartLater(this IServiceCollection services, int from, string? database, Uri rabbit)
     {
         var postponed = services.Skip(from).Where(d => d.ServiceType == typeof(IHostedService)).ToList();
         if (postponed.Count == 0) throw new InvalidOperationException("Wolverine registered no hosted service: did its registration change?");
         foreach (var descriptor in postponed) services.Remove(descriptor);
 
-        services.AddSingleton(provider => ActivatorUtilities.CreateInstance<MessagingStartup>(provider, postponed, database, rabbit));
+        services.AddSingleton(provider => ActivatorUtilities.CreateInstance<MessagingStartup>(provider, postponed, new RabbitAndDatabase(rabbit, database)));
         services.AddHostedService(provider => provider.GetRequiredService<MessagingStartup>());
         services.AddHealthChecks().Add(new HealthCheckRegistration(
             "messaging", provider => provider.GetRequiredService<MessagingStartup>(), HealthStatus.Unhealthy, [ServiceDefaultsExtensions.ReadyTag]));

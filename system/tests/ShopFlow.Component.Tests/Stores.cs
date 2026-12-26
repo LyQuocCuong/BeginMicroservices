@@ -1,4 +1,6 @@
 using System.Net;
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Containers;
 using Npgsql;
 using ShopFlow.Tests;
 using Testcontainers.Kafka;
@@ -27,11 +29,20 @@ public sealed class Stores : IAsyncLifetime
         .WithEnvironment("KAFKA_GROUP_CONSUMER_HEARTBEAT_INTERVAL_MS", "1000")
         .Build();
 
+    /// <summary>The development server, like in the AppHost: one process, state in memory.</summary>
+    public IContainer Temporal { get; } = new ContainerBuilder("temporalio/temporal:1.11.0")
+        .WithCommand("server", "start-dev", "--ip", "0.0.0.0", "--headless", "--log-level", "error")
+        .WithPortBinding(7233, true)
+        .WithWaitStrategy(Wait.ForUnixContainer().UntilCommandIsCompleted("temporal", "operator", "cluster", "health"))
+        .Build();
+    public string TemporalAddress => $"{Temporal.Hostname}:{Temporal.GetMappedPublicPort(7233)}";
+
     public async ValueTask InitializeAsync() =>
-        await Task.WhenAll(_postgres.StartAsync(), Redis.StartAsync(), Mongo.StartAsync(), Kafka.StartAsync());
+        await Task.WhenAll(_postgres.StartAsync(), Redis.StartAsync(), Mongo.StartAsync(), Kafka.StartAsync(), Temporal.StartAsync());
 
     public async ValueTask DisposeAsync() =>
-        await Task.WhenAll(_postgres.DisposeAsync().AsTask(), Redis.DisposeAsync().AsTask(), Mongo.DisposeAsync().AsTask(), Kafka.DisposeAsync().AsTask());
+        await Task.WhenAll(_postgres.DisposeAsync().AsTask(), Redis.DisposeAsync().AsTask(), Mongo.DisposeAsync().AsTask(), Kafka.DisposeAsync().AsTask(),
+            Temporal.DisposeAsync().AsTask());
 
     /// <summary>An empty database that no other test uses.</summary>
     public async Task<string> NewDatabaseAsync(CancellationToken ct)

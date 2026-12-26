@@ -25,11 +25,25 @@ builder.Services.Configure<CardProviderOptions>(builder.Configuration.GetSection
 builder.Services.AddSingleton<ICardProvider, SimulatedCardProvider>();
 builder.Services.AddSingleton<CardGate>();
 builder.Services.AddSingleton<PaymentStore>();
+builder.Services.AddTransient<ChargeOrder>();
 
 var app = builder.Build();
 app.UseServiceDefaults();
 
 app.MapGet("/payments/{orderId:guid}", async (Guid orderId, PaymentStore payments, CancellationToken ct) =>
     await payments.FindAsync(orderId, ct) is { } payment ? Results.Ok(payment) : Results.NotFound());
+
+// For Fulfilment: the down payment of an order. PUT, because asking twice is the same as asking once: the first amount counts.
+// "Declined" is an answer (200), not an error. The result is also announced as payment.settled, like every other payment.
+app.MapPut("/payments/{orderId:guid}", async (Guid orderId, ChargeRequest request, ChargeOrder charge, HttpContext http, CancellationToken ct) =>
+{
+    if (request.Amount <= 0) return Results.Problem("amount must be more than 0", statusCode: 400);
+    try { return Results.Ok(await charge.HandleAsync(orderId, request.Amount, ct)); }
+    catch (Exception ex) when (ex is CardProviderException or ExecutionRejectedException or MessagingNotReadyException)
+    {
+        http.Response.Headers.RetryAfter = "5";
+        return Results.Problem("Nobody knows yet whether the bank has charged. Ask again: the bank charges once per order.", statusCode: 503);
+    }
+});
 
 app.Run();

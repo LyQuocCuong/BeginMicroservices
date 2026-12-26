@@ -10,11 +10,11 @@ using ShopFlow.Tests;
 
 namespace ShopFlow.AppHost.Tests;
 
-/// <summary>The real AppHost, started once for all tests: five containers and eight processes on random ports.</summary>
+/// <summary>The real AppHost, started once for all tests: six containers and nine processes on random ports.</summary>
 public sealed class RunningSystem : IAsyncLifetime
 {
     private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(4);
-    private static readonly string[] Services = ["catalog", "inventory", "ordering", "payment", "notification", "order-history", "web-bff", "gateway"];
+    private static readonly string[] Services = ["catalog", "inventory", "ordering", "payment", "notification", "fulfilment", "order-history", "web-bff", "gateway"];
     private DistributedApplication _app = null!;
 
     /// <summary>The way in for everybody outside. The key has a high rate limit, so tests do not disturb each other.</summary>
@@ -73,8 +73,15 @@ public sealed class RunningSystem : IAsyncLifetime
         docker.ExitCode.ShouldBe(0);
     }
 
-    public async Task StopAsync(string service, CancellationToken ct) =>
-        (await _app.ResourceCommands.ExecuteCommandAsync(service, KnownResourceCommands.StopCommand, ct)).Success.ShouldBeTrue();
+    /// <summary>
+    /// The answer of the command is not used: Aspire asks for about 15 seconds and then says "failed", while a process on Windows
+    /// needs 11 to 18 seconds to end. The state tells the truth.
+    /// </summary>
+    public async Task StopAsync(string service, CancellationToken ct)
+    {
+        await _app.ResourceCommands.ExecuteCommandAsync(service, KnownResourceCommands.StopCommand, ct);
+        await _app.ResourceNotifications.WaitForResourceAsync(service, KnownResourceStates.TerminalStates, ct).WaitAsync(TimeSpan.FromMinutes(1), ct);
+    }
 
     public async Task StartAsync(string service, CancellationToken ct)
     {
@@ -82,11 +89,12 @@ public sealed class RunningSystem : IAsyncLifetime
         await _app.ResourceNotifications.WaitForResourceHealthyAsync(service, ct).WaitAsync(StartTimeout, ct);
     }
 
-    public async Task<HttpResponseMessage> PlaceAsync(CancellationToken ct, string sku, int quantity, string? key = null, string customer = "C-1042", decimal? expectedTotal = null)
+    public async Task<HttpResponseMessage> PlaceAsync(CancellationToken ct, string sku, int quantity, string? key = null, string customer = "C-1042", decimal? expectedTotal = null,
+        int? installmentMonths = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/orders");
         request.Headers.Add("Idempotency-Key", key ?? Guid.NewGuid().ToString());
-        request.Content = JsonContent.Create(new { customerId = customer, lines = new[] { new { sku, quantity } }, expectedTotal });
+        request.Content = JsonContent.Create(new { customerId = customer, lines = new[] { new { sku, quantity } }, expectedTotal, installmentMonths });
         return await Shop.SendAsync(request, ct);
     }
 

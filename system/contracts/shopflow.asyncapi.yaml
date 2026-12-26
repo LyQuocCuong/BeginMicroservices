@@ -4,7 +4,7 @@
 asyncapi: 3.1.0
 info:
   title: ShopFlow events
-  version: 1.1.0
+  version: 1.2.0
   description: |
     Every message is a CloudEvents 1.0 document in structured mode (one JSON object with the attributes and `data`).
 
@@ -18,7 +18,7 @@ defaultContentType: application/json
 channels:
   orderPlaced:
     address: order.placed
-    title: An order was accepted. Published by Ordering; read by Payment and Notification.
+    title: An order was accepted. Published by Ordering; read by Payment, Notification and Fulfilment.
     messages:
       orderPlaced: { $ref: '#/components/messages/OrderPlaced' }
     bindings:
@@ -85,6 +85,7 @@ components:
               placedAt: '2026-12-25T09:30:00+00:00'
               currency: VND
               total: 1190000
+              installmentMonths: 12
               lines:
                 - { sku: CASE, quantity: 2, unitPrice: 250000 }
                 - { sku: CHARGER, quantity: 1, unitPrice: 690000 }
@@ -188,6 +189,12 @@ components:
         placedAt: { type: string, format: date-time }
         currency: { type: string, pattern: '^[A-Z]{3}$' }
         total: { type: number, minimum: 0 }
+        installmentMonths:
+          type: integer
+          minimum: 0
+          description: >-
+            Since 1.2.0. 0 or missing: paid at once, Payment charges the total. More: a person decides first, Fulfilment handles it, and
+            nobody may charge the total.
         lines:
           type: array
           minItems: 1

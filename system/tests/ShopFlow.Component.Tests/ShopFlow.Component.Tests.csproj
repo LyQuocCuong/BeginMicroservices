@@ -4,6 +4,7 @@
     <PackageReference Include="Confluent.Kafka" />
     <PackageReference Include="Grpc.Net.Client" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers" />
     <PackageReference Include="Testcontainers.Kafka" />
     <PackageReference Include="Testcontainers.MongoDb" />
     <PackageReference Include="Testcontainers.PostgreSQL" />
@@ -11,10 +12,12 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Services\ShopFlow.Catalog\ShopFlow.Catalog.csproj" />
+    <ProjectReference Include="..\..\src\Services\ShopFlow.Fulfilment\ShopFlow.Fulfilment.csproj" />
     <ProjectReference Include="..\..\src\Services\ShopFlow.Inventory\ShopFlow.Inventory.csproj" />
     <ProjectReference Include="..\..\src\Services\ShopFlow.OrderHistory\ShopFlow.OrderHistory.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\Shared\ServiceHost.cs;..\Shared\Eventually.cs" LinkBase="Shared" />
+    <None Include="Histories\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

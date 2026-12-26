@@ -26,6 +26,33 @@ public static class ServiceMessaging
     public static void AddServiceMessaging(this IHostApplicationBuilder builder, string service, Action<WolverineOptions> configure)
     {
         var database = Required(builder.Configuration, ServiceDatabaseExtensions.ConnectionName);
+        builder.AddMessaging(service, database, opts =>
+        {
+            // Any number of replicas: they share the queue, and what a dead one left in the database a living one takes over.
+            opts.Durability.Mode = DurabilityMode.Balanced;
+            opts.PersistMessagesWithPostgresql(database, "wolverine");
+            opts.Policies.UseDurableOutboxOnAllSendingEndpoints();
+            opts.Policies.UseDurableInboxOnAllListeners();
+            configure(opts);
+        });
+        builder.Services.AddSingleton<Outbox>();
+    }
+
+    /// <summary>
+    /// For a service that only LISTENS and has no database. A message stays in RabbitMQ until its handler has finished, so a crash
+    /// repeats it: the handler must be idempotent by itself. No Outbox: such a service cannot publish an event safely.
+    /// Never use ScheduleRetry here: without a database the waiting message would be in memory only. Requeue is safe.
+    /// </summary>
+    public static void AddListenOnlyMessaging(this IHostApplicationBuilder builder, string service, Action<WolverineOptions> configure) =>
+        builder.AddMessaging(service, database: null, opts =>
+        {
+            opts.Durability.Mode = DurabilityMode.Solo;   // nothing to share with other replicas but the queue
+            opts.Policies.AllListeners(listener => listener.ProcessInline());
+            configure(opts);
+        });
+
+    private static void AddMessaging(this IHostApplicationBuilder builder, string service, string? database, Action<WolverineOptions> configure)
+    {
         var rabbit = new Uri(Required(builder.Configuration, ConnectionName));
 
         var before = builder.Services.Count;
@@ -35,13 +62,7 @@ public static class ServiceMessaging
             opts.Discovery.DisableConventionalDiscovery();               // each service names its handlers
             opts.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic;     // production: generate at build time, TypeLoadMode.Static
             opts.ServiceLocationPolicy = ServiceLocationPolicy.AlwaysAllowed;
-            // Any number of replicas: they share the queue, and what a dead one left in the database a living one takes over.
-            opts.Durability.Mode = DurabilityMode.Balanced;
             opts.Durability.DrainTimeout = TimeSpan.FromSeconds(15);     // on shutdown: finish the running handlers
-
-            opts.PersistMessagesWithPostgresql(database, "wolverine");
-            opts.Policies.UseDurableOutboxOnAllSendingEndpoints();
-            opts.Policies.UseDurableInboxOnAllListeners();
             opts.UseRabbitMq(rabbit).AutoProvision().DisableSystemRequestReplyQueueDeclaration();
 
             configure(opts);   // before the general rule below: the first rule that matches wins
@@ -51,7 +72,6 @@ public static class ServiceMessaging
                 TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(1));
         });
         builder.Services.StartLater(from: before, database, rabbit);
-        builder.Services.AddSingleton<Outbox>();
 
         builder.Logging.AddFilter("Wolverine", LogLevel.Warning);
         builder.Services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddSource("Wolverine"));

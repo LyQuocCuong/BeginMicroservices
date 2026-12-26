@@ -12,12 +12,13 @@ public sealed class ContractTests
 {
     private static readonly JsonObject Messages = (JsonObject)ContractFile.Load()["components"]!["messages"]!;
 
-    public static TheoryData<Type> Copies => [.. new[] { typeof(Ordering.OrderStore), typeof(Payment.PaymentStore), typeof(Inventory.StockStore), typeof(Notification.NotificationStore) }
+    public static TheoryData<Type> Copies => [.. new[] { typeof(Ordering.OrderStore), typeof(Payment.PaymentStore), typeof(Inventory.StockStore), typeof(Notification.NotificationStore),
+            typeof(Fulfilment.FulfilmentDesk) }
         .SelectMany(marker => marker.Assembly.GetExportedTypes())
         .Where(type => type.GetCustomAttribute<MessageIdentityAttribute>() is not null)];
 
     [Fact]
-    public void Four_services_declare_nine_copies() => Copies.Count.ShouldBe(9);
+    public void Five_services_declare_ten_copies() => Copies.Count.ShouldBe(10);
 
     /// <summary>The type exists in the document, and every property of the copy is filled from the documented example.</summary>
     [Theory, MemberData(nameof(Copies))]
@@ -44,6 +45,10 @@ public sealed class ContractTests
     private static void AllFilled(object value)
     {
         foreach (var property in value.GetType().GetProperties())
-            property.GetValue(value).ShouldNotBeNull($"{value.GetType().FullName}.{property.Name} is not in the example: renamed?");
+        {
+            var read = property.GetValue(value);
+            // A number that is not found becomes 0, not null.
+            (read is null or 0 or 0m).ShouldBeFalse($"{value.GetType().FullName}.{property.Name} is not in the example: renamed?");
+        }
     }
 }

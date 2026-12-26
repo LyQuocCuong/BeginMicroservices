@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Logging;
 
 namespace ShopFlow.Tests;
@@ -29,6 +30,7 @@ public sealed class ServiceHost : IDisposable
             host.UseSetting("ConnectionStrings:rabbitmq", "amqp://nobody:none@127.0.0.1:1");
             host.UseSetting("ConnectionStrings:redis", "127.0.0.1:1");
             host.UseSetting("ConnectionStrings:kafka", "127.0.0.1:1");
+            host.UseSetting("ConnectionStrings:temporal", "127.0.0.1:1");
             host.UseSetting("Logging:LogLevel:Microsoft.Extensions.Diagnostics.HealthChecks", "None");   // "not ready" is what we ask for
             foreach (var (key, value) in settings) host.UseSetting(key, value);
             host.ConfigureTestServices(collection =>
@@ -45,6 +47,14 @@ public sealed class ServiceHost : IDisposable
         Client.Dispose();
         _factory.Dispose();
     }
+}
+
+public static class FakeNetworkExtensions
+{
+    /// <summary>Stands below every handler of the real clients, where the network would be.</summary>
+    public static void ReplaceNetwork(this IServiceCollection services, HttpMessageHandler network) =>
+        services.ConfigureAll<HttpClientFactoryOptions>(options =>
+            options.HttpMessageHandlerBuilderActions.Add(handler => handler.PrimaryHandler = network));
 }
 
 public sealed record LogEntry(string Category, IReadOnlyDictionary<string, object?> Fields)

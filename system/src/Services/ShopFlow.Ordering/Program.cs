@@ -27,6 +27,7 @@ builder.AddOrderLog();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<OrderStore>();
 builder.Services.AddTransient<PlaceOrder>();
+builder.Services.AddTransient<SettleOrder>();
 
 // Names, not addresses: "_grpc.catalog" is the endpoint called "grpc" of the service "catalog".
 builder.Services.AddTransient<PriceClient>();
@@ -54,5 +55,15 @@ app.MapPost("/orders", async (PlaceOrderRequest request, HttpContext http, Place
 });
 app.MapGet("/orders/{id:guid}", async (Guid id, OrderStore orders, CancellationToken ct) =>
     await orders.FindAsync(id, ct) is { } order ? Results.Ok(order) : Results.NotFound());
+
+// For Fulfilment. NOT below /orders: the gateway forwards everything there. Asking twice is harmless; a confirmed order stays confirmed.
+app.MapPost("/internal/orders/{id:guid}/cancellation", async (Guid id, Cancellation request, OrderStore orders, SettleOrder settle, CancellationToken ct) =>
+{
+    if (string.IsNullOrWhiteSpace(request.Reason)) return Results.Problem("reason is required: the customer reads it", statusCode: 400);
+    if (await orders.FindAsync(id, ct) is not { } order) return Results.NotFound();
+    await settle.HandleAsync(order, request.Reason, ct);
+    order = (await orders.FindAsync(id, ct))!;
+    return order.Status == Order.Cancelled ? Results.Ok(order) : Results.Problem($"The order is {order.Status}", statusCode: 409);
+});
 
 app.Run();

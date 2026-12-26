@@ -5,8 +5,10 @@ namespace ShopFlow.Ordering;
 
 public sealed record OrderLine(string Sku, int Quantity, decimal UnitPrice);
 
+/// <param name="InstallmentMonths">0: paid at once.</param>
 /// <param name="Version">1 for a new order, plus 1 for every change. Only Ordering counts it; readers use it to tell old news from new.</param>
-public sealed record Order(Guid Id, int Version, string CustomerId, string Status, decimal Total, IReadOnlyList<OrderLine> Lines, DateTimeOffset PlacedAt)
+public sealed record Order(Guid Id, int Version, string CustomerId, string Status, decimal Total, IReadOnlyList<OrderLine> Lines, DateTimeOffset PlacedAt,
+    int InstallmentMonths = 0)
 {
     public const string Pending = "Pending", Confirmed = "Confirmed", Cancelled = "Cancelled";
 }
@@ -20,23 +22,24 @@ public sealed class OrderStore(NpgsqlDataSource db)
             id uuid PRIMARY KEY, version int NOT NULL, customer_id text NOT NULL, status text NOT NULL, total numeric(18,0) NOT NULL, lines jsonb NOT NULL,
             placed_at timestamptz NOT NULL, idempotency_key text NOT NULL, request_fingerprint bytea NOT NULL,
             UNIQUE (customer_id, idempotency_key));
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS installment_months int NOT NULL DEFAULT 0;   -- since Module 2, Lab 15
         """;
 
-    private const string Columns = "id, version, customer_id, status, total, lines::text, placed_at, request_fingerprint";
+    private const string Columns = "id, version, customer_id, status, total, lines::text, placed_at, request_fingerprint, installment_months";
 
     /// <summary>False when the key is taken. A second request at the same moment waits here until the first has committed.</summary>
     public static async Task<bool> InsertAsync(NpgsqlTransaction tx, Order order, IdempotencyKey key, CancellationToken ct)
     {
         await using var command = new NpgsqlCommand("""
-            INSERT INTO orders (id, version, customer_id, status, total, lines, placed_at, idempotency_key, request_fingerprint)
-            VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9) ON CONFLICT DO NOTHING
+            INSERT INTO orders (id, version, customer_id, status, total, lines, placed_at, idempotency_key, request_fingerprint, installment_months)
+            VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10) ON CONFLICT DO NOTHING
             """, tx.Connection, tx);
         foreach (var value in (object[])[order.Id, order.Version, order.CustomerId, order.Status, order.Total,
-            JsonSerializer.Serialize(order.Lines), order.PlacedAt, key.Value, key.Fingerprint]) command.Parameters.AddWithValue(value);
+            JsonSerializer.Serialize(order.Lines), order.PlacedAt, key.Value, key.Fingerprint, order.InstallmentMonths]) command.Parameters.AddWithValue(value);
         return await command.ExecuteNonQueryAsync(ct) == 1;
     }
 
-    /// <summary>Pending → Confirmed or Cancelled, once. Returns the new version, or null when the event came a second time.</summary>
+    /// <summary>Pending → Confirmed or Cancelled, once. Returns the new version, or null when somebody has already done it.</summary>
     public static async Task<int?> SettleAsync(NpgsqlTransaction tx, Guid id, string status, CancellationToken ct)
     {
         await using var command = new NpgsqlCommand(
@@ -59,7 +62,8 @@ public sealed class OrderStore(NpgsqlDataSource db)
         await using var row = await command.ExecuteReaderAsync(ct);
         if (!await row.ReadAsync(ct)) return null;
         var lines = JsonSerializer.Deserialize<List<OrderLine>>(row.GetString(5))!;
-        return (new Order(row.GetGuid(0), row.GetInt32(1), row.GetString(2), row.GetString(3), row.GetDecimal(4), lines, row.GetFieldValue<DateTimeOffset>(6)),
+        return (new Order(row.GetGuid(0), row.GetInt32(1), row.GetString(2), row.GetString(3), row.GetDecimal(4), lines,
+                row.GetFieldValue<DateTimeOffset>(6), row.GetInt32(8)),
             row.GetFieldValue<byte[]>(7));
     }
 }

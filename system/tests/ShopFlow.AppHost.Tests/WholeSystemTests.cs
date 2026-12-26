@@ -197,6 +197,127 @@ public sealed class WholeSystemTests(RunningSystem system) : IClassFixture<Runni
             (await system.Shop.GetAsync(path, Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound, path);
     }
 
+    /// <summary>The gateway forwards everything below /api/orders to Ordering, so the internal endpoint must not be there.</summary>
+    [Fact]
+    public async Task Nobody_outside_can_cancel_or_approve_an_order()
+    {
+        var order = await WaitingAsync();
+        foreach (var path in (string[])[$"/internal/orders/{order}/cancellation", $"/api/internal/orders/{order}/cancellation",
+            $"/api/orders/{order}/cancellation", $"/api/orders/internal/orders/{order}/cancellation", $"/api/orders/{order}/decision", $"/orders/{order}/decision"])
+            (await system.Shop.PostAsJsonAsync(path, new { reason = "x", approved = true, by = "x" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound, path);
+
+        await DecideAsync(order, approved: false);
+        await StatusBecomesAsync(order, "Cancelled");
+    }
+
+    [Fact]
+    public async Task An_order_in_instalments_waits_for_a_yes_and_only_the_down_payment_is_charged_once()
+    {
+        var contract = new WireContract();
+        await using var wire = await Eavesdropper.StartAsync(await system.BrokerAsync(Ct), contract, Ct);
+        var order = await WaitingAsync();   // 250,000 in 12 months
+        using var payment = system.Client("payment");
+        (await payment.GetAsync($"/payments/{order}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await StatusAsync(order)).ShouldBe("Pending");
+
+        (await DecideAsync(order, approved: true)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        await StatusBecomesAsync(order, "Confirmed");
+        (await DecideAsync(order, approved: false)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        await NotificationsBecomeAsync(order, ["placed"]);
+
+        // Whoever asks again gets the first answer, whatever he asks for.
+        var again = await payment.PutAsJsonAsync($"/payments/{order}", new { amount = 250_000 }, Ct);
+        (await again.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("amount").GetDecimal().ShouldBe(75_000);
+        using var ordering = system.Client("ordering");
+        (await ordering.PostAsJsonAsync($"/internal/orders/{order}/cancellation", new { reason = "too late" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+
+        var seen = new List<string>();
+        while (await wire.NextAsync(Ct) is { } json)
+        {
+            (await contract.ProblemsAsync(json)).ShouldBeEmpty(json);
+            var message = JsonNode.Parse(json)!;
+            if ((string)message["data"]!["orderId"]! != order.ToString()) continue;
+            seen.Add((string)message["type"]!);
+            if (seen[^1].EndsWith("order-placed.v1")) ((int)message["data"]!["installmentMonths"]!).ShouldBe(12);
+        }
+        seen.ShouldBe(["com.shopflow.ordering.order-placed.v1", "com.shopflow.payment.payment-settled.v1"]);
+    }
+
+    [Fact]
+    public async Task Refused_instalments_cancel_the_order_and_give_the_stock_back()
+    {
+        var before = await system.StockAsync("CHARGER", Ct);
+        var order = await WaitingAsync("CHARGER");
+        (await system.StockAsync("CHARGER", Ct)).ShouldBe(before - 1);
+
+        (await DecideAsync(order, approved: false)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        await StatusBecomesAsync(order, "Cancelled");
+        await Eventually.HoldsAsync(async () => (await system.StockAsync("CHARGER", Ct)).ShouldBe(before), Ct);
+        await NotificationsBecomeAsync(order, ["cancelled", "placed"]);
+        using var payment = system.Client("payment");
+        (await payment.GetAsync($"/payments/{order}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        // Temporal may ask twice.
+        using var ordering = system.Client("ordering");
+        var again = await ordering.PostAsJsonAsync($"/internal/orders/{order}/cancellation", new { reason = "again" }, Ct);
+        again.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await again.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("version").GetInt32().ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task An_order_waits_through_a_restart_of_Fulfilment()
+    {
+        var order = await WaitingAsync();
+        await system.StopAsync("fulfilment", Ct);
+        await system.StartAsync("fulfilment", Ct);
+
+        await WaitsAsync(order);
+        await DecideAsync(order, approved: true);
+
+        await StatusBecomesAsync(order, "Confirmed");
+    }
+
+    [Fact]
+    public async Task While_Temporal_is_down_everything_starts_and_sells_and_the_order_in_instalments_waits_in_the_queue()
+    {
+        await system.StopAsync("temporal", Ct);
+        Guid order;
+        try
+        {
+            foreach (var service in (string[])["fulfilment", "ordering"])
+            {
+                await system.StopAsync(service, Ct);
+                await system.StartAsync(service, Ct);   // = started and ready
+            }
+            order = await SoonPlacedAsync("CASE", months: 12);
+            await StatusBecomesAsync(await SoonPlacedAsync("CASE", months: null), "Confirmed");
+
+            using var fulfilment = system.Client("fulfilment");
+            (await fulfilment.GetAsync($"/orders/{order}", Ct)).StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+            (await fulfilment.GetAsync("/health/ready", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+            await Task.Delay(TimeSpan.FromSeconds(10), Ct);   // the message goes back to the queue a few times
+        }
+        finally { await system.StartAsync("temporal", Ct); }
+
+        await WaitsAsync(order);
+        await DecideAsync(order, approved: true);
+        await StatusBecomesAsync(order, "Confirmed");
+    }
+
+    [Fact]
+    public async Task An_order_that_is_paid_at_once_is_unknown_to_Fulfilment()
+    {
+        var order = await PlacedAsync(await system.PlaceAsync(Ct, "CASE", 1));
+        await StatusBecomesAsync(order, "Confirmed");
+        await WaitsAsync(await PlacedAsync(await system.PlaceAsync(Ct, "CASE", 1, installmentMonths: 6)));   // placed later, so the first one was handled
+
+        using var fulfilment = system.Client("fulfilment");
+        (await fulfilment.GetAsync($"/orders/{order}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await system.PlaceAsync(Ct, "CASE", 1, installmentMonths: 37)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
     [Fact]
     public async Task Every_event_on_the_wire_matches_the_contract_file()
     {
@@ -239,6 +360,38 @@ public sealed class WholeSystemTests(RunningSystem system) : IClassFixture<Runni
             }
             versions.Distinct().Order().ShouldBe([(1, "Pending"), (2, "Confirmed")]);
         }, Ct);
+    }
+
+    private async Task<Guid> WaitingAsync(string sku = "CASE")
+    {
+        var order = await PlacedAsync(await system.PlaceAsync(Ct, sku, 1, installmentMonths: 12));
+        await WaitsAsync(order);
+        return order;
+    }
+
+    private async Task WaitsAsync(Guid order)
+    {
+        using var fulfilment = system.Client("fulfilment");
+        await Eventually.HoldsAsync(async () =>
+        {
+            var answer = await fulfilment.GetAsync($"/orders/{order}", Ct);
+            answer.StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await answer.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("stage").GetString().ShouldBe("WaitingForApproval");
+        }, Ct);
+    }
+
+    private async Task<HttpResponseMessage> DecideAsync(Guid order, bool approved)
+    {
+        using var fulfilment = system.Client("fulfilment");
+        return await fulfilment.PostAsJsonAsync($"/orders/{order}/decision", new { approved, by = "NV-07" }, Ct);
+    }
+
+    /// <summary>After a restart of Ordering the old connections are gone; a customer repeats with the same key.</summary>
+    private async Task<Guid> SoonPlacedAsync(string sku, int? months)
+    {
+        var (key, order) = (Guid.NewGuid().ToString(), Guid.Empty);
+        await Eventually.HoldsAsync(async () => order = await PlacedAsync(await system.PlaceAsync(Ct, sku, 1, key, installmentMonths: months)), Ct);
+        return order;
     }
 
     private static async Task<Guid> PlacedAsync(HttpResponseMessage response)

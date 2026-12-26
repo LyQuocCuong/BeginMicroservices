@@ -11,6 +11,11 @@ var redis = builder.AddRedis("redis").WithImageTag("8.8.6-alpine")
     .WithArgs("--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lfu");
 var mongo = builder.AddMongoDB("mongo").WithImageTag("8.0.40").WithArgs("--wiredTigerCacheSizeGB", "0.25");
 var kafka = AddKafka();
+// The state of all waiting orders is in here, in memory: enough for a laptop. Production: temporalio/server + PostgreSQL (Lab 15).
+var temporal = builder.AddContainer("temporal", "temporalio/temporal", "1.11.0")
+    .WithArgs("server", "start-dev", "--ip", "0.0.0.0", "--log-level", "warn")
+    .WithEndpoint(targetPort: 7233, name: "client", scheme: "tcp").WithHttpEndpoint(targetPort: 8233, name: "ui")
+    .WithContainerRuntimeArgs("--memory", "500m");
 var kafkaAddress = ReferenceExpression.Create($"{kafka.GetEndpoint("client").Property(EndpointProperty.HostAndPort)}");
 
 // WithReference between services is service discovery only. No WaitFor on a neighbour or on RabbitMQ: in production nobody
@@ -22,8 +27,14 @@ var ordering = WithDatabase(AddService("ordering", "ShopFlow.Ordering")).WithRef
     .WithReference(catalog)
     .WithReference(inventory);
 
-// Consumers: nobody calls them, so nobody has a reference to them.
-WithDatabase(AddService("payment", "ShopFlow.Payment")).WithReference(rabbitmq);
+var payment = WithDatabase(AddService("payment", "ShopFlow.Payment")).WithReference(rabbitmq);
+// Orders in instalments. No database, and no WaitFor on Temporal either.
+AddService("fulfilment", "ShopFlow.Fulfilment").WithReference(rabbitmq)
+    .WithEnvironment("ConnectionStrings__temporal", ReferenceExpression.Create($"{temporal.GetEndpoint("client").Property(EndpointProperty.HostAndPort)}"))
+    .WithReference(ordering)
+    .WithReference(payment);
+
+// A pure consumer: nobody calls it, so nobody has a reference to it.
 WithDatabase(AddService("notification", "ShopFlow.Notification")).WithReference(rabbitmq);
 
 // The read model: it knows the log of Ordering, not Ordering itself.

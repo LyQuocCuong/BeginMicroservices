@@ -32,6 +32,15 @@ public sealed class ServiceStandardTests
         (await host.Client.GetAsync("/health/ready", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
+    /// <summary>It has no database, but until its queue exists the orders that are placed would never reach it.</summary>
+    [Fact]
+    public async Task Fulfilment_is_not_ready_before_it_has_seen_RabbitMQ()
+    {
+        using var host = ServiceHosts.Start("fulfilment");
+
+        (await host.Client.GetAsync("/health/ready", Ct)).StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+    }
+
     [Theory, MemberData(nameof(ServiceHosts.All), MemberType = typeof(ServiceHosts))]
     public async Task Every_request_leaves_one_structured_log_line_with_the_same_fields(string service)
     {

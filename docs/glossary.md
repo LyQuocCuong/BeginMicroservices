@@ -129,6 +129,16 @@
 | Thế hệ (blue/green read model) | Mỗi lần dựng là một collection, index và consumer group riêng; so khớp rồi mới đổi con trỏ, alias | 12 |
 | External version | Elasticsearch nhận số version từ bên ngoài và từ chối bản không cao hơn (409) | 12 |
 | Crypto-shredding | Mã hoá dữ liệu cá nhân bằng khoá riêng từng người; xoá khoá là mọi bản sao trong log không đọc được nữa | 12 |
+| Cache-aside | Ứng dụng tự tìm trong cache, không có thì đọc nguồn rồi tự ghi vào cache | 13 |
+| Cache stampede (thundering herd) | Một trang hết hạn, mọi request đang đến cùng lúc đều thấy trống và cùng gọi nguồn dữ liệu | 13 |
+| TTL jitter | Cộng trừ một phần ngẫu nhiên vào thời gian sống, để các key lưu cùng lúc không hết hạn cùng lúc | 13 |
+| Single flight (request coalescing) | Nhiều request cần cùng một key thì một request đi lấy, số còn lại chờ kết quả đó | 13 |
+| L1 / L2 | L1 là bộ nhớ của từng process, nhanh nhất nhưng mỗi replica một bản; L2 là cache dùng chung (Redis) | 13 |
+| HybridCache | Thư viện .NET gộp L1 và L2, có single flight trong một process và xoá theo tag | 13 |
+| Tag invalidation | Đánh dấu "mọi thứ có tag này và cũ hơn thời điểm X là không hợp lệ"; dữ liệu cũ vẫn nằm đó tới khi hết TTL | 13 |
+| Backplane | Kênh để một replica báo các replica khác xoá bản trong bộ nhớ của chúng | 13 |
+| Stale-while-revalidate / fail-safe | Trả ngay bản cũ và lấy bản mới ở phía sau; lấy lỗi thì tiếp tục dùng bản cũ tới một hạn chót | 13 |
+| Negative caching | Cache cả câu trả lời "không tồn tại", để request sai không đi tới database mỗi lần | 13 |
 | Lost update | Hai người cùng đọc một giá trị rồi cùng ghi đè; một lần ghi biến mất mà không có lỗi nào | 14 |
 | Pessimistic lock | Khoá trước khi đọc (`SELECT … FOR UPDATE`), người sau phải đứng chờ, tay vẫn giữ connection | 14 |
 | Optimistic concurrency | Không khoá khi đọc; lúc ghi kiểm tra `version` còn như cũ không, thua thì đọc lại từ đầu | 14 |

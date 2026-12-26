@@ -1,13 +1,16 @@
 # PROGRESS — đọc file này trước
 
-> Cập nhật: **2026-12-26** · Đang ở: **Module 1 xong (cả `system/`), Module 2 đang soạn**
+> Cập nhật: **2026-12-26** · Đang ở: **Module 1 xong (cả `system/`). Module 2: xong Lab 10–14, còn Lab 15**
 
 ## Việc còn mở
 
 - [ ] Người học làm thử Module 0, góp ý độ khó và thời lượng (SPEC §7 là ước lượng).
 - [x] Remote: `https://github.com/LyQuocCuong/BeginMicroservices` (riêng tư), đã push `develop` ngày 2026-12-24.
 - [ ] Lab 09 và 10 tính lag bằng `ListConsumerGroupOffsetsAsync`, có thể làm process crash trên broker mới tạo (lỗi Confluent.Kafka 2.16.0, gặp ở Lab 12). Đã ghi vào 🧯; đổi sang `consumer.Committed()` khi sửa hai lab này.
-- [ ] Soạn Lab 04–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
+- [ ] Module 2 còn lại: soạn Lab 15 (Temporal), ghép Module 2 vào `system/`, đăng trang Confluence Module 2 (chưa đăng, chờ Lab 15).
+- [ ] Thời lượng ghi trong README của Lab 04, 07, 08, 10, 12, 13, 14 dài hơn bảng SPEC §7 (cộng lại khoảng 7,5 giờ). Chỉnh SPEC sau khi có người làm thử.
+- [ ] Người học yêu cầu không tạo thêm sub-agent (2026-12-25).
+- [ ] Soạn Lab 15–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
 
 ## Trạng thái lab
 
@@ -28,7 +31,7 @@
 | 10 | Schema evolution | TECH-224 | ✅ xong |
 | 11 | CDC outbox | TECH-225 | ✅ xong |
 | 12 | CQRS read model | TECH-226 | ✅ xong |
-| 13 | Cache phân tán | TECH-227 | — |
+| 13 | Cache phân tán | TECH-227 | ✅ xong |
 | 14 | Flash sale | TECH-228 | ✅ xong |
 | 15 | Temporal | TECH-229 | — |
 | 16 | Danh tính service | TECH-230 | — |
@@ -81,6 +84,7 @@
 | `system/` sau Module 1 | 62/62 xanh (54 Platform, 8 AppHost, cần Docker) | |
 | Lab 11 | 37/37 xanh | 32 đỏ, 5 xanh |
 | Lab 14 | 33/33 xanh | 29 đỏ, 4 xanh |
+| Lab 13 | 38/38 xanh | 30 đỏ, 8 xanh |
 
 ## Quyết định đã chốt
 
@@ -107,6 +111,7 @@
 - `system/`: một lần khởi động AppHost không service nào sẵn sàng sau 81 giây, chưa rõ nguyên nhân; 4 lần chạy đủ sau đó bình thường. Rate limit của Gateway chưa đọc forwarded header, cần sửa khi đứng sau load balancer (Lab 25).
 - Lab 11: dùng Debezium 3.8.0.Final. Đo được: database nóng do thiếu partial index, không phải do polling; README nói rõ khi nào không cần CDC. Failover slot và exactly-once của Connect chỉ dựa vào tài liệu, chưa thử.
 - Lab 14: tải bằng công cụ C# open model thay cho k6; thêm bản thứ năm (một câu `UPDATE` có điều kiện), là lựa chọn mặc định trong ADR-015. Chưa thử mất điện thật với AOF `everysec`; Redlock và failover chỉ bàn, không chạy.
+- Lab 13: thiết lập đo đã được chỉnh (PostgreSQL 1 CPU, gấp đôi dữ liệu) để thấy sự cố; lần đo đầu với 2 CPU cache-aside không sập. README, ADR đều ghi rõ. Chưa thử `dotnet-counters monitor` (chỉ chạy `collect`).
 - YamlDotNet ghim 18.1.2 trong `Directory.Packages.props` vì Aspire 17.0.2 kéo bản có lỗ hổng GHSA-r5w3-c3gf-w53h. Bỏ ghim khi Aspire nâng.
 
 ## Chưa kiểm chứng

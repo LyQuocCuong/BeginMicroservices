@@ -311,7 +311,7 @@ flowchart LR
 **Lab 13 — `13-distributed-cache`: "Cache hết hạn đúng 12h, database sập lúc 12h"**
 - **T:** 5.000 request cùng đọc lại một sản phẩm. Giá trên web khác giá lúc thanh toán.
 - **L:** Cache-aside, TTL + jitter, **stampede**, hot key, stale-while-revalidate; HybridCache L1 + L2; xoá cache bằng event; dữ liệu nào không được cache.
-- **Làm:** HybridCache + Redis cho Catalog; xoá theo tag khi giá đổi; dashboard hit ratio.
+- **Làm:** HybridCache + Redis cho Catalog; xoá theo tag khi giá đổi, báo các replica qua Redis pub/sub; xem hit ratio bằng `dotnet-counters` và `/stats`.
 - **B&F:** tắt Redis giữa lúc tải cao → database nhận toàn bộ tải; so bản có và không có bảo vệ.
 - **⚖️** không cache / trong RAM / Redis / HybridCache / CDN.
 - **🎤** Vì sao xoá cache khó? Redis chết thì hệ thống nên làm gì?

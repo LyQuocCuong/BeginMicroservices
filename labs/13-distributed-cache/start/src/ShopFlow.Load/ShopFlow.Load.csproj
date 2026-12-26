@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <!-- The Catalog runs as three separate processes; the reference is only used to create the demo data. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\ShopFlow.Catalog\ShopFlow.Catalog.csproj" />
+  </ItemGroup>
+</Project>

@@ -98,6 +98,14 @@
 | 12 | Dựng lại từ topic có gì cần để ý? | Topic còn đủ event từ đầu không. Lag bằng 0 không chứng minh là đủ, phải so khớp. Thiếu thì dùng snapshot rồi đọc tiếp. |
 | 12 | Xoá dữ liệu cá nhân khi event nằm trong Kafka? | Crypto-shredding: xoá khoá trước, rồi lau mọi read model, cache, kho dữ liệu; nhớ bản sao lưu của kho khoá. |
 | 12 | Ghi hai kho (MongoDB và Elasticsearch) mà không có transaction chung thì sao? | Ghi cả hai rồi mới commit offset, mỗi lần ghi đều idempotent, lô nào lỗi thì chạy lại cả lô. |
+| 13 | Cache stampede là gì, chống thế nào? | Một key nóng hết hạn và mọi request cùng đi lấy lại. Một key: single flight, hoặc trả bản cũ và làm mới ở phía sau. Nhiều key hết hạn cùng lúc: jitter. Hai bệnh khác nhau, cần cả hai thuốc. |
+| 13 | HybridCache bảo vệ tới đâu? | Trong một process: một key chỉ một lần load. N replica vẫn có thể load N lần, và xoá theo key hay tag không chạm tới bộ nhớ của replica khác. |
+| 13 | Vì sao xoá cache khó? | Dữ liệu nằm ở nhiều nơi, tin báo có thể mất, và một câu truy vấn đang chạy có thể ghi lại giá cũ sau khi đã xoá. Vì vậy: commit trước, xoá sau, báo mọi replica, và luôn có TTL làm lưới đỡ. |
+| 13 | Redis chết thì hệ thống nên làm gì? | Chạy tiếp mà không có nó: timeout ngắn, breaker, giới hạn số truy vấn xuống database, trả bản cũ. Không dồn hết tải xuống database, và không đưa Redis vào health check. |
+| 13 | Dữ liệu nào không nên cache? | Giá và tồn kho lúc thanh toán, dữ liệu riêng của một khách dưới key chung, và dữ liệu hiếm khi được đọc lại lần thứ hai. |
+| 13 | Thêm timeout cho Redis có luôn tốt hơn không? | Không. Bỏ Redis nhanh nghĩa là database nhận tải nhanh. Phải có giới hạn cho database trước hoặc cùng lúc. |
+| 13 | Hit ratio 95% là tốt? | Chưa đủ để biết. Nhìn thêm số truy vấn tới database mỗi giây và chuyện gì xảy ra khi hit ratio về 0. Từ 95% xuống 90% là số truy vấn tăng gấp đôi. |
+| 13 | Khi nào không cần cache? | Khi database còn thừa sức và câu truy vấn đã có index đúng. Cache thêm một nguồn sai lệch và một thứ có thể hỏng. |
 | 14 | Thiết kế flash sale 100 chiếc, 10.000 người bấm? | Phòng chờ cho vào theo nhịp; trừ tồn nguyên tử ở một chỗ (một câu `UPDATE` có điều kiện, hoặc Lua trong Redis khi cần nhanh hơn); mỗi khách một chiếc bằng khoá chính; phần sau (thanh toán, email) đi bất đồng bộ; đối soát sau sự cố. |
 | 14 | Redis lock có đủ an toàn cho tiền không? | Tự nó thì không. Người giữ khoá có thể dừng lâu hơn thời hạn và vẫn ghi. Cần database kiểm tra fencing token hoặc điều kiện ghi; khi đó khoá chỉ còn để đỡ tốn công. |
 | 14 | `SELECT FOR UPDATE` đúng, sao vẫn làm sập shop? | Người xếp hàng giữ connection. Pool cạn thì trang không liên quan cũng phải chờ. Sửa: câu lệnh ngắn hơn, pool riêng, hoặc phòng chờ. |

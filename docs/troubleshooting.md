@@ -74,6 +74,12 @@
 | Lệnh `switch` báo `REFUSED` | Thế hệ mới còn lag, thiếu event cũ do retention, hoặc thế hệ kia đã dừng | `status`, rồi `compare` để xem đơn lệch | 12 |
 | Tên có dấu gõ từ một số máy không tìm thấy | Chữ được gửi ở dạng ký tự rời (NFD), `asciifolding` không nhận ra | Chuẩn hoá NFC trước khi index và khi tìm | 12 |
 | Bulk của Elasticsearch trả 200 mà thiếu document | Lỗi nằm trong từng item | Đọc `ItemsWithErrors`; 409 với external version là bình thường | 12 |
+| Đổi giá xong, replica khác vẫn hiện giá cũ rất lâu dù TTL bộ nhớ ngắn | `RemoveByTagAsync` không xoá trang trong Redis; replica kia nhớ mốc thời gian cũ của tag nên tin lại trang đó | Báo cho mọi replica tự gọi `RemoveByTagAsync`, hoặc xoá theo key | 13 |
+| Mỗi request mất đúng 5 giây khi Redis tắt | StackExchange.Redis xếp lệnh vào backlog, timeout mặc định 5.000 ms | `BacklogPolicy.FailFast`, timeout riêng và circuit breaker | 13 |
+| `Only one usage of each socket address` khi chạy load test | Khách bỏ đi làm đóng connection HTTP/1.1, cổng cục bộ của Windows cạn (mặc định 16.384 cổng) | Dùng HTTP/2 cho công cụ tạo tải; đợi vài phút cho `TIME_WAIT` hết | 13 |
+| Khách này thấy giá của khách khác | Dữ liệu riêng lưu dưới key chung | Chỉ cache phần công khai; phần riêng đọc trực tiếp hoặc đưa mã khách vào key | 13 |
+| `HybridCache` chỉ chạy trong bộ nhớ, Redis trống | Đăng ký `AddDistributedMemoryCache`, hoặc quên đăng ký `IDistributedCache` | Đăng ký `AddStackExchangeRedisCache` hoặc `IDistributedCache` của Redis | 13 |
+| Redis sống lại mà database vẫn quá tải một lúc | Redis khởi động lại là cache rỗng | Giữ giới hạn truy vấn, trả bản cũ, nạp lại dần | 13 |
 | `The connection pool has been exhausted` trong lúc sale | Mọi connection đang xếp hàng trước một dòng bị khoá | Rút ngắn transaction, tách pool cho sale, thêm phòng chờ | 14 |
 | `NOGROUP No such key … or consumer group` | Redis khởi động lại rỗng, consumer group mất theo | Tạo lại group từ `0-0` với `MKSTREAM`, rồi đối soát | 14 |
 | Ai cũng nhận `Busy` sau khi Redis mất dữ liệu (bản khoá có fencing) | Bộ đếm token đếm lại từ 1, thấp hơn token PostgreSQL đã thấy | `reconcile`: đẩy bộ đếm lên bằng `fence` trong PostgreSQL | 14 |

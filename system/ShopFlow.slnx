@@ -2,6 +2,8 @@
   <Folder Name="/contracts/">
     <File Path="contracts/catalog.proto" />
     <File Path="contracts/shopflow.asyncapi.yaml" />
+    <File Path="contracts/published/shopflow.asyncapi.1.0.0.yaml" />
+    <File Path="contracts/published/shopflow.asyncapi.1.1.0.yaml" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/ShopFlow.AppHost/ShopFlow.AppHost.csproj" />
@@ -14,11 +16,13 @@
     <Project Path="src/Services/ShopFlow.Inventory/ShopFlow.Inventory.csproj" />
     <Project Path="src/Services/ShopFlow.Notification/ShopFlow.Notification.csproj" />
     <Project Path="src/Services/ShopFlow.Ordering/ShopFlow.Ordering.csproj" />
+    <Project Path="src/Services/ShopFlow.OrderHistory/ShopFlow.OrderHistory.csproj" />
     <Project Path="src/Services/ShopFlow.Payment/ShopFlow.Payment.csproj" />
     <Project Path="src/Services/ShopFlow.Web.Bff/ShopFlow.Web.Bff.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ShopFlow.AppHost.Tests/ShopFlow.AppHost.Tests.csproj" />
+    <Project Path="tests/ShopFlow.Component.Tests/ShopFlow.Component.Tests.csproj" />
     <Project Path="tests/ShopFlow.Platform.Tests/ShopFlow.Platform.Tests.csproj" />
   </Folder>
 </Solution>

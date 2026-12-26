@@ -1,8 +1,11 @@
+using Confluent.Kafka;
 using Grpc.Core;
 using ShopFlow.Contracts.Catalog.V1;
 using ShopFlow.Messaging;
 using ShopFlow.Ordering;
 using ShopFlow.ServiceDefaults;
+using Wolverine;
+using Wolverine.ErrorHandling;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
@@ -12,7 +15,15 @@ builder.AddServiceMessaging("ordering", messaging =>
     messaging.PublishEvent<OrderPlaced>("shopflow.orders", "order.placed");
     messaging.PublishEvent<OrderCancelled>("shopflow.orders", "order.cancelled");
     messaging.SubscribeTo<PaymentSettledHandler>("shopflow.payments", queue: "ordering.payments", "payment.settled");
+
+    // Kafka is not a second broker of Wolverine: its transport writes "ping" messages into the topic, and our topic is kept for ever.
+    // So the event waits in our own outbox tables, and a handler appends it. Kafka is away: orders go on, the events wait.
+    messaging.PublishMessage<OrderChanged>().ToLocalQueue("order-log").UseDurableInbox();
+    messaging.Discovery.IncludeType<OrderChangedHandler>();
+    messaging.Policies.OnException<KafkaException>()
+        .ScheduleRetryIndefinitely(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30)).WithFullJitter();
 });
+builder.AddOrderLog();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<OrderStore>();
 builder.Services.AddTransient<PlaceOrder>();

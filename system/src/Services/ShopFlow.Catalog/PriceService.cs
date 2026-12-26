@@ -3,7 +3,10 @@ using ShopFlow.Contracts.Catalog.V1;
 
 namespace ShopFlow.Catalog;
 
-/// <summary>For the other services. The whole order in one call and one query, never one per product (Lab 05).</summary>
+/// <summary>
+/// For the other services. The whole order in one call and one query, never one per product (Lab 05). Straight from the database:
+/// the cache may SHOW a price, only the database may CHARGE one (Lab 13).
+/// </summary>
 public sealed class PriceService(ProductStore products) : CatalogPrices.CatalogPricesBase
 {
     public const int MaxBatch = 200;

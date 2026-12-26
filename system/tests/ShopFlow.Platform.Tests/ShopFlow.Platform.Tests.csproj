@@ -8,11 +8,14 @@
     <ProjectReference Include="..\..\src\Services\ShopFlow.Gateway\ShopFlow.Gateway.csproj" />
     <ProjectReference Include="..\..\src\Services\ShopFlow.Inventory\ShopFlow.Inventory.csproj" />
     <ProjectReference Include="..\..\src\Services\ShopFlow.Notification\ShopFlow.Notification.csproj" />
+    <ProjectReference Include="..\..\src\Services\ShopFlow.OrderHistory\ShopFlow.OrderHistory.csproj" />
     <ProjectReference Include="..\..\src\Services\ShopFlow.Ordering\ShopFlow.Ordering.csproj" />
     <ProjectReference Include="..\..\src\Services\ShopFlow.Payment\ShopFlow.Payment.csproj" />
     <ProjectReference Include="..\..\src\Services\ShopFlow.Web.Bff\ShopFlow.Web.Bff.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\Shared\*.cs" LinkBase="Shared" />
     <None Include="..\..\contracts\shopflow.asyncapi.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\contracts\published\*.yaml" LinkBase="published" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

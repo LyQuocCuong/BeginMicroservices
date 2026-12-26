@@ -1,12 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.Testing" />
+    <PackageReference Include="Confluent.Kafka" />
     <PackageReference Include="NJsonSchema" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\ShopFlow.AppHost\ShopFlow.AppHost.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\Shared\ContractFile.cs;..\Shared\Eventually.cs" LinkBase="Shared" />
     <None Include="..\..\contracts\shopflow.asyncapi.yaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -4,6 +4,7 @@
     <ProjectReference Include="..\..\ShopFlow.ServiceDefaults\ShopFlow.ServiceDefaults.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Confluent.Kafka" />
     <PackageReference Include="Grpc.AspNetCore" />
     <Protobuf Include="..\..\..\contracts\catalog.proto" GrpcServices="Client" Link="Protos\catalog.proto" />
   </ItemGroup>

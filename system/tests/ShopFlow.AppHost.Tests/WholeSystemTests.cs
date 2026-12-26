@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using ShopFlow.Tests;
 
 namespace ShopFlow.AppHost.Tests;
 
@@ -107,6 +109,77 @@ public sealed class WholeSystemTests(RunningSystem system) : IClassFixture<Runni
     }
 
     [Fact]
+    public async Task The_history_shows_a_new_order_and_later_its_new_status()
+    {
+        var order = await PlacedAsync(await system.PlaceAsync(Ct, "CASE", 2, customer: "C-history"));
+
+        // The page may answer "behind", but not more than a moment later the order is there, without a single call to Ordering.
+        await Eventually.HoldsAsync(async () =>
+        {
+            var page = await system.HistoryPageAsync("C-history", Ct, placed: order);
+            page.GetProperty("behind").GetBoolean().ShouldBeFalse();
+            page.GetProperty("orders").EnumerateArray().ShouldHaveSingleItem().GetProperty("lines")[0].GetProperty("name").GetString().ShouldBe("Phone case");
+        }, Ct);
+        await HistoryBecomesAsync("C-history", [(order, "Confirmed")]);
+    }
+
+    [Fact]
+    public async Task While_OrderHistory_is_down_only_its_page_is_gone_and_afterwards_nothing_is_missing()
+    {
+        await system.StopAsync("order-history", Ct);
+        Guid order;
+        try
+        {
+            order = await PlacedAsync(await system.PlaceAsync(Ct, "CASE", 1, customer: "C-down"));
+            await StatusBecomesAsync(order, "Confirmed");
+            (await system.Shop.GetAsync("/web/customers/C-down/orders", Ct)).StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        }
+        finally { await system.StartAsync("order-history", Ct); }
+
+        await HistoryBecomesAsync("C-down", [(order, "Confirmed")]);
+    }
+
+    [Fact]
+    public async Task While_Kafka_is_down_Ordering_even_starts_and_sells_and_the_history_catches_up()
+    {
+        Guid order;
+        await using (await system.FreezeKafkaAsync(Ct))
+        {
+            await system.StopAsync("ordering", Ct);
+            await system.StartAsync("ordering", Ct);
+            // The connections to the old process are gone; a customer repeats with the same key.
+            var key = Guid.NewGuid().ToString();
+            order = Guid.Empty;
+            await Eventually.HoldsAsync(async () => order = await PlacedAsync(await system.PlaceAsync(Ct, "CASE", 1, key, customer: "C-kafka")), Ct);
+            await StatusBecomesAsync(order, "Confirmed");
+
+            var page = await system.HistoryPageAsync("C-kafka", Ct, placed: order);
+            page.GetProperty("behind").GetBoolean().ShouldBeTrue();
+            page.GetProperty("orders").GetArrayLength().ShouldBe(0);
+        }
+
+        await HistoryBecomesAsync("C-kafka", [(order, "Confirmed")], seconds: 120);
+    }
+
+    [Fact]
+    public async Task A_customer_pays_the_price_he_has_seen_or_is_asked_again()
+    {
+        using var catalog = system.Client("catalog");
+        (await system.Shop.GetFromJsonAsync<JsonElement>("/api/products/CHARGER", Ct)).GetProperty("price").GetDecimal().ShouldBe(690_000);
+        (await catalog.PutAsJsonAsync("/products/CHARGER/price", new { price = 750_000 }, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        try
+        {
+            var key = Guid.NewGuid().ToString();
+            var refused = await system.PlaceAsync(Ct, "CHARGER", 1, key, expectedTotal: 690_000);
+            refused.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+            (await refused.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("total").GetDecimal().ShouldBe(750_000);
+
+            await PlacedAsync(await system.PlaceAsync(Ct, "CHARGER", 1, key, expectedTotal: 750_000));
+        }
+        finally { await catalog.PutAsJsonAsync("/products/CHARGER/price", new { price = 690_000 }, Ct); }
+    }
+
+    [Fact]
     public async Task One_noisy_client_gets_429_and_the_others_do_not_notice()
     {
         using var noisy = system.Client("gateway");   // no key: 20 requests per second
@@ -120,7 +193,7 @@ public sealed class WholeSystemTests(RunningSystem system) : IClassFixture<Runni
     [Fact]
     public async Task What_is_not_routed_cannot_be_reached_from_outside()
     {
-        foreach (var path in (string[])["/api/payments", "/stock?skus=CASE", $"/api/reservations/{Guid.NewGuid()}"])
+        foreach (var path in (string[])["/api/payments", "/stock?skus=CASE", $"/api/reservations/{Guid.NewGuid()}", "/customers/C-1042/orders", "/api/customers/C-1042/orders", "/status"])
             (await system.Shop.GetAsync(path, Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound, path);
     }
 
@@ -128,6 +201,7 @@ public sealed class WholeSystemTests(RunningSystem system) : IClassFixture<Runni
     public async Task Every_event_on_the_wire_matches_the_contract_file()
     {
         var contract = new WireContract();
+        var before = await system.StockAsync("PHONE", Ct);
         await using var wire = await Eavesdropper.StartAsync(await system.BrokerAsync(Ct), contract, Ct);
 
         var order = await PlacedAsync(await system.PlaceAsync(Ct, "PHONE", 3));   // declined, so that all three events appear
@@ -138,9 +212,32 @@ public sealed class WholeSystemTests(RunningSystem system) : IClassFixture<Runni
             while (await wire.NextAsync(Ct) is { } json)
             {
                 (await contract.ProblemsAsync(json)).ShouldBeEmpty(json);
-                if (json.Contains(order.ToString())) seen.Add((string)System.Text.Json.Nodes.JsonNode.Parse(json)!["type"]!);
+                if (json.Contains(order.ToString())) seen.Add((string)JsonNode.Parse(json)!["type"]!);
             }
             seen.Order().ShouldBe(["com.shopflow.ordering.order-cancelled.v1", "com.shopflow.ordering.order-placed.v1", "com.shopflow.payment.payment-settled.v1"]);
+        }, Ct);
+        await Eventually.HoldsAsync(async () => (await system.StockAsync("PHONE", Ct)).ShouldBe(before), Ct);   // leave nothing moving for the next test
+    }
+
+    [Fact]
+    public async Task Every_event_in_the_log_matches_the_contract_file()
+    {
+        var contract = new WireContract();
+        var order = await PlacedAsync(await system.PlaceAsync(Ct, "CASE", 1));
+
+        // From the first event on, like every new reader.
+        using var log = new LogReader(system.KafkaAddress, contract.LogTopic);
+        var versions = new List<(int, string)>();
+        await Eventually.HoldsAsync(async () =>
+        {
+            while (log.Next() is { } entry)
+            {
+                (await contract.ProblemsAsync(entry.Json)).ShouldBeEmpty(entry.Json);
+                var data = JsonNode.Parse(entry.Json)!["data"]!;
+                entry.Key.ShouldBe((string)data["orderId"]!);
+                if (entry.Key == order.ToString()) versions.Add(((int)data["version"]!, (string)data["status"]!));
+            }
+            versions.Distinct().Order().ShouldBe([(1, "Pending"), (2, "Confirmed")]);
         }, Ct);
     }
 
@@ -162,4 +259,8 @@ public sealed class WholeSystemTests(RunningSystem system) : IClassFixture<Runni
             (await notification.GetFromJsonAsync<JsonElement>($"/notifications/{order}", Ct)).EnumerateArray()
                 .Select(n => n.GetProperty("kind").GetString()!).Order().ShouldBe(kinds), Ct);
     }
+
+    private Task HistoryBecomesAsync(string customer, (Guid, string)[] orders, int seconds = 60) => Eventually.HoldsAsync(async () =>
+        (await system.HistoryPageAsync(customer, Ct)).GetProperty("orders").EnumerateArray()
+            .Select(o => (o.GetProperty("id").GetGuid(), o.GetProperty("status").GetString()!)).ShouldBe(orders, ignoreOrder: true), Ct, seconds);
 }

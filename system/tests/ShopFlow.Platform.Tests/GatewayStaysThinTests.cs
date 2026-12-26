@@ -29,4 +29,14 @@ public sealed class GatewayStaysThinTests
         answers.ShouldContain(a => a.StatusCode == HttpStatusCode.TooManyRequests);   // 20 per second without a key
         answers.ShouldContain(a => a.StatusCode != HttpStatusCode.TooManyRequests);
     }
+
+    /// <summary>Catalog can change a price since Module 2. Only the back office may, and it does not come through here.</summary>
+    [Fact]
+    public async Task A_price_cannot_be_changed_from_outside()
+    {
+        using var gateway = ServiceHosts.Start("gateway");
+        using var body = new StringContent("""{"price":1}""", System.Text.Encoding.UTF8, "application/json");
+
+        (await gateway.Client.PutAsync("/api/products/CASE/price", body, TestContext.Current.CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.MethodNotAllowed);
+    }
 }

@@ -4,7 +4,8 @@ namespace ShopFlow.Ordering;
 
 public sealed record PlaceOrderLine(string Sku, int Quantity);
 /// <summary>Who the customer is will come from the token instead of the body in Lab 16.</summary>
-public sealed record PlaceOrderRequest(string CustomerId, IReadOnlyList<PlaceOrderLine> Lines);
+/// <param name="ExpectedTotal">What the page showed. Pages come from a cache: when the real total differs, we ask instead of charging it silently.</param>
+public sealed record PlaceOrderRequest(string CustomerId, IReadOnlyList<PlaceOrderLine> Lines, decimal? ExpectedTotal = null);
 
 /// <summary>
 /// The customer waits for two questions only: what does it cost, and is there stock? Everything else is a consequence of the
@@ -25,7 +26,10 @@ public sealed class PlaceOrder(PriceClient prices, InventoryClient inventory, Or
         var (quoted, unknown) = await prices.QuoteAsync(request.Lines, ct);
         if (unknown.Count > 0) return Results.Problem($"Unknown product: {string.Join(", ", unknown)}", statusCode: 422);
 
-        var order = new Order(key.ToOrderId(), request.CustomerId, Order.Pending, quoted.Sum(l => l.UnitPrice * l.Quantity), quoted, clock.GetUtcNow());
+        var order = new Order(key.ToOrderId(), Version: 1, request.CustomerId, Order.Pending, quoted.Sum(l => l.UnitPrice * l.Quantity), quoted, clock.GetUtcNow());
+        if (request.ExpectedTotal is { } expected && expected != order.Total)
+            return Results.Problem("The price has changed. Show the new total and ask again.", statusCode: 409,
+                extensions: new Dictionary<string, object?> { ["total"] = order.Total });
 
         // A timeout here means "unknown", not "no". The customer repeats the request with the same key, which leads to the same
         // order id and the same reservation. If he never does, the stock stays reserved without an order: Lab 15 closes that gap.
@@ -35,7 +39,9 @@ public sealed class PlaceOrder(PriceClient prices, InventoryClient inventory, Or
         await outbox.CommitAsync(async (tx, bus) =>
         {
             inserted = await OrderStore.InsertAsync(tx, order, key, ct);
-            if (inserted) await bus.PublishAsync(OrderPlaced.From(order));
+            if (!inserted) return;
+            await bus.PublishAsync(OrderPlaced.From(order));
+            await bus.PublishAsync(OrderChanged.From(order, order.PlacedAt));
         }, ct);
         if (inserted) return Results.Created($"/orders/{order.Id}", order);
 

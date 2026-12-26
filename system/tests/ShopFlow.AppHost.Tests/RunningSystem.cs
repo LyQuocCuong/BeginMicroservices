@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Aspire.Hosting;
@@ -5,14 +6,15 @@ using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using ShopFlow.Tests;
 
 namespace ShopFlow.AppHost.Tests;
 
-/// <summary>The real AppHost, started once for all tests: three containers and seven processes on random ports.</summary>
+/// <summary>The real AppHost, started once for all tests: five containers and eight processes on random ports.</summary>
 public sealed class RunningSystem : IAsyncLifetime
 {
     private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(4);
-    private static readonly string[] Services = ["catalog", "inventory", "ordering", "payment", "notification", "web-bff", "gateway"];
+    private static readonly string[] Services = ["catalog", "inventory", "ordering", "payment", "notification", "order-history", "web-bff", "gateway"];
     private DistributedApplication _app = null!;
 
     /// <summary>The way in for everybody outside. The key has a high rate limit, so tests do not disturb each other.</summary>
@@ -48,6 +50,29 @@ public sealed class RunningSystem : IAsyncLifetime
 
     public async Task<Uri> BrokerAsync(CancellationToken ct) => new((await _app.GetConnectionStringAsync("rabbitmq", ct))!);
 
+    public string KafkaAddress => _app.GetEndpoint("kafka", "client").Authority;
+
+    /// <summary>Freezes Kafka: it accepts connections and never answers, like a server behind a broken network. Dispose = it goes on.</summary>
+    public async Task<IAsyncDisposable> FreezeKafkaAsync(CancellationToken ct)
+    {
+        var kafka = await _app.ResourceNotifications.WaitForResourceAsync("kafka", e => e.Snapshot.State == KnownResourceStates.Running, ct);
+        var id = (string)kafka.Snapshot.Properties.Single(p => p.Name == "container.id").Value!;
+        await DockerAsync("pause", id);
+        return new Frozen(id);
+    }
+
+    private sealed class Frozen(string id) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync() => await DockerAsync("unpause", id);
+    }
+
+    private static async Task DockerAsync(string command, string container)
+    {
+        using var docker = Process.Start(new ProcessStartInfo("docker", [command, container]) { RedirectStandardOutput = true })!;
+        await docker.WaitForExitAsync();
+        docker.ExitCode.ShouldBe(0);
+    }
+
     public async Task StopAsync(string service, CancellationToken ct) =>
         (await _app.ResourceCommands.ExecuteCommandAsync(service, KnownResourceCommands.StopCommand, ct)).Success.ShouldBeTrue();
 
@@ -57,16 +82,20 @@ public sealed class RunningSystem : IAsyncLifetime
         await _app.ResourceNotifications.WaitForResourceHealthyAsync(service, ct).WaitAsync(StartTimeout, ct);
     }
 
-    public async Task<HttpResponseMessage> PlaceAsync(CancellationToken ct, string sku, int quantity, string? key = null)
+    public async Task<HttpResponseMessage> PlaceAsync(CancellationToken ct, string sku, int quantity, string? key = null, string customer = "C-1042", decimal? expectedTotal = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/orders");
         request.Headers.Add("Idempotency-Key", key ?? Guid.NewGuid().ToString());
-        request.Content = JsonContent.Create(new { customerId = "C-1042", lines = new[] { new { sku, quantity } } });
+        request.Content = JsonContent.Create(new { customerId = customer, lines = new[] { new { sku, quantity } }, expectedTotal });
         return await Shop.SendAsync(request, ct);
     }
 
     public async Task<JsonElement> OrderPageAsync(Guid order, CancellationToken ct) =>
         await Shop.GetFromJsonAsync<JsonElement>($"/web/orders/{order}", ct);
+
+    /// <param name="placed">The order that was just placed: the page should wait a moment for it.</param>
+    public async Task<JsonElement> HistoryPageAsync(string customer, CancellationToken ct, Guid? placed = null) =>
+        await Shop.GetFromJsonAsync<JsonElement>($"/web/customers/{customer}/orders" + (placed is { } id ? $"?orderId={id}&version=1" : ""), ct);
 
     public async Task<int> StockAsync(string sku, CancellationToken ct)
     {
@@ -78,19 +107,5 @@ public sealed class RunningSystem : IAsyncLifetime
     {
         Shop?.Dispose();
         if (_app is not null) await _app.DisposeAsync();
-    }
-}
-
-public static class Eventually
-{
-    /// <summary>Waits for a condition, not for a time: returns as soon as the assertion holds.</summary>
-    public static async Task HoldsAsync(Func<Task> assertion, CancellationToken ct, int seconds = 60)
-    {
-        var giveUp = DateTime.UtcNow.AddSeconds(seconds);
-        while (true)
-        {
-            try { await assertion(); return; }
-            catch (Exception ex) when (ex is ShouldAssertException or HttpRequestException && DateTime.UtcNow < giveUp) { await Task.Delay(100, ct); }
-        }
     }
 }

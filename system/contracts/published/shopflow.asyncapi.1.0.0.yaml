@@ -1,0 +1,164 @@
+# Every event of ShopFlow, in one file. ContractTests (no Docker) and WireContractTests (real bytes) compare the code with it.
+# Change this file first, then the code. The services do NOT share the C# types.
+asyncapi: 3.1.0
+info:
+  title: ShopFlow events
+  version: 1.0.0
+  description: |
+    Every message is a CloudEvents 1.0 document in structured mode (one JSON object with the attributes and `data`).
+
+    Rules for subscribers:
+    - Delivery is at least once. Use `data.orderId` (business key) to make a repeated event harmless.
+    - Events can arrive in any order.
+    - Ignore fields you do not know. New optional fields can appear in v1; a breaking change gets a new `type` (v2).
+# What Wolverine 6.68 really sends. CloudEvents would like application/cloudevents+json (Lab 08, "Lỗi thường gặp").
+defaultContentType: application/json
+
+channels:
+  orderPlaced:
+    address: order.placed
+    title: An order was accepted. Published by Ordering; read by Payment and Notification.
+    messages:
+      orderPlaced: { $ref: '#/components/messages/OrderPlaced' }
+    bindings:
+      amqp: { is: routingKey, exchange: { name: shopflow.orders, type: topic, durable: true } }
+  orderCancelled:
+    address: order.cancelled
+    title: An order will not be delivered. Published by Ordering; read by Inventory and Notification.
+    messages:
+      orderCancelled: { $ref: '#/components/messages/OrderCancelled' }
+    bindings:
+      amqp: { is: routingKey, exchange: { name: shopflow.orders, type: topic, durable: true } }
+  paymentSettled:
+    address: payment.settled
+    title: The bank said yes or no. Published by Payment; read by Ordering.
+    messages:
+      paymentSettled: { $ref: '#/components/messages/PaymentSettled' }
+    bindings:
+      amqp: { is: routingKey, exchange: { name: shopflow.payments, type: topic, durable: true } }
+
+operations:
+  announceOrderPlaced: { action: send, channel: { $ref: '#/channels/orderPlaced' } }
+  announceOrderCancelled: { action: send, channel: { $ref: '#/channels/orderCancelled' } }
+  announcePaymentSettled: { action: send, channel: { $ref: '#/channels/paymentSettled' } }
+
+components:
+  messages:
+    OrderPlaced:
+      name: com.shopflow.ordering.order-placed.v1
+      title: Order placed
+      summary: Published once per accepted order, in the transaction that stores the order.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/CloudEvent'
+          - type: object
+            properties:
+              type: { type: string, enum: [com.shopflow.ordering.order-placed.v1] }
+              data: { $ref: '#/components/schemas/OrderPlaced' }
+      examples:
+        - name: two-products
+          payload:
+            specversion: '1.0'
+            id: 08df61df-aec8-344d-0015-5df4bc8f0000
+            source: ordering
+            type: com.shopflow.ordering.order-placed.v1
+            time: '2026-12-25T09:30:00.0000000+00:00'
+            datacontenttype: application/json; charset=utf-8
+            data:
+              orderId: 98ddb7bb-71b9-8526-a7aa-b45f9c642c16
+              customerId: C-1042
+              placedAt: '2026-12-25T09:30:00+00:00'
+              currency: VND
+              total: 1190000
+              lines:
+                - { sku: CASE, quantity: 2, unitPrice: 250000 }
+                - { sku: CHARGER, quantity: 1, unitPrice: 690000 }
+    OrderCancelled:
+      name: com.shopflow.ordering.order-cancelled.v1
+      title: Order cancelled
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/CloudEvent'
+          - type: object
+            properties:
+              type: { type: string, enum: [com.shopflow.ordering.order-cancelled.v1] }
+              data: { $ref: '#/components/schemas/OrderCancelled' }
+      examples:
+        - name: declined
+          payload:
+            specversion: '1.0'
+            id: 08df61df-aec8-344d-0015-5df4bc8f0001
+            source: ordering
+            type: com.shopflow.ordering.order-cancelled.v1
+            time: '2026-12-25T09:30:01.0000000+00:00'
+            datacontenttype: application/json; charset=utf-8
+            data: { orderId: 98ddb7bb-71b9-8526-a7aa-b45f9c642c16, customerId: C-1042, reason: card declined }
+    PaymentSettled:
+      name: com.shopflow.payment.payment-settled.v1
+      title: Payment settled
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/CloudEvent'
+          - type: object
+            properties:
+              type: { type: string, enum: [com.shopflow.payment.payment-settled.v1] }
+              data: { $ref: '#/components/schemas/PaymentSettled' }
+      examples:
+        - name: declined
+          payload:
+            specversion: '1.0'
+            id: 08df61df-aec8-344d-0015-5df4bc8f0002
+            source: payment
+            type: com.shopflow.payment.payment-settled.v1
+            time: '2026-12-25T09:30:01.0000000+00:00'
+            datacontenttype: application/json; charset=utf-8
+            data: { orderId: 98ddb7bb-71b9-8526-a7aa-b45f9c642c16, approved: false, reason: card declined }
+
+  schemas:
+    CloudEvent:
+      type: object
+      description: The CloudEvents 1.0 attributes used by ShopFlow. `source` + `id` is unique; a repeated event keeps its `id`.
+      required: [specversion, id, source, type, time, datacontenttype, data]
+      properties:
+        specversion: { type: string, enum: ['1.0'] }
+        id: { type: string, format: uuid }
+        source: { type: string, minLength: 1, description: The service that published the event }
+        type: { type: string, minLength: 1 }
+        time: { type: string, format: date-time }
+        datacontenttype: { type: string }
+        data: { type: object }
+    OrderPlaced:
+      type: object
+      description: The order as it was when it was accepted. No e-mail, address or card data - look them up by customerId in your own service.
+      required: [orderId, customerId, placedAt, currency, total, lines]
+      properties:
+        orderId: { type: string, format: uuid, description: Business key. Handle each orderId once. }
+        customerId: { type: string, minLength: 1 }
+        placedAt: { type: string, format: date-time }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        total: { type: number, minimum: 0 }
+        lines:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/OrderLine' }
+    OrderLine:
+      type: object
+      required: [sku, quantity, unitPrice]
+      properties:
+        sku: { type: string, minLength: 1 }
+        quantity: { type: integer, minimum: 1 }
+        unitPrice: { type: number, minimum: 0, description: The price the customer agreed to }
+    OrderCancelled:
+      type: object
+      required: [orderId, customerId, reason]
+      properties:
+        orderId: { type: string, format: uuid }
+        customerId: { type: string, minLength: 1 }
+        reason: { type: string }
+    PaymentSettled:
+      type: object
+      required: [orderId, approved]
+      properties:
+        orderId: { type: string, format: uuid }
+        approved: { type: boolean }
+        reason: { type: [string, 'null'], description: Only when approved is false }

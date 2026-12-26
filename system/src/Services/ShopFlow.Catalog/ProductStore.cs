@@ -1,9 +1,15 @@
+using System.ComponentModel;
 using Npgsql;
 using NpgsqlTypes;
 
 namespace ShopFlow.Catalog;
 
+// sealed + ImmutableObject: the cache may hand the same instance to every request instead of a copy.
+[ImmutableObject(true)]
 public sealed record Product(string Sku, string Name, decimal Price);
+
+[ImmutableObject(true)]
+public sealed record ProductList(IReadOnlyList<Product> Items);
 
 public sealed class ProductStore(NpgsqlDataSource db)
 {
@@ -31,5 +37,13 @@ public sealed class ProductStore(NpgsqlDataSource db)
         command.Parameters.AddWithValue(sku);
         await using var reader = await command.ExecuteReaderAsync(ct);
         return await reader.ReadAsync(ct) ? new Product(reader.GetString(0), reader.GetString(1), reader.GetDecimal(2)) : null;
+    }
+
+    public async Task<bool> SetPriceAsync(string sku, decimal price, CancellationToken ct)
+    {
+        await using var command = db.CreateCommand("UPDATE products SET price = $2 WHERE sku = $1");
+        command.Parameters.AddWithValue(sku);
+        command.Parameters.AddWithValue(price);
+        return await command.ExecuteNonQueryAsync(ct) == 1;
     }
 }

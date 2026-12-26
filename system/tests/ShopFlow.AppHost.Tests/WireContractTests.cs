@@ -1,27 +1,23 @@
-using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
+using Confluent.Kafka;
 using NJsonSchema;
 using RabbitMQ.Client;
-using YamlDotNet.RepresentationModel;
+using ShopFlow.Tests;
 
 namespace ShopFlow.AppHost.Tests;
 
 /// <summary>The document is only worth something while a test proves that the real bytes match it.</summary>
 public sealed class WireContract
 {
-    private readonly JsonObject _document;
+    private readonly JsonObject _document = ContractFile.Load();
 
-    public WireContract()
-    {
-        var yaml = new YamlStream();
-        using var reader = File.OpenText(Path.Combine(AppContext.BaseDirectory, "shopflow.asyncapi.yaml"));
-        yaml.Load(reader);
-        _document = (JsonObject)ToJson(yaml.Documents[0].RootNode)!;
-    }
+    public IEnumerable<(string Exchange, string RoutingKey)> RabbitAddresses =>
+        from channel in (JsonObject)_document["channels"]!
+        where channel.Value!["bindings"]!["amqp"] is not null
+        select ((string)channel.Value!["bindings"]!["amqp"]!["exchange"]!["name"]!, (string)channel.Value!["address"]!);
 
-    public IEnumerable<(string Exchange, string RoutingKey)> Addresses =>
-        ((JsonObject)_document["channels"]!).Select(c => ((string)c.Value!["bindings"]!["amqp"]!["exchange"]!["name"]!, (string)c.Value!["address"]!));
+    public string LogTopic => (string)_document["channels"]!["orders"]!["address"]!;
 
     /// <summary>Everything that is wrong with this message according to the document; empty = it matches.</summary>
     public async Task<IReadOnlyList<string>> ProblemsAsync(string json)
@@ -38,17 +34,6 @@ public sealed class WireContract
         var parsed = await JsonSchema.FromJsonAsync(schema.ToJsonString().Replace("#/components/schemas/", "#/definitions/"));
         return [.. parsed.Validate(json).Select(e => e.ToString())];
     }
-
-    private static JsonNode? ToJson(YamlNode node) => node switch
-    {
-        YamlMappingNode map => new JsonObject(map.Children.Select(c => KeyValuePair.Create(((YamlScalarNode)c.Key).Value!, ToJson(c.Value)))),
-        YamlSequenceNode list => new JsonArray([.. list.Children.Select(ToJson)]),
-        YamlScalarNode { Style: not YamlDotNet.Core.ScalarStyle.Plain } text => text.Value,
-        YamlScalarNode { Value: "true" or "false" } flag => flag.Value == "true",
-        YamlScalarNode number when decimal.TryParse(number.Value, NumberStyles.Number, CultureInfo.InvariantCulture, out var value) => value,
-        YamlScalarNode plain => plain.Value,
-        _ => throw new NotSupportedException(node.GetType().Name),
-    };
 }
 
 /// <summary>Listens on RabbitMQ like one more subscriber: a queue of its own, and no publisher knows about it.</summary>
@@ -63,7 +48,7 @@ public sealed class Eavesdropper : IAsyncDisposable
         var me = new Eavesdropper { _connection = await new ConnectionFactory { Uri = broker }.CreateConnectionAsync(ct) };
         me._channel = await me._connection.CreateChannelAsync(cancellationToken: ct);
         me._queue = (await me._channel.QueueDeclareAsync(cancellationToken: ct)).QueueName;
-        foreach (var (exchange, routingKey) in contract.Addresses)
+        foreach (var (exchange, routingKey) in contract.RabbitAddresses)
             await me._channel.QueueBindAsync(me._queue, exchange, routingKey, cancellationToken: ct);
         return me;
     }
@@ -76,4 +61,21 @@ public sealed class Eavesdropper : IAsyncDisposable
         await _channel.DisposeAsync();
         await _connection.DisposeAsync();
     }
+}
+
+/// <summary>Reads the log of all orders from the beginning, without joining a group: nobody else notices.</summary>
+public sealed class LogReader : IDisposable
+{
+    private readonly IConsumer<string, string> _consumer;
+
+    public LogReader(string kafka, string topic)
+    {
+        _consumer = new ConsumerBuilder<string, string>(new ConsumerConfig { BootstrapServers = kafka, GroupId = "test", EnableAutoCommit = false }).Build();
+        using var admin = new DependentAdminClientBuilder(_consumer.Handle).Build();
+        _consumer.Assign(admin.GetMetadata(topic, TimeSpan.FromSeconds(10)).Topics[0].Partitions.Select(p => new TopicPartitionOffset(topic, p.PartitionId, Offset.Beginning)));
+    }
+
+    public (string Key, string Json)? Next() => _consumer.Consume(TimeSpan.FromMilliseconds(500)) is { } found ? (found.Message.Key, found.Message.Value) : null;
+
+    public void Dispose() => _consumer.Dispose();
 }

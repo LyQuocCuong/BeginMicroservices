@@ -1,15 +1,16 @@
 # Every event of ShopFlow, in one file. ContractTests (no Docker) and WireContractTests (real bytes) compare the code with it.
 # Change this file first, then the code. The services do NOT share the C# types.
+# To release a change: raise info.version and copy the file to published/. CompatibilityTests compare it with every file in there.
 asyncapi: 3.1.0
 info:
   title: ShopFlow events
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Every message is a CloudEvents 1.0 document in structured mode (one JSON object with the attributes and `data`).
 
     Rules for subscribers:
     - Delivery is at least once. Use `data.orderId` (business key) to make a repeated event harmless.
-    - Events can arrive in any order.
+    - Events can arrive in any order. Where an event has `data.version`, the highest version wins.
     - Ignore fields you do not know. New optional fields can appear in v1; a breaking change gets a new `type` (v2).
 # What Wolverine 6.68 really sends. CloudEvents would like application/cloudevents+json (Lab 08, "Lỗi thường gặp").
 defaultContentType: application/json
@@ -36,10 +37,24 @@ channels:
       paymentSettled: { $ref: '#/components/messages/PaymentSettled' }
     bindings:
       amqp: { is: routingKey, exchange: { name: shopflow.payments, type: topic, durable: true } }
+  orders:
+    address: orders.v1
+    title: The log of all orders, kept for ever. Published by Ordering; read by OrderHistory, and by whoever comes next.
+    description: >-
+      Every change of an order, from the first order on. A new reader starts at the beginning. Because old events never go away, every
+      future reader must understand every version of this event that was ever published.
+    messages:
+      orderChanged: { $ref: '#/components/messages/OrderChanged' }
+    bindings:
+      kafka:
+        topic: orders.v1
+        partitions: 6
+        topicConfiguration: { cleanup.policy: [delete], retention.ms: -1 }
 
 operations:
   announceOrderPlaced: { action: send, channel: { $ref: '#/channels/orderPlaced' } }
   announceOrderCancelled: { action: send, channel: { $ref: '#/channels/orderCancelled' } }
+  appendOrderChanged: { action: send, channel: { $ref: '#/channels/orders' } }
   announcePaymentSettled: { action: send, channel: { $ref: '#/channels/paymentSettled' } }
 
 components:
@@ -93,6 +108,42 @@ components:
             time: '2026-12-25T09:30:01.0000000+00:00'
             datacontenttype: application/json; charset=utf-8
             data: { orderId: 98ddb7bb-71b9-8526-a7aa-b45f9c642c16, customerId: C-1042, reason: card declined }
+    OrderChanged:
+      name: com.shopflow.ordering.order-changed.v1
+      title: Order changed
+      summary: The whole order after a change. The first one (version 1) is the new order.
+      contentType: application/cloudevents+json
+      bindings:
+        kafka:
+          key: { type: string, format: uuid, description: The orderId }
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/CloudEvent'
+          - type: object
+            properties:
+              type: { type: string, enum: [com.shopflow.ordering.order-changed.v1] }
+              data: { $ref: '#/components/schemas/OrderChanged' }
+      examples:
+        - name: confirmed
+          payload:
+            specversion: '1.0'
+            id: 08df61df-aec8-344d-0015-5df4bc8f0003
+            source: ordering
+            type: com.shopflow.ordering.order-changed.v1
+            time: '2026-12-25T09:30:01.0000000+00:00'
+            datacontenttype: application/json
+            data:
+              orderId: 98ddb7bb-71b9-8526-a7aa-b45f9c642c16
+              version: 2
+              changedAt: '2026-12-25T09:30:01+00:00'
+              customerId: C-1042
+              status: Confirmed
+              placedAt: '2026-12-25T09:30:00+00:00'
+              currency: VND
+              total: 1190000
+              lines:
+                - { sku: CASE, quantity: 2, unitPrice: 250000 }
+                - { sku: CHARGER, quantity: 1, unitPrice: 690000 }
     PaymentSettled:
       name: com.shopflow.payment.payment-settled.v1
       title: Payment settled
@@ -155,6 +206,25 @@ components:
         orderId: { type: string, format: uuid }
         customerId: { type: string, minLength: 1 }
         reason: { type: string }
+    OrderChanged:
+      type: object
+      description: >-
+        This event is kept for ever and cannot be deleted. No name, e-mail, address or free text: only customerId, which means nothing
+        without the service that knows the customer.
+      required: [orderId, version, changedAt, customerId, status, placedAt, currency, total, lines]
+      properties:
+        orderId: { type: string, format: uuid }
+        version: { type: integer, minimum: 1, description: 'Counts the changes of this order: 1, 2, 3 ... Ignore an event whose version is not higher than the one you have.' }
+        changedAt: { type: string, format: date-time }
+        customerId: { type: string, minLength: 1 }
+        status: { type: string, minLength: 1, description: 'Today: Pending, Confirmed, Cancelled. More will come: show a status you do not know as it is.' }
+        placedAt: { type: string, format: date-time }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        total: { type: number, minimum: 0 }
+        lines:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/OrderLine' }
     PaymentSettled:
       type: object
       required: [orderId, approved]

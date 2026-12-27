@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ShopFlow.Slos\ShopFlow.Slos.csproj" />
+    <!-- Built together, but started as a process of its own. -->
+    <ProjectReference Include="..\ShopFlow.Ordering\ShopFlow.Ordering.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <ItemGroup><PackageReference Include="YamlDotNet" /></ItemGroup>
+</Project>

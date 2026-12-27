@@ -1,0 +1,132 @@
+# Written by "dotnet run --project src/ShopFlow.Drill -- rules". Do not edit, change RuleWriter.cs instead.
+groups:
+  - name: slo-checkout
+    rules:
+      - record: slo:sli_bad:ratio_rate5m
+        labels: { slo: checkout }
+        expr: sum(rate(shopflow_sli_events_total{slo="checkout",result="bad"}[5m])) / sum(rate(shopflow_sli_events_total{slo="checkout"}[5m]))
+      - record: slo:sli_bad:ratio_rate30m
+        labels: { slo: checkout }
+        expr: sum(rate(shopflow_sli_events_total{slo="checkout",result="bad"}[30m])) / sum(rate(shopflow_sli_events_total{slo="checkout"}[30m]))
+      - record: slo:sli_bad:ratio_rate1h
+        labels: { slo: checkout }
+        expr: sum(rate(shopflow_sli_events_total{slo="checkout",result="bad"}[1h])) / sum(rate(shopflow_sli_events_total{slo="checkout"}[1h]))
+      - record: slo:sli_bad:ratio_rate2h
+        labels: { slo: checkout }
+        expr: sum(rate(shopflow_sli_events_total{slo="checkout",result="bad"}[2h])) / sum(rate(shopflow_sli_events_total{slo="checkout"}[2h]))
+      - record: slo:sli_bad:ratio_rate6h
+        labels: { slo: checkout }
+        expr: sum(rate(shopflow_sli_events_total{slo="checkout",result="bad"}[6h])) / sum(rate(shopflow_sli_events_total{slo="checkout"}[6h]))
+      - record: slo:sli_bad:ratio_rate1d
+        labels: { slo: checkout }
+        expr: sum(rate(shopflow_sli_events_total{slo="checkout",result="bad"}[1d])) / sum(rate(shopflow_sli_events_total{slo="checkout"}[1d]))
+      - record: slo:sli_bad:ratio_rate3d
+        labels: { slo: checkout }
+        expr: sum(rate(shopflow_sli_events_total{slo="checkout",result="bad"}[3d])) / sum(rate(shopflow_sli_events_total{slo="checkout"}[3d]))
+      - record: slo:sli_bad:increase1h
+        labels: { slo: checkout }
+        expr: sum(increase(shopflow_sli_events_total{slo="checkout",result="bad"}[1h]))
+      - record: slo:sli_bad:increase6h
+        labels: { slo: checkout }
+        expr: sum(increase(shopflow_sli_events_total{slo="checkout",result="bad"}[6h]))
+      - record: slo:sli_bad:increase1d
+        labels: { slo: checkout }
+        expr: sum(increase(shopflow_sli_events_total{slo="checkout",result="bad"}[1d]))
+      - record: slo:sli_bad:increase3d
+        labels: { slo: checkout }
+        expr: sum(increase(shopflow_sli_events_total{slo="checkout",result="bad"}[3d]))
+      - alert: CheckoutBurnsBudget
+        expr: slo:sli_bad:ratio_rate1h{slo="checkout"} > 14.4 * 0.001 and slo:sli_bad:ratio_rate5m{slo="checkout"} > 14.4 * 0.001 and slo:sli_bad:increase1h{slo="checkout"} >= 10
+        labels: { severity: page, window: 1h, slo: checkout }
+        annotations:
+          summary: "A checkout gets a good answer within 1 second: 2% of the 30-day budget spent within 1h"
+          runbook: docs/runbooks/checkout.md
+      - alert: CheckoutBurnsBudget
+        expr: slo:sli_bad:ratio_rate6h{slo="checkout"} > 6 * 0.001 and slo:sli_bad:ratio_rate30m{slo="checkout"} > 6 * 0.001 and slo:sli_bad:increase6h{slo="checkout"} >= 10
+        labels: { severity: page, window: 6h, slo: checkout }
+        annotations:
+          summary: "A checkout gets a good answer within 1 second: 5% of the 30-day budget spent within 6h"
+          runbook: docs/runbooks/checkout.md
+      - alert: CheckoutBurnsBudget
+        expr: slo:sli_bad:ratio_rate1d{slo="checkout"} > 3 * 0.001 and slo:sli_bad:ratio_rate2h{slo="checkout"} > 3 * 0.001 and slo:sli_bad:increase1d{slo="checkout"} >= 10
+        labels: { severity: ticket, window: 1d, slo: checkout }
+        annotations:
+          summary: "A checkout gets a good answer within 1 second: 10% of the 30-day budget spent within 1d"
+          runbook: docs/runbooks/checkout.md
+      - alert: CheckoutBurnsBudget
+        expr: slo:sli_bad:ratio_rate3d{slo="checkout"} > 1 * 0.001 and slo:sli_bad:ratio_rate6h{slo="checkout"} > 1 * 0.001 and slo:sli_bad:increase3d{slo="checkout"} >= 10
+        labels: { severity: ticket, window: 3d, slo: checkout }
+        annotations:
+          summary: "A checkout gets a good answer within 1 second: 10% of the 30-day budget spent within 3d"
+          runbook: docs/runbooks/checkout.md
+      - alert: CheckoutNoData
+        expr: absent_over_time(shopflow_sli_events_total{slo="checkout"}[5m])
+        labels: { severity: page, slo: checkout }
+        annotations:
+          summary: "A checkout gets a good answer within 1 second: nobody has told us anything for 5 minutes"
+          runbook: docs/runbooks/checkout.md
+  - name: slo-confirmation
+    rules:
+      - record: slo:sli_bad:ratio_rate5m
+        labels: { slo: confirmation }
+        expr: sum(rate(shopflow_sli_events_total{slo="confirmation",result="bad"}[5m])) / sum(rate(shopflow_sli_events_total{slo="confirmation"}[5m]))
+      - record: slo:sli_bad:ratio_rate30m
+        labels: { slo: confirmation }
+        expr: sum(rate(shopflow_sli_events_total{slo="confirmation",result="bad"}[30m])) / sum(rate(shopflow_sli_events_total{slo="confirmation"}[30m]))
+      - record: slo:sli_bad:ratio_rate1h
+        labels: { slo: confirmation }
+        expr: sum(rate(shopflow_sli_events_total{slo="confirmation",result="bad"}[1h])) / sum(rate(shopflow_sli_events_total{slo="confirmation"}[1h]))
+      - record: slo:sli_bad:ratio_rate2h
+        labels: { slo: confirmation }
+        expr: sum(rate(shopflow_sli_events_total{slo="confirmation",result="bad"}[2h])) / sum(rate(shopflow_sli_events_total{slo="confirmation"}[2h]))
+      - record: slo:sli_bad:ratio_rate6h
+        labels: { slo: confirmation }
+        expr: sum(rate(shopflow_sli_events_total{slo="confirmation",result="bad"}[6h])) / sum(rate(shopflow_sli_events_total{slo="confirmation"}[6h]))
+      - record: slo:sli_bad:ratio_rate1d
+        labels: { slo: confirmation }
+        expr: sum(rate(shopflow_sli_events_total{slo="confirmation",result="bad"}[1d])) / sum(rate(shopflow_sli_events_total{slo="confirmation"}[1d]))
+      - record: slo:sli_bad:ratio_rate3d
+        labels: { slo: confirmation }
+        expr: sum(rate(shopflow_sli_events_total{slo="confirmation",result="bad"}[3d])) / sum(rate(shopflow_sli_events_total{slo="confirmation"}[3d]))
+      - record: slo:sli_bad:increase1h
+        labels: { slo: confirmation }
+        expr: sum(increase(shopflow_sli_events_total{slo="confirmation",result="bad"}[1h]))
+      - record: slo:sli_bad:increase6h
+        labels: { slo: confirmation }
+        expr: sum(increase(shopflow_sli_events_total{slo="confirmation",result="bad"}[6h]))
+      - record: slo:sli_bad:increase1d
+        labels: { slo: confirmation }
+        expr: sum(increase(shopflow_sli_events_total{slo="confirmation",result="bad"}[1d]))
+      - record: slo:sli_bad:increase3d
+        labels: { slo: confirmation }
+        expr: sum(increase(shopflow_sli_events_total{slo="confirmation",result="bad"}[3d]))
+      - alert: ConfirmationBurnsBudget
+        expr: slo:sli_bad:ratio_rate1h{slo="confirmation"} > 14.4 * 0.01 and slo:sli_bad:ratio_rate5m{slo="confirmation"} > 14.4 * 0.01 and slo:sli_bad:increase1h{slo="confirmation"} >= 10
+        labels: { severity: page, window: 1h, slo: confirmation }
+        annotations:
+          summary: "An order is confirmed or refused within 2 minutes: 2% of the 30-day budget spent within 1h"
+          runbook: docs/runbooks/confirmation.md
+      - alert: ConfirmationBurnsBudget
+        expr: slo:sli_bad:ratio_rate6h{slo="confirmation"} > 6 * 0.01 and slo:sli_bad:ratio_rate30m{slo="confirmation"} > 6 * 0.01 and slo:sli_bad:increase6h{slo="confirmation"} >= 10
+        labels: { severity: page, window: 6h, slo: confirmation }
+        annotations:
+          summary: "An order is confirmed or refused within 2 minutes: 5% of the 30-day budget spent within 6h"
+          runbook: docs/runbooks/confirmation.md
+      - alert: ConfirmationBurnsBudget
+        expr: slo:sli_bad:ratio_rate1d{slo="confirmation"} > 3 * 0.01 and slo:sli_bad:ratio_rate2h{slo="confirmation"} > 3 * 0.01 and slo:sli_bad:increase1d{slo="confirmation"} >= 10
+        labels: { severity: ticket, window: 1d, slo: confirmation }
+        annotations:
+          summary: "An order is confirmed or refused within 2 minutes: 10% of the 30-day budget spent within 1d"
+          runbook: docs/runbooks/confirmation.md
+      - alert: ConfirmationBurnsBudget
+        expr: slo:sli_bad:ratio_rate3d{slo="confirmation"} > 1 * 0.01 and slo:sli_bad:ratio_rate6h{slo="confirmation"} > 1 * 0.01 and slo:sli_bad:increase3d{slo="confirmation"} >= 10
+        labels: { severity: ticket, window: 3d, slo: confirmation }
+        annotations:
+          summary: "An order is confirmed or refused within 2 minutes: 10% of the 30-day budget spent within 3d"
+          runbook: docs/runbooks/confirmation.md
+      - alert: ConfirmationNoData
+        expr: absent_over_time(shopflow_sli_events_total{slo="confirmation"}[5m])
+        labels: { severity: page, slo: confirmation }
+        annotations:
+          summary: "An order is confirmed or refused within 2 minutes: nobody has told us anything for 5 minutes"
+          runbook: docs/runbooks/confirmation.md

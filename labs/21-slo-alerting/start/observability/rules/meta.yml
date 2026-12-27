@@ -1,0 +1,9 @@
+# Who watches the watchman? This alert ALWAYS fires. A service outside of our own network expects it every few minutes
+# and calls us when it stops coming: then Prometheus or Alertmanager is dead, and silence would mean nothing.
+groups:
+  - name: meta
+    rules:
+      - alert: Watchdog
+        expr: vector(1)
+        labels: { severity: heartbeat }
+        annotations: { summary: "The way from Prometheus to the phone works" }

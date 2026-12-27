@@ -1,0 +1,588 @@
+{
+ "uid": "slo",
+ "title": "ShopFlow promises",
+ "timezone": "utc",
+ "schemaVersion": 41,
+ "time": {
+  "from": "now-31d",
+  "to": "now"
+ },
+ "refresh": "",
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "Checkout: budget left",
+   "description": "Promise: 99.9% of the checkouts get a good answer within 1 s. Of the errors we may make in 30 days, this part is left. At 0 we stop risky releases.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 6,
+    "h": 5
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "custom": {},
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "red",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 0
+       },
+       {
+        "color": "green",
+        "value": 0.25
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "decimals": 1
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "1 - sum(increase(shopflow_sli_events_total{slo=\"checkout\",result=\"bad\"}[30d])) / (sum(increase(shopflow_sli_events_total{slo=\"checkout\"}[30d])) * 0.001)",
+     "legendFormat": "",
+     "instant": true,
+     "range": false
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "type": "stat",
+   "title": "Good, last 30 days",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 6,
+    "y": 0,
+    "w": 6,
+    "h": 5
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "custom": {},
+     "decimals": 3
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "none",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "1 - sum(increase(shopflow_sli_events_total{slo=\"checkout\",result=\"bad\"}[30d])) / sum(increase(shopflow_sli_events_total{slo=\"checkout\"}[30d]))",
+     "legendFormat": "",
+     "instant": true,
+     "range": false
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "type": "stat",
+   "title": "Confirmation: budget left",
+   "description": "Promise: 99% of the orders are confirmed or refused within 2 minutes. At 0 we stop risky releases.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 6,
+    "h": 5
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "custom": {},
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "red",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 0
+       },
+       {
+        "color": "green",
+        "value": 0.25
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "decimals": 1
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "1 - sum(increase(shopflow_sli_events_total{slo=\"confirmation\",result=\"bad\"}[30d])) / (sum(increase(shopflow_sli_events_total{slo=\"confirmation\"}[30d])) * 0.01)",
+     "legendFormat": "",
+     "instant": true,
+     "range": false
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "type": "stat",
+   "title": "Good, last 30 days",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 0,
+    "w": 6,
+    "h": 5
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "custom": {},
+     "decimals": 3
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "none",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "1 - sum(increase(shopflow_sli_events_total{slo=\"confirmation\",result=\"bad\"}[30d])) / sum(increase(shopflow_sli_events_total{slo=\"confirmation\"}[30d]))",
+     "legendFormat": "",
+     "instant": true,
+     "range": false
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "type": "timeseries",
+   "title": "Budget left over time",
+   "description": "Each step down is an incident. A steady slope is the price of normal life. Measured against the traffic of the last 30 days of the chart.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 5,
+    "w": 24,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8
+     },
+     "max": 1
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "1 - sum(increase(shopflow_sli_events_total{slo=\"checkout\",result=\"bad\"}[30d])) / (sum(increase(shopflow_sli_events_total{slo=\"checkout\"}[30d] @ end())) * 0.001)",
+     "legendFormat": "checkout"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "1 - sum(increase(shopflow_sli_events_total{slo=\"confirmation\",result=\"bad\"}[30d])) / (sum(increase(shopflow_sli_events_total{slo=\"confirmation\"}[30d] @ end())) * 0.01)",
+     "legendFormat": "confirmation"
+    }
+   ],
+   "interval": "30m"
+  },
+  {
+   "id": 6,
+   "type": "timeseries",
+   "title": "Burn rate: checkout",
+   "description": "1 = the budget lasts exactly 30 days. Pages: 14.4 over 1 h, 6 over 6 h.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 13,
+    "w": 12,
+    "h": 9
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 1,
+      "scaleDistribution": {
+       "type": "log",
+       "log": 10
+      },
+      "thresholdsStyle": {
+       "mode": "dashed"
+      }
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "transparent",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 1
+       },
+       {
+        "color": "red",
+        "value": 14.4
+       }
+      ]
+     },
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0.01
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(rate(shopflow_sli_events_total{slo=\"checkout\",result=\"bad\"}[5m])) / sum(rate(shopflow_sli_events_total{slo=\"checkout\"}[5m])) / 0.001",
+     "legendFormat": "5m"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(rate(shopflow_sli_events_total{slo=\"checkout\",result=\"bad\"}[1h])) / sum(rate(shopflow_sli_events_total{slo=\"checkout\"}[1h])) / 0.001",
+     "legendFormat": "1h"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(rate(shopflow_sli_events_total{slo=\"checkout\",result=\"bad\"}[6h])) / sum(rate(shopflow_sli_events_total{slo=\"checkout\"}[6h])) / 0.001",
+     "legendFormat": "6h"
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(rate(shopflow_sli_events_total{slo=\"checkout\",result=\"bad\"}[3d])) / sum(rate(shopflow_sli_events_total{slo=\"checkout\"}[3d])) / 0.001",
+     "legendFormat": "3d"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "type": "timeseries",
+   "title": "Burn rate: confirmation",
+   "description": "1 = the budget lasts exactly 30 days. Pages: 14.4 over 1 h, 6 over 6 h.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 13,
+    "w": 12,
+    "h": 9
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 1,
+      "scaleDistribution": {
+       "type": "log",
+       "log": 10
+      },
+      "thresholdsStyle": {
+       "mode": "dashed"
+      }
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "transparent",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 1
+       },
+       {
+        "color": "red",
+        "value": 14.4
+       }
+      ]
+     },
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0.01
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(rate(shopflow_sli_events_total{slo=\"confirmation\",result=\"bad\"}[5m])) / sum(rate(shopflow_sli_events_total{slo=\"confirmation\"}[5m])) / 0.01",
+     "legendFormat": "5m"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(rate(shopflow_sli_events_total{slo=\"confirmation\",result=\"bad\"}[1h])) / sum(rate(shopflow_sli_events_total{slo=\"confirmation\"}[1h])) / 0.01",
+     "legendFormat": "1h"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(rate(shopflow_sli_events_total{slo=\"confirmation\",result=\"bad\"}[6h])) / sum(rate(shopflow_sli_events_total{slo=\"confirmation\"}[6h])) / 0.01",
+     "legendFormat": "6h"
+    },
+    {
+     "refId": "D",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(rate(shopflow_sli_events_total{slo=\"confirmation\",result=\"bad\"}[3d])) / sum(rate(shopflow_sli_events_total{slo=\"confirmation\"}[3d])) / 0.01",
+     "legendFormat": "3d"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "type": "timeseries",
+   "title": "Traffic: events per second",
+   "description": "An empty chart is not a quiet shop. See the NoData alerts.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 22,
+    "w": 12,
+    "h": 7
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps",
+     "custom": {
+      "lineWidth": 1,
+      "fillOpacity": 8
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum by (slo) (rate(shopflow_sli_events_total[5m]))",
+     "legendFormat": "{{slo}}"
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "type": "timeseries",
+   "title": "CPU of the 12 instances (good for looking, not for waking anybody up)",
+   "description": "",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 22,
+    "w": 12,
+    "h": 7
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "custom": {
+      "lineWidth": 1
+     },
+     "min": 0,
+     "max": 1
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "single"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "shopflow_cpu_ratio",
+     "legendFormat": "{{instance}}"
+    }
+   ]
+  }
+ ]
+}

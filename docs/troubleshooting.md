@@ -117,3 +117,10 @@
 | Span gRPC đứng rời khỏi cây | `Grpc.Net.Client` tạo span riêng mà chưa ai đăng ký nghe | `AddSource("Grpc.Net.Client")` | 20 |
 | Gauge còn hiện số cũ sau khi service tắt | Metric đẩy qua OTLP nên Prometheus không biết service đã tắt | `last_over_time(x[15s])` | 20 |
 | Test tắt host mất 10 giây mỗi lần | OTLP exporter cố gửi nốt tới địa chỉ không có ai | `OTEL_EXPORTER_OTLP_TIMEOUT=200` | 20 |
+| `Add(0)` mà Prometheus không có series nào | Counter ghi trước khi `MeterProvider` tồn tại thì mất, không báo lỗi | Gọi `MeterProvider` ra trước, rồi mới ghi số 0 | 21 |
+| Prometheus: `duplicate sample for timestamp` khi chạy luật | Hai alert cùng tên, cùng nhãn cùng kêu; `promtool check` không thấy | Thêm nhãn phân biệt, ví dụ `window` | 21 |
+| Alert đã kêu mà thông báo tới rất muộn | Nó nhập vào nhóm đã lên tiếng nên đợi `group_interval`, không phải `group_wait` | `group_by` có cả `alertname` | 21 |
+| Thử cảnh báo lần hai thì không có thông báo | Alertmanager nhớ đã báo rồi (cả sau khi khởi động lại), và Prometheus gửi lại alert đã hết trong khoảng 15 phút nên nhóm cũ sống lại | Khởi động lại cả hai, Alertmanager để bộ nhớ trong `tmpfs`; hoặc đợi | 21 |
+| Hai test host đếm lẫn metric của nhau | OpenTelemetry nghe mọi meter cùng tên trong process | Cho các test đó vào cùng một xUnit collection | 21 |
+| Nạp dữ liệu cũ vào Prometheus xong mà không thấy | Ghi đè `command` làm mất `--storage.tsdb.path` mặc định của image | Ghi rõ `--storage.tsdb.path=/prometheus` | 21 |
+| Khởi động lại Prometheus xong, truy vấn `ALERTS` vẫn thấy alert đã tắt | Mẫu cuối còn được tìm thấy thêm 5 phút (lookback) | Hỏi trạng thái sống ở `/api/v1/alerts` hoặc trang `/alerts` | 21 |

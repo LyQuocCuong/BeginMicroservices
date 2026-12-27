@@ -1,0 +1,20 @@
+# Which alert may wake somebody up? This file is the answer.
+# TODO Lab 21 (8): today the answer is "every one", each with a call of its own.
+#  - severity "page" goes to the pager, "heartbeat" to the heartbeat. What about an alert without a severity?
+#  - 12 instances with the same problem are ONE call: group_by
+#  - while the phone rings about a promise, the ticket about the same promise waits: inhibit_rules
+route:
+  receiver: pager
+  group_by: ["..."]                              # "..." means: never put two alerts together
+  group_wait: 10s
+  group_interval: 5m
+  repeat_interval: 4h
+
+# In real life: PagerDuty, Opsgenie, Slack, Jira. In the lab, "Drill page" plays the phone on port 5319.
+receivers:
+  - name: pager
+    webhook_configs: [{ url: "http://host.docker.internal:5319/pager", send_resolved: true }]
+  - name: tickets
+    webhook_configs: [{ url: "http://host.docker.internal:5319/tickets", send_resolved: false }]
+  - name: heartbeat
+    webhook_configs: [{ url: "http://host.docker.internal:5319/heartbeat", send_resolved: false }]

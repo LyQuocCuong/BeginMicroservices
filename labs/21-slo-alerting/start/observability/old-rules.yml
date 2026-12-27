@@ -1,0 +1,18 @@
+# What we had until now. Not loaded any more. "Drill backtest" runs it over the last month, to compare.
+groups:
+  - name: old
+    rules:
+      - alert: CpuHigh
+        expr: shopflow_cpu_ratio > 0.8
+        for: 1m
+        labels: { severity: page }
+      - alert: MemoryHigh
+        expr: shopflow_memory_ratio > 0.85
+        for: 5m
+        labels: { severity: page }
+      - alert: CheckoutErrors
+        expr: |
+          sum(rate(shopflow_sli_events_total{slo="checkout",result="bad"}[5m]))
+            / sum(rate(shopflow_sli_events_total{slo="checkout"}[5m])) > 0.01
+        for: 5m
+        labels: { severity: page }

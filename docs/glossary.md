@@ -197,3 +197,12 @@
 | Cardinality | Số tổ hợp giá trị nhãn; mỗi tổ hợp là một time series | 20 |
 | Exemplar | Một số đo nhớ kèm trace id của nó: cầu nối từ biểu đồ sang trace | 20 |
 | Structured metadata (Loki) | Trường tìm kiếm được nhưng không tạo stream mới; chỗ của mã đơn và trace id | 20 |
+| SLI / SLO / SLA | Số đo (việc tốt / tổng) / mục tiêu cho số đo đó / hợp đồng, vỡ thì đền | 21 |
+| Error budget | Phần được phép hỏng: 100% − SLO. 99,9% là 43 phút mỗi 30 ngày | 21 |
+| Burn rate | Tốc độ tiêu error budget; 1 là vừa hết đúng kỳ | 21 |
+| Cảnh báo nhiều cửa sổ | Cửa sổ dài: chuyện đáng kể. Cửa sổ ngắn: còn đang xảy ra | 21 |
+| RED / USE | Rate, errors, duration cho service / utilization, saturation, errors cho tài nguyên | 21 |
+| Runbook | Trang hướng dẫn người trực làm gì trước khi một cảnh báo kêu | 21 |
+| Backtest (luật cảnh báo) | Chạy luật trên số liệu quá khứ để xem nó đã gọi đúng chưa | 21 |
+| Dead man's switch | Cảnh báo luôn kêu; bên ngoài báo động khi nó ngừng tới | 21 |
+| Inhibition / silence | Tắt cảnh báo này khi cảnh báo kia đang kêu / tắt bằng tay trong một thời gian | 21 |

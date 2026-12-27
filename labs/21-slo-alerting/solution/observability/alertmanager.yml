@@ -1,0 +1,28 @@
+# Which alert may wake somebody up? This file is the answer.
+route:
+  receiver: tickets                              # whatever nobody thought about waits until the morning
+  group_by: [slo, alertname]                     # one incident, one message - not one per rule or per instance
+  group_wait: 10s                                # the first message of a group waits a moment for the others
+  group_interval: 5m                             # whoever joins a group that has spoken already waits THIS long. So keep groups small
+  repeat_interval: 4h                            # still burning? say it again, but not every minute
+  routes:
+    - matchers: [severity="page"]
+      receiver: pager
+    - matchers: [severity="heartbeat"]
+      receiver: heartbeat
+      repeat_interval: 5m
+
+# Somebody is up already. The ticket about the same promise can wait until this is over.
+inhibit_rules:
+  - source_matchers: [severity="page"]
+    target_matchers: [severity="ticket"]
+    equal: [slo]
+
+# In real life: PagerDuty, Opsgenie, Slack, Jira. In the lab, "Drill page" plays the phone on port 5319.
+receivers:
+  - name: pager
+    webhook_configs: [{ url: "http://host.docker.internal:5319/pager", send_resolved: true }]
+  - name: tickets
+    webhook_configs: [{ url: "http://host.docker.internal:5319/tickets", send_resolved: false }]
+  - name: heartbeat
+    webhook_configs: [{ url: "http://host.docker.internal:5319/heartbeat", send_resolved: false }]

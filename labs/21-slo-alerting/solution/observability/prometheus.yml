@@ -1,0 +1,13 @@
+global: { scrape_interval: 15s, evaluation_interval: 15s }
+
+otlp:
+  promote_resource_attributes: [service.name]
+
+storage:
+  tsdb: { out_of_order_time_window: 5m }
+
+rule_files: [/etc/prometheus/rules/*.yml]
+
+alerting:
+  alertmanagers:
+    - static_configs: [{ targets: ["alertmanager:9093"] }]

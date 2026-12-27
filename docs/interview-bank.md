@@ -147,3 +147,8 @@
 | 20 | Head hay tail sampling? | Head rẻ nhưng chưa biết có lỗi. Tail giữ được mọi lỗi, đổi lại Collector giữ trạng thái và mọi span của một trace phải về cùng một Collector. |
 | 20 | Cardinality làm sập Prometheus thế nào? | Mỗi tổ hợp nhãn là một series trong RAM, histogram còn nhân thêm số bucket. Id để trong trace và log, không làm nhãn. |
 | 20 | Biểu đồ đều xanh mà khách phàn nàn, thiếu gì? | Metric nghiệp vụ, nhất là số việc đáng ra phải xong mà chưa xong. |
+| 21 | 99,9% cho phép hỏng bao lâu mỗi tháng? | 43 phút sập hoàn toàn trong 30 ngày; thêm một số 9 thì chia mười. Nhưng lỗi âm ỉ mới hay ăn hết budget: 0,5% trong 30 giờ là khoảng 21%. |
+| 21 | Hết error budget thì làm gì? | Theo chính sách thống nhất trước: dừng phát hành rủi ro, chỉ sửa lỗi gấp và bảo mật. Không phải hình phạt. |
+| 21 | Vì sao không cảnh báo trên CPU? | CPU cao không có nghĩa khách bị ảnh hưởng, và ngược lại. Cảnh báo theo triệu chứng, để CPU trên dashboard. |
+| 21 | Giải thích burn rate nhiều cửa sổ. | Cửa sổ dài nói chuyện này đáng kể, cửa sổ ngắn nói nó còn đang xảy ra để cảnh báo tắt sớm. Nhanh thì gọi người, chậm thì tạo ticket. |
+| 21 | SLO cho luồng bất đồng bộ? | Đo từ lúc khách bắt đầu tới lúc có kết quả, và đếm chậm nhất là lúc hết hạn. Đếm lúc xong thì đơn kẹt mãi không bao giờ được đếm. |

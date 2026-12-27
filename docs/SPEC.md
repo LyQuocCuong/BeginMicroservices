@@ -148,7 +148,7 @@ BeginMicroservices/
 | 19 | Chiến lược test cho hệ phân tán | Testcontainers, Aspire.Testing | ⭐ | 2.5 |
 | | **Module 4 — Observability & hiệu năng** | | | |
 | 20 | Một trace xuyên 3 service, outbox và Kafka | OTel, Tempo, Loki, Prometheus | ⭐ | 4 |
-| 21 | SLO & cảnh báo burn rate | Prometheus, Grafana | ⭐ | 2.5 |
+| 21 | SLO & cảnh báo burn rate | Prometheus, Alertmanager, Grafana | ⭐ | 3 |
 | 22 | Load test & capacity | k6 | ⭐ | 2.5 |
 | 23 | Điều tra p99 chậm, memory leak | dotnet-trace/dump, Pyroscope | 🔥 | 3 |
 | | **Module 5 — Kubernetes & delivery** | | | |
@@ -387,7 +387,7 @@ flowchart LR
 **Lab 21 — `21-slo-alerting`: "Mỗi đêm 60 cảnh báo, không ai đọc nữa"**
 - **T:** Khoa muốn chỉ bị gọi dậy khi khách hàng thật sự bị ảnh hưởng.
 - **L:** SLI, SLO, error budget; cảnh báo burn rate nhiều cửa sổ; RED và USE; SLO cho luồng bất đồng bộ; runbook.
-- **Làm:** SLO cho checkout và cho "đơn được xác nhận trong 2 phút"; dashboard error budget; thay cảnh báo CPU.
+- **Làm:** SLO cho checkout và cho "đơn được xác nhận trong 2 phút"; dashboard error budget; thay cảnh báo CPU; chạy thử luật cũ và mới trên 30 ngày số liệu dựng sẵn.
 - **B&F:** bơm hai lỗi (0,5% âm ỉ và 100% trong 1 phút) → so ngưỡng tĩnh với burn rate: cái nào bắt được, nhanh chậm ra sao.
 - **⚖️** cảnh báo theo triệu chứng / theo nguyên nhân.
 - **🎤** 99,9% cho phép hỏng bao lâu mỗi tháng? Hết error budget thì làm gì?

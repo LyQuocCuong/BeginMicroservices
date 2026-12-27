@@ -142,3 +142,8 @@
 | 19 | Test bất đồng bộ mà không `sleep`? | Hỏi lại điều kiện với giới hạn dài. Muốn chứng minh "không có gì xảy ra" thì gửi thêm một message phía sau rồi đợi message đó. |
 | 19 | Mock hàng xóm có đáng tin không? | Chỉ khi câu trả lời của mock được bên thật kiểm tra (contract). Không thì test xanh mà hệ thống hỏng. |
 | 19 | Khi nào dùng `Aspire.Hosting.Testing`, khi nào `WebApplicationFactory`? | Aspire để kiểm tra các service tìm thấy và hiểu nhau. `WebApplicationFactory` khi cần thay hàng xóm hay đồng hồ. |
+| 20 | Khách đưa một mã đơn đang kẹt, tìm service lỗi thế nào? | Tìm trace theo mã đơn, xem câu chuyện dừng ở đâu (span đáng ra phải có mà không có), mở log của span cuối, rồi dùng metric để biết bao nhiêu đơn khác bị. |
+| 20 | Trace đi qua Kafka và outbox bằng cách nào? | `traceparent` trong header message, và một cột trong bảng outbox ghi cùng transaction. Xử lý theo lô thì dùng span link. |
+| 20 | Head hay tail sampling? | Head rẻ nhưng chưa biết có lỗi. Tail giữ được mọi lỗi, đổi lại Collector giữ trạng thái và mọi span của một trace phải về cùng một Collector. |
+| 20 | Cardinality làm sập Prometheus thế nào? | Mỗi tổ hợp nhãn là một series trong RAM, histogram còn nhân thêm số bucket. Id để trong trace và log, không làm nhãn. |
+| 20 | Biểu đồ đều xanh mà khách phàn nàn, thiếu gì? | Metric nghiệp vụ, nhất là số việc đáng ra phải xong mà chưa xong. |

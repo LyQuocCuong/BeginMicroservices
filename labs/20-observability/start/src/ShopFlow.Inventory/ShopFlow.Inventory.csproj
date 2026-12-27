@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup><PackageReference Include="Grpc.AspNetCore" /></ItemGroup>
+  <ItemGroup><Protobuf Include="..\..\contracts\inventory.proto" GrpcServices="Server" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="..\ShopFlow.Telemetry\ShopFlow.Telemetry.csproj" /></ItemGroup>
+</Project>

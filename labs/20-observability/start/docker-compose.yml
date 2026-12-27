@@ -1,0 +1,80 @@
+name: sf20-observability
+
+# Two halves. What ShopFlow needs to work: postgres and kafka. What WE need to see it work: the other five.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_PASSWORD: demo }
+    ports: ["22054:5432"]
+    mem_limit: 300m
+
+  kafka:
+    image: apache/kafka:4.4.0
+    environment:
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx384m
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_LISTENERS: INTERNAL://:19092,CLIENT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://localhost:19092,CLIENT://localhost:22092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CLIENT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_CONSUMER_MIN_HEARTBEAT_INTERVAL_MS: 1000
+      KAFKA_GROUP_CONSUMER_HEARTBEAT_INTERVAL_MS: 1000
+      KAFKA_GROUP_CONSUMER_MIN_SESSION_TIMEOUT_MS: 6000     # a killed consumer keeps its partitions for 45 s by default
+      KAFKA_GROUP_CONSUMER_SESSION_TIMEOUT_MS: 6000
+    ports: ["22092:9092"]
+    mem_limit: 700m
+
+  # The only address the services know. What happens behind it is not their business.
+  collector:
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    command: ["--config=/etc/otelcol/collector.yaml"]
+    environment:
+      SAMPLE_PERCENT: ${SAMPLE_PERCENT:-100}   # of the healthy traces; errors and slow ones are always kept
+      DECISION_WAIT: ${DECISION_WAIT:-10s}
+    volumes: ["./observability/collector.yaml:/etc/otelcol/collector.yaml:ro"]
+    ports: ["22017:4317", "22088:8888"]
+    mem_limit: 500m
+
+  tempo:
+    image: grafana/tempo:3.1.2
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes: ["./observability/tempo.yaml:/etc/tempo.yaml:ro"]
+    ports: ["22032:3200"]
+    mem_limit: 700m
+
+  loki:
+    image: grafana/loki:3.7.11
+    command: ["-config.file=/etc/loki.yaml"]
+    volumes: ["./observability/loki.yaml:/etc/loki.yaml:ro"]
+    ports: ["22031:3100"]
+    mem_limit: 500m
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    # Nobody is scraped: the Collector pushes. Both switches are off by default.
+    command: ["--config.file=/etc/prometheus.yaml", "--web.enable-otlp-receiver", "--enable-feature=exemplar-storage"]
+    volumes: ["./observability/prometheus.yaml:/etc/prometheus.yaml:ro"]
+    ports: ["22090:9090"]
+    mem_limit: 700m
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"        # a laptop only
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /dashboards/orders.json
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/dashboards:ro
+    ports: ["22000:3000"]
+    mem_limit: 700m

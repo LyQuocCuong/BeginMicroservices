@@ -1,0 +1,65 @@
+# Services send everything here (OTLP) and forget about it. Here we clean it, choose, and pass it on.
+receivers:
+  otlp:
+    protocols:
+      grpc: { endpoint: 0.0.0.0:4317 }
+
+processors:
+  # First in every pipeline: refuse data before the Collector itself runs out of memory. The SDKs then try again.
+  memory_limiter: { check_interval: 1s, limit_mib: 400 }
+
+  # The safety net for personal data. The first rule stays: do not log it. But a library or a partner may do it for us.
+  transform/personal_data:
+    error_mode: ignore
+    log_statements:
+      - replace_pattern(log.body, "[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+", "***@***")
+      - replace_all_patterns(log.attributes, "value", "[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+", "***@***")
+    # Two groups on purpose. In one group everything runs once per span EVENT, and a span without events is not cleaned at all.
+    trace_statements:
+      - context: span
+        statements:
+          - replace_all_patterns(span.attributes, "value", "[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+", "***@***")
+          - replace_pattern(span.status.message, "[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+", "***@***")
+      - context: spanevent
+        statements:
+          - replace_all_patterns(spanevent.attributes, "value", "[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+", "***@***")
+
+  # Decides when the trace is over, so it can keep the interesting ones. The price: it holds every span in memory until then.
+  tail_sampling:
+    decision_wait: ${env:DECISION_WAIT:-10s}         # longer than an order normally takes, or the end of the trace is missed
+    decision_cache: { sampled_cache_size: 100000, non_sampled_cache_size: 100000 }   # a late span follows the decision of its trace
+    policies:                                        # one yes is enough
+      - { name: errors, type: status_code, status_code: { status_codes: [ERROR] } }
+      - { name: slow, type: latency, latency: { threshold_ms: 3000 } }
+      - { name: some-of-the-rest, type: probabilistic, probabilistic: { sampling_percentage: "${env:SAMPLE_PERCENT:-100}" } }
+
+# Each exporter has a queue: when a store is down for a moment, the data waits here and not in the services.
+exporters:
+  otlp_grpc/tempo:
+    endpoint: tempo:4317
+    tls: { insecure: true }
+    sending_queue: { batch: { flush_timeout: 1s } }
+  otlp_http/loki:
+    endpoint: http://loki:3100/otlp
+    sending_queue: { batch: { flush_timeout: 1s } }
+  otlp_http/prometheus:
+    endpoint: http://prometheus:9090/api/v1/otlp
+    sending_queue: { num_consumers: 1, batch: { flush_timeout: 1s } }     # one at a time keeps the samples in order
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, transform/personal_data, tail_sampling]
+      exporters: [otlp_grpc/tempo]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, transform/personal_data]
+      exporters: [otlp_http/loki]
+    metrics:                                         # never sampled: a counter that forgets is wrong
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [otlp_http/prometheus]
+  telemetry:                                         # who watches the watchman? http://localhost:22088/metrics
+    metrics:
+      readers: [{ pull: { exporter: { prometheus: { host: 0.0.0.0, port: 8888 } } } }]

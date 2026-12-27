@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.Kafka" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ShopFlow.Ordering\ShopFlow.Ordering.csproj" />
+    <ProjectReference Include="..\..\src\ShopFlow.Payment\ShopFlow.Payment.csproj" />
+  </ItemGroup>
+  <ItemGroup><None Include="..\..\observability\**" LinkBase="observability" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+</Project>

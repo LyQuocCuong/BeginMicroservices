@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package shopflow.inventory.v1;
+option csharp_namespace = "ShopFlow.Contracts.Inventory.V1";
+
+service Stock {
+  rpc Reserve (ReserveRequest) returns (ReserveReply);
+}
+
+message ReserveRequest {
+  string order_id = 1;
+  string sku = 2;
+  int32 quantity = 3;
+}
+
+message ReserveReply {
+  bool reserved = 1;
+}

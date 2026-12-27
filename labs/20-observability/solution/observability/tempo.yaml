@@ -1,0 +1,18 @@
+server: { http_listen_port: 3200, log_level: warn }
+
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        grpc: { endpoint: 0.0.0.0:4317 }
+
+storage:
+  trace:
+    backend: local            # production: S3, Azure Blob or GCS
+    wal: { path: /tmp/tempo/wal }
+    local: { path: /tmp/tempo/blocks }
+
+query_frontend:
+  query_end_cutoff: 5s         # a search leaves out the newest spans, 30 s of them by default. Asking for a trace id does not.
+
+usage_report: { reporting_enabled: false }

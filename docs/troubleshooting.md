@@ -112,3 +112,8 @@
 | `Process.Start` báo không thấy file dù file có thật | Windows không nhận đường dẫn tương đối dùng dấu `/` | `Path.GetFullPath` | 19 |
 | Aspire: container vẫn sống mà service không nối vào được, sau khi container bị đóng băng (`docker pause`) lâu | Proxy cổng của Aspire (`dcp`) nhận kết nối mới nhưng không chuyển đi | So sánh cổng của Aspire với cổng trong `docker port`; đặt `isProxied: false` cho endpoint đó | `system/` |
 | Kafka sống lại rồi mà event vẫn tới chậm cả phút | Backoff dài cộng jitter: event đang chờ tới lượt gửi lại | Giảm lần chờ dài nhất | `system/` |
+| Collector: `validate` báo đúng mà email không được che | Các câu lệnh viết chung một nhóm bị suy ra chung một context (`spanevent`), span không có event thì bị bỏ qua | Tách nhóm `context: span` và `context: spanevent` | 20 |
+| Tempo: vừa gửi trace xong mà tìm không thấy | Tìm kiếm bỏ qua 30 giây mới nhất, cộng thời gian đợi của tail sampling | Mở bằng trace id, hoặc giảm `query_frontend.query_end_cutoff` | 20 |
+| Span gRPC đứng rời khỏi cây | `Grpc.Net.Client` tạo span riêng mà chưa ai đăng ký nghe | `AddSource("Grpc.Net.Client")` | 20 |
+| Gauge còn hiện số cũ sau khi service tắt | Metric đẩy qua OTLP nên Prometheus không biết service đã tắt | `last_over_time(x[15s])` | 20 |
+| Test tắt host mất 10 giây mỗi lần | OTLP exporter cố gửi nốt tới địa chỉ không có ai | `OTEL_EXPORTER_OTLP_TIMEOUT=200` | 20 |

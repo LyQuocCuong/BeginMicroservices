@@ -1,0 +1,47 @@
+# Services send everything here (OTLP) and forget about it. Here we clean it, choose, and pass it on.
+receivers:
+  otlp:
+    protocols:
+      grpc: { endpoint: 0.0.0.0:4317 }
+
+processors:
+  # First in every pipeline: refuse data before the Collector itself runs out of memory. The SDKs then try again.
+  memory_limiter: { check_interval: 1s, limit_mib: 400 }
+
+  # TODO Lab 20 (6): the safety net for personal data. A processor "transform/personal_data" that masks e-mail addresses in log.body,
+  #   log.attributes, span.attributes, span.status.message and spanevent.attributes. Then put it into the pipelines of traces and logs.
+  #   Look at the result, not only at "validate".
+
+  # TODO Lab 20 (7): "tail_sampling". Keep every trace with an error, every trace slower than 3 s, and ${env:SAMPLE_PERCENT:-100} percent
+  #   of the rest. Wait ${env:DECISION_WAIT:-10s} for the end of a trace. Then put it into the pipeline of traces. In which order?
+
+# Each exporter has a queue: when a store is down for a moment, the data waits here and not in the services.
+exporters:
+  otlp_grpc/tempo:
+    endpoint: tempo:4317
+    tls: { insecure: true }
+    sending_queue: { batch: { flush_timeout: 1s } }
+  otlp_http/loki:
+    endpoint: http://loki:3100/otlp
+    sending_queue: { batch: { flush_timeout: 1s } }
+  otlp_http/prometheus:
+    endpoint: http://prometheus:9090/api/v1/otlp
+    sending_queue: { num_consumers: 1, batch: { flush_timeout: 1s } }     # one at a time keeps the samples in order
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [otlp_grpc/tempo]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [otlp_http/loki]
+    metrics:                                         # never sampled: a counter that forgets is wrong
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [otlp_http/prometheus]
+  telemetry:                                         # who watches the watchman? http://localhost:22088/metrics
+    metrics:
+      readers: [{ pull: { exporter: { prometheus: { host: 0.0.0.0, port: 8888 } } } }]

@@ -189,3 +189,11 @@
 | Quarantine (test) | Khu riêng cho test flaky, có ticket và hạn, để bộ test chính luôn đáng tin | 19 |
 | Testing honeycomb | Cách chia test của Spotify: phần lớn là test một service qua ranh giới của nó | 19 |
 | Fault injection (trong test) | Cố ý làm hàng xóm lỗi, im lặng hoặc đứt giữa chừng | 19 |
+| Span / trace | Một việc có bắt đầu và kết thúc / cả cây span của một câu chuyện | 20 |
+| `traceparent` | Chuỗi mang trace id và span id qua ranh giới service | 20 |
+| Span link | Quan hệ "có liên quan" giữa các trace, dùng khi xử lý một lô message | 20 |
+| OTLP / Collector | Giao thức chung của OpenTelemetry / trạm trung gian nhận, lọc, che và chuyển telemetry | 20 |
+| Head / tail sampling | Quyết định giữ trace lúc bắt đầu / sau khi đã xong | 20 |
+| Cardinality | Số tổ hợp giá trị nhãn; mỗi tổ hợp là một time series | 20 |
+| Exemplar | Một số đo nhớ kèm trace id của nó: cầu nối từ biểu đồ sang trace | 20 |
+| Structured metadata (Loki) | Trường tìm kiếm được nhưng không tạo stream mới; chỗ của mã đơn và trace id | 20 |

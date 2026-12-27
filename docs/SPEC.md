@@ -147,7 +147,7 @@ BeginMicroservices/
 | 18 | Contract testing | Pact | ⭐ | 2.5 |
 | 19 | Chiến lược test cho hệ phân tán | Testcontainers, Aspire.Testing | ⭐ | 2.5 |
 | | **Module 4 — Observability & hiệu năng** | | | |
-| 20 | Một trace xuyên 6 service | OTel, Tempo, Loki, Prometheus | ⭐ | 3 |
+| 20 | Một trace xuyên 3 service, outbox và Kafka | OTel, Tempo, Loki, Prometheus | ⭐ | 4 |
 | 21 | SLO & cảnh báo burn rate | Prometheus, Grafana | ⭐ | 2.5 |
 | 22 | Load test & capacity | k6 | ⭐ | 2.5 |
 | 23 | Điều tra p99 chậm, memory leak | dotnet-trace/dump, Pyroscope | 🔥 | 3 |
@@ -378,8 +378,8 @@ flowchart LR
 **Lab 20 — `20-observability`: "Khách báo đơn kẹt, 6 team đều nói 'service em bình thường'"** · ôn Rabbit 18, Entra 22
 - **T:** Mất 4 giờ ghép log bằng tay.
 - **L:** Log, metric, trace và cách nối chúng; truyền context qua HTTP, gRPC, Kafka; tail sampling; cardinality; che dữ liệu cá nhân.
-- **Làm:** OTel → Collector → Tempo, Loki, Prometheus, Grafana; bấm từ biểu đồ sang trace sang log; metric nghiệp vụ "đơn/phút".
-- **B&F:** gắn `customerId` làm nhãn metric → số time series bùng nổ; mất trace ở đoạn outbox → nối lại.
+- **Làm:** (lát cắt riêng 3 service, không phủ lên `system/`: lab sửa code) OTel → Collector → Tempo, Loki, Prometheus, Grafana; bấm từ biểu đồ sang trace sang log; metric nghiệp vụ "đơn/phút".
+- **B&F:** gắn `customerId` làm nhãn metric → số time series bùng nổ; mất trace ở đoạn outbox → nối lại; tắt Collector → đơn vẫn chạy.
 - **⚖️** Grafana stack / Elastic / Application Insights.
 - **🎤** Từ một mã đơn, bạn tìm service lỗi trong 5 phút thế nào?
 - **📚** [OTel .NET](https://opentelemetry.io/docs/languages/dotnet/) · [Collector](https://opentelemetry.io/docs/collector/)

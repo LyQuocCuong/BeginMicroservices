@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <!-- Built together, but started as processes of their own: one process has one set of telemetry. -->
+  <ItemGroup>
+    <ProjectReference Include="..\ShopFlow.Ordering\ShopFlow.Ordering.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\ShopFlow.Inventory\ShopFlow.Inventory.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\ShopFlow.Payment\ShopFlow.Payment.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+  </ItemGroup>
+</Project>

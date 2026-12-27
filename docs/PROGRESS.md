@@ -1,6 +1,6 @@
 # PROGRESS — đọc file này trước
 
-> Cập nhật: **2026-12-27** · Đang ở: **Module 0–3 xong (Lab 00–19, `system/`, Confluence). Kế tiếp: Module 4, Lab 20**
+> Cập nhật: **2026-12-27** · Đang ở: **Module 0–3 xong (Lab 00–19, `system/`, Confluence), Module 4: Lab 20 xong. Kế tiếp: Lab 21**
 
 ## Việc còn mở
 
@@ -8,7 +8,7 @@
 - [x] Remote: `https://github.com/LyQuocCuong/BeginMicroservices` (riêng tư), đã push `develop` ngày 2026-12-24.
 - [ ] Thời lượng ghi trong README của Lab 04, 07, 08, 10, 12, 13, 14 dài hơn bảng SPEC §7 (cộng lại khoảng 7,5 giờ). Chỉnh SPEC sau khi có người làm thử.
 - Sub-agent: **không dùng nữa** theo yêu cầu của người học ngày 2026-12-26. Coordinator làm một mình.
-- [ ] Soạn Lab 20–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
+- [ ] Soạn Lab 21–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
 
 ## Trạng thái lab
 
@@ -36,7 +36,7 @@
 | 17 | OpenFGA | TECH-231 | ✅ xong |
 | 18 | Contract testing | TECH-232 | ✅ xong |
 | 19 | Chiến lược test | TECH-233 | ✅ xong |
-| 20 | Observability | TECH-234 | — |
+| 20 | Observability | TECH-234 | ✅ xong |
 | 21 | SLO | TECH-235 | — |
 | 22 | Load & capacity | TECH-236 | — |
 | 23 | Chẩn đoán production | TECH-237 | — |
@@ -90,6 +90,7 @@
 | Lab 17 | 66/66 xanh | 32 đỏ, 34 xanh |
 | Lab 18 | 37/37 xanh | 25 đỏ, 12 xanh |
 | Lab 19 | 42/42 xanh | 26 đỏ, 16 xanh |
+| Lab 20 | 23/23 xanh | 15 đỏ, 8 xanh |
 
 ## Quyết định đã chốt
 
@@ -127,6 +128,7 @@
 - Lab 17: OpenFGA 1.23.1, SDK .NET 0.10.5 (bản cũ hơn có lỗi lộ token GHSA-q6gq-jv82-w5xf). Đơn không lưu trong OpenFGA mà gửi kèm câu hỏi; danh sách lọc theo kho và đại lý. Danh tính trong lab là header, không kiểm tra.
 - Lab 18: PactNet 5.1.0 (MIT), Pact Broker 2.125.0, CLI pact 1.0.1. Không có Kafka: message pact chỉ nói về nội dung. Đã tắt thống kê ẩn danh bằng PACT_DO_NOT_TRACK.
 - Lab 19: đo thật: bộ E2E cũ xanh 5/20 lần, component test 20/20. `start/` có 26 hoặc 27 test đỏ tuỳ thứ tự chạy (một test cố ý flaky cho tới TODO 2). Bộ cũ nằm ở `old/`, cố ý không có trong file solution. Polly lấy `TimeProvider` từ DI, nên đồng hồ giả làm retry treo.
+- Lab 20: lát cắt riêng 3 service (Ordering, Inventory, Payment) và Docker Compose, **không** phải manifest phủ lên `system/` như SPEC §6 dự định, vì lab sửa code (outbox, Kafka header, metric). Ghép vào `system/` cuối Module 4. Collector 0.167.0, Tempo 3.1.2, Loki 3.7.11, Prometheus 3.17.0, Grafana 13.4.1. `batch` processor bị khai tử nên gom lô ở exporter. Tempo 3 mặc định bỏ qua 30 giây mới nhất khi tìm kiếm (`query_end_cutoff`), lab đặt 5 giây.
 - `system/` Module 3: Keycloak trong AppHost (cổng 5507), audience = tên service, endpoint đóng theo mặc định, mã khách và người duyệt lấy từ token. Hai lời gọi dùng token exchange (Bff → Ordering, OrderHistory), còn lại client credentials. Gateway không kiểm tra token. **Không** đưa OpenFGA và Pact vào, lý do trong `system/README.md`. Khác Lab 16: service bật lên khi Keycloak chết trả 503, không phải 401.
 - `system/` đổi API: bỏ `customerId` trong body đặt đơn, `/web/customers/{id}/orders` thành `/web/my/orders`, bỏ `by` khi duyệt trả góp, duyệt qua `/api/instalments/{id}/decision` ở gateway.
 - `system/` lỗi có sẵn, tìm ra và sửa ở Module 3: body không đọc được trả 500 thay vì 400 (chỉ ở môi trường Development); body đứt giữa chừng không được retry và không có giới hạn thời gian.

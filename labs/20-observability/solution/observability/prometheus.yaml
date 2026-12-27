@@ -1,0 +1,7 @@
+global: { scrape_interval: 15s }
+
+otlp:
+  promote_resource_attributes: [service.name]      # a label "service_name" on every series; "job" has the same value
+
+storage:
+  tsdb: { out_of_order_time_window: 5m }           # batches of several senders do not arrive in order

@@ -1,0 +1,25 @@
+auth_enabled: false
+
+server: { http_listen_port: 3100, log_level: warn }
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /tmp/loki
+  replication_factor: 1
+  storage: { filesystem: { chunks_directory: /tmp/loki/chunks, rules_directory: /tmp/loki/rules } }
+  ring: { kvstore: { store: inmemory } }
+
+schema_config:
+  configs:
+    - { from: 2024-04-01, store: tsdb, object_store: filesystem, schema: v13, index: { prefix: index_, period: 24h } }
+
+limits_config:
+  # Labels say WHERE a line comes from, and there are few of them. Everything else (trace_id, order_id, severity) is structured
+  # metadata: you can search for it, but it does not create a stream of its own.
+  otlp_config:
+    resource_attributes:
+      ignore_defaults: true
+      attributes_config:
+        - { action: index_label, attributes: [service.name] }
+
+analytics: { reporting_enabled: false }

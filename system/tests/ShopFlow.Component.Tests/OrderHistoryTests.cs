@@ -1,10 +1,13 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using Confluent.Kafka;
 using Confluent.Kafka.Admin;
 using MongoDB.Driver;
 using ShopFlow.OrderHistory;
+using ShopFlow.ServiceDefaults.Telemetry;
 using ShopFlow.Tests;
 
 namespace ShopFlow.Component.Tests;
@@ -144,6 +147,52 @@ public sealed class OrderHistoryTests(Stores stores) : IAsyncLifetime
         finally { await stores.Mongo.UnpauseAsync(CancellationToken.None); }
 
         await Eventually.HoldsAsync(async () => (await OrdersAsync(history)).Select(o => o.Id).ShouldBe([first, second], ignoreOrder: true), Ct);
+    }
+
+    /// <summary>The trace of an order ends at Kafka; the batch that took it from there says which orders were in it (Lab 20).</summary>
+    [Fact]
+    public async Task The_batch_that_stored_an_order_has_a_link_to_its_trace()
+    {
+        var batches = new System.Collections.Concurrent.ConcurrentQueue<Activity>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = s => s.Name == ServiceTelemetry.SourceName, ActivityStopped = batches.Enqueue,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+        };
+        ActivitySource.AddActivityListener(listener);
+        using var history = await StartAsync();
+        var trace = ActivityTraceId.CreateRandom().ToHexString();
+        var (key, value) = Event(Guid.NewGuid(), 1, "Pending");
+
+        await _producer.ProduceAsync(Topic, new Message<string, byte[]>
+        {
+            Key = key, Value = value, Headers = new Headers { { MessageTrace.Header, Encoding.ASCII.GetBytes($"00-{trace}-b7ad6b7169203331-01") } },
+        }, Ct);
+        await PublishAsync(Event(Guid.NewGuid(), 1, "Pending"));   // from before there were headers
+        await CaughtUpAsync(history);
+
+        batches.Where(b => b.DisplayName == $"process {Topic}").SelectMany(b => b.Links).Select(l => l.Context.TraceId.ToHexString()).ShouldBe([trace]);
+    }
+
+    /// <summary>For the alert HistoryBehind: MongoDB is away, and every other number of this service looks fine.</summary>
+    [Fact]
+    public async Task The_lag_is_a_metric()
+    {
+        using var measured = new Measurements();
+        using var history = await StartAsync();
+        await PublishAsync(Event(Guid.NewGuid(), 1, "Pending"));
+        await CaughtUpAsync(history);
+        await Eventually.HoldsAsync(() => { Lag().ShouldBe(0); return Task.CompletedTask; }, Ct);
+
+        await stores.Mongo.PauseAsync(Ct);
+        try
+        {
+            await PublishAsync(Event(Guid.NewGuid(), 1, "Pending"), Event(Guid.NewGuid(), 1, "Pending"));
+            await Eventually.HoldsAsync(() => { Lag().ShouldBe(2); return Task.CompletedTask; }, Ct);
+        }
+        finally { await stores.Mongo.UnpauseAsync(CancellationToken.None); }
+
+        long? Lag() => measured.Of(history.Services, LagMeter.MetricName, ("generation", "v1")) is [.., var last] ? last : null;
     }
 
     private Task<ServiceHost> StartAsync(params (string, string)[] settings) => ServiceHost.For<OrderFeed>(null,

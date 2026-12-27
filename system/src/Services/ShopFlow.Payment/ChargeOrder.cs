@@ -1,4 +1,5 @@
 using ShopFlow.Messaging;
+using ShopFlow.ServiceDefaults.Telemetry;
 
 namespace ShopFlow.Payment;
 
@@ -11,6 +12,7 @@ public sealed class ChargeOrder(PaymentStore payments, CardGate cards, Outbox ou
 {
     public async Task<Payment> HandleAsync(Guid orderId, decimal amount, CancellationToken ct)
     {
+        ServiceTelemetry.ThisIsAbout(orderId);
         if (await payments.FindAsync(orderId, ct) is { } earlier) return earlier;   // settled, and the answer was published with it
 
         // Outside any transaction: a slow bank must not hold database connections.

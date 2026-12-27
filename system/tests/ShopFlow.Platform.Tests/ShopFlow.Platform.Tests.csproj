@@ -17,6 +17,8 @@
   <ItemGroup>
     <Compile Include="..\Shared\*.cs" LinkBase="Shared" />
     <None Include="..\..\contracts\shopflow.asyncapi.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\observability\rules\*.yml" LinkBase="rules" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\docs\runbook.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\contracts\published\*.yaml" LinkBase="published" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -3,7 +3,7 @@ using Confluent.Kafka;
 namespace ShopFlow.OrderHistory;
 
 /// <summary>
-/// How many events a generation has not saved yet: the number to put an alert on. Asked with a consumer that never joins the group,
+/// How many events a generation has not saved yet: the number to put an alert on, see LagMeter. Asked with a consumer that never joins the group,
 /// because the admin call for it can end the whole process in Confluent.Kafka 2.16.0 (Lab 12).
 /// </summary>
 public sealed class OrderLogLag(string kafka, string topic)

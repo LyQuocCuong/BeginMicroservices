@@ -2,7 +2,7 @@
 
 Mỗi lab là một lát cắt độc lập. Phần đã học được ghép vào đây ở cuối mỗi module.
 
-Trạng thái hiện tại: **Module 3** (Lab 04–19).
+Trạng thái hiện tại: **Module 4** (Lab 04–23).
 
 ```mermaid
 flowchart LR
@@ -29,11 +29,11 @@ flowchart LR
 
 Nét liền: gọi và chờ. Nét đậm: khách phải chờ khi đặt hàng. Nét đứt giữa các service: event qua RabbitMQ
 (riêng `order-changed` qua Kafka), không ai chờ ai. Mọi service lấy khoá công khai từ Keycloak và tự kiểm tra token; Bff, Ordering, Fulfilment còn xin token để gọi hàng xóm.
-Các đường này không vẽ.
+Mọi service gửi log, metric, trace về một collector. Các đường này không vẽ.
 
 | Service | Cổng | Database | Làm gì | Từ lab |
 |---|---|---|---|---|
-| Gateway | **5500** | — (Redis để đếm) | Cửa vào duy nhất: định tuyến, nhận diện client, giới hạn theo client. Không kiểm tra người dùng | 06 |
+| Gateway | **5500** | — (Redis để đếm) | Cửa vào duy nhất: định tuyến, nhận diện client, giới hạn theo client, đếm lời hứa "đặt hàng tốt trong 1 giây". Không kiểm tra người dùng | 06, 21 |
 | Web.Bff | 5501 | — | Trang đơn hàng, ghép từ 3 service, thiếu một phần vẫn trả lời; trang "đơn của tôi" | 06, 12 |
 | Catalog | 5131, gRPC 5504 | `catalog` (Redis để cache) | Sản phẩm (REST, từ cache), giá theo lô (gRPC `GetPrices`, luôn từ database), đổi giá (nội bộ) | 02, 05, 13 |
 | Inventory | 5132 | `inventory` | Tồn kho; giữ và trả hàng theo mã đơn, mỗi dòng hàng một `UPDATE` có điều kiện | 02, 08, 14 |
@@ -43,7 +43,8 @@ Các đường này không vẽ.
 | Notification | 5503 | `notification` | Nghe event, báo khách một lần cho mỗi loại tin (giả lập) | 08 |
 | OrderHistory | 5505 | MongoDB `order-history` | Read model "đơn của tôi", dựng từ Kafka, xoá đi dựng lại được | 09, 10, 12 |
 
-Keycloak ở cổng **5507** (`admin`/`admin`), realm nằm trong [`keycloak/shopflow-realm.json`](keycloak/shopflow-realm.json). Dashboard ở cổng 5135. PostgreSQL, RabbitMQ, Redis, Kafka, MongoDB, Temporal (cùng giao diện web của nó, endpoint `ui`) nhận cổng ngẫu nhiên, xem trong dashboard.
+Keycloak ở cổng **5507** (`admin`/`admin`), realm nằm trong [`keycloak/shopflow-realm.json`](keycloak/shopflow-realm.json). Dashboard của Aspire ở cổng 5135.
+**Grafana 5508**, Prometheus 5509, Alertmanager 5510 (không cần đăng nhập, chỉ hợp với máy cá nhân). PostgreSQL, RabbitMQ, Redis, Kafka, MongoDB, Temporal (cùng giao diện web của nó, endpoint `ui`) nhận cổng ngẫu nhiên, xem trong dashboard.
 
 ## Chạy
 
@@ -52,6 +53,8 @@ Cần Docker. Link dashboard có token in ra console. Nhấn `Ctrl+C` để tắ
 ```powershell
 dotnet run --project system/src/ShopFlow.AppHost
 ```
+
+Máy yếu thì tắt bộ quan sát (sáu container): đặt `$env:Observability = 'false'` trước khi chạy. Khi đó trace và metric hiện trong dashboard của Aspire.
 
 Mở PowerShell khác và khai hàm đăng nhập. Người dùng demo đều có mật khẩu `demo`: `lan`, `minh` (khách), `nam` (duyệt trả góp, chăm sóc khách), `hoa` (đổi giá).
 Khách dùng chương trình `shop-web`, nhân viên dùng `back-office` và xin **từng scope một**:
@@ -155,7 +158,32 @@ Read model đang ở đâu so với Kafka (`lag` = số event chưa xử lý, `u
 Invoke-RestMethod http://localhost:5505/status -Headers (Get-Login nam back-office support.read) | ConvertTo-Json -Depth 4
 ```
 
-**Thử thêm:** trong dashboard, dừng `payment` rồi đặt đơn (đơn chờ, bật lại thì được thu tiền); dừng `inventory` rồi mở trang đơn hàng
+## Nhìn vào bên trong
+
+Mở <http://localhost:5508>: dashboard **ShopFlow** đi từ trên xuống theo đúng thứ tự nên hỏi. Khách có đang khổ không? Service nào chậm hoặc lỗi? Cái gì sắp hỏng?
+
+**"Đơn này đang ở đâu?"** Lấy mã đơn, mở *Explore* → Tempo → TraceQL. Đợi khoảng 15 giây sau khi đặt, vì collector chờ trace xong mới gửi đi:
+
+```
+{ span.order.id = "mã-đơn" }
+```
+
+Một đơn là **một trace** qua Gateway, Ordering, Catalog, Inventory, RabbitMQ, Payment, Notification và ngược về Ordering. Đơn trả góp cũng vậy: người duyệt bấm sau hai ngày thì phần
+thu tiền vẫn mọc tiếp trên cây cũ, vì Temporal giữ mã trace cùng workflow. Bấm vào một span để mở log của nó.
+
+OrderHistory không nằm trong cây đó. Nó nhận đơn từ Kafka theo lô, mà một span chỉ có một cha. Lô là trace riêng, có *link* tới từng đơn:
+
+```
+{ link:traceID = "mã-trace" }
+```
+
+**Làm cho alert kêu.** Bắn một message mà Ordering không xử lý nổi thì sau khoảng nửa phút có ticket `DeadLetters` ở <http://localhost:5510>; test
+`A_message_that_Ordering_gives_up_on_becomes_a_ticket` làm đúng việc đó. Muốn thấy `page`: dừng `inventory` trong dashboard rồi đặt hàng liên tục chừng một phút (mỗi lần nhận 503). Trang
+`Alerts now` hiện `SloBurnsBudget`. Alert kêu thì làm gì: [`docs/runbook.md`](docs/runbook.md).
+
+## Thử thêm
+
+Trong dashboard, dừng `payment` rồi đặt đơn (đơn chờ, bật lại thì được thu tiền); dừng `inventory` rồi mở trang đơn hàng
 (trang vẫn có, `missing` ghi `stock`). Ngân hàng hỏng: sửa `FailureRate` thành `1` trong `src/Services/ShopFlow.Payment/appsettings.json` khi hệ
 thống đang chạy, đặt vài đơn, rồi sửa lại `0`. Dừng `order-history`: chỉ
 trang "đơn của tôi" mất (503), đặt hàng và trang từng đơn vẫn chạy. Dừng `fulfilment` khi một đơn trả góp đang chờ, bật lại: đơn vẫn chờ, không mất gì.
@@ -181,12 +209,13 @@ dotnet run --project system/tests/ShopFlow.AppHost.Tests
 - `Platform.Tests` không cần Docker: chuẩn chung của mọi service, **mọi endpoint của mọi service đều đóng** trừ danh sách ghi rõ trong
   [`IdentityTests.cs`](tests/ShopFlow.Platform.Tests/IdentityTests.cs) (endpoint mới tự động bị kiểm tra), cách gọi hàng xóm, tắt êm, bản sao event so với hợp đồng, hợp đồng mới so với mọi bản
   đã công bố.
-- `Component.Tests` (khoảng 1 phút): từng service với kho dữ liệu thật. Hai bản Catalog cùng thấy giá mới, Redis chết, database kẹt; 200 đơn giành 100
+- `Component.Tests` (khoảng 2 phút): từng service với kho dữ liệu thật. Hai bản Catalog cùng thấy giá mới, Redis chết, database kẹt; 200 đơn giành 100
   điện thoại; event trùng, sai thứ tự, không đọc được; Kafka và MongoDB bị đóng băng. Đơn trả góp với Temporal thật: duyệt, từ chối, im lặng, restart giữa lúc
   chờ, Temporal đóng băng; và chạy lại hai lịch sử đã ghi. Realm được test
-  như code: Keycloak thật đọc nó, test xin *mọi* scope cho từng service và so với danh sách được phép.
+  như code: Keycloak thật đọc nó, test xin *mọi* scope cho từng service và so với danh sách được phép. Luật alert chạy trong Prometheus thật với thời gian giả
+  ([`rules.test.yml`](observability/rules.test.yml)): cả ngày trôi qua trong vài mili giây.
 - `AppHost.Tests` chạy cả hệ thống thật (khoảng 4 phút): đơn được xác nhận, bị huỷ, gửi trùng; đơn trả góp; Payment, Inventory, OrderHistory, Kafka, Temporal, Keycloak tắt; người
-  này không xem được đơn của người kia; event thật so với hợp đồng.
+  này không xem được đơn của người kia; event thật so với hợp đồng; một đơn là một trace; mọi metric mà luật alert nhắc tới đều có thật; message chết thành ticket; collector đóng băng thì cửa hàng vẫn bán.
 
 ## Quy tắc
 
@@ -207,6 +236,14 @@ dotnet run --project system/tests/ShopFlow.AppHost.Tests
 - Read model không có dữ liệu gốc. Sai thì dựng lại, không sửa tay.
 - **Gọi HTTP bằng `AddServiceClient`** ([`ServiceClients.cs`](src/ShopFlow.ServiceDefaults/ServiceClients.cs)): token, timeout, bulkhead, circuit breaker, ngân sách thời gian
   `X-Budget-Ms`. Body được đọc hết *bên trong* retry và timeout; field mà thiếu sẽ thành 0 hoặc `false` thì đánh dấu `[JsonRequired]`. Mặc định **không retry**. Chỉ Ordering retry khi gọi đồng bộ; với Payment, chính hàng đợi là tầng retry.
+- **Service không biết ai đang nhìn nó.** Nó gửi tất cả tới một địa chỉ (`OTEL_EXPORTER_OTLP_ENDPOINT`); collector chọn, che email và chia đi. Collector chết thì cửa hàng vẫn bán.
+- **Làm việc với một đơn thì gọi `ServiceTelemetry.ThisIsAbout(orderId)`.** Mã đơn nằm trên span, không bao giờ trên metric. Metric của ta chỉ được mang các nhãn trong danh sách
+  `MetricTags` ([`ServiceTelemetry.cs`](src/ShopFlow.ServiceDefaults/Telemetry/ServiceTelemetry.cs)); nhãn khác bị bỏ.
+- **Chỉ lời hứa bị phá mới gọi người dậy** (`severity: page`, [`slo.yml`](observability/rules/slo.yml)). Nguyên nhân thì thành ticket ([`causes.yml`](observability/rules/causes.yml)). Alert mới
+  phải có mục trong [`runbook.md`](docs/runbook.md); thiếu thì test đỏ.
+- **Lời hứa mới:** một dòng budget trong `slo.yml`, một service gọi `AddSli` và `SliCounter.Count`.
+- **Mỗi pool tối đa 25 connection.** Tổng của mọi pool, mọi bản, phải vừa `max_connections` của PostgreSQL ([Lab 22](../labs/22-load-capacity/README.md)). Tăng thì tính lại.
+- **Không `.Result`, không `.Wait()`** trong code chạy trên thread pool. `OrderFeed` được phép vì nó có thread riêng ([Lab 23](../labs/23-production-diagnostics/README.md)).
 - Không giữ connection database trong lúc chờ service khác. Ghi dữ liệu và phát event trong một transaction bằng `Outbox`.
 - **Workflow chỉ quyết định, activity mới chạm ra ngoài.** Trong [`FulfilmentWorkflow.cs`](src/Services/ShopFlow.Fulfilment/FulfilmentWorkflow.cs) không có đồng hồ của
   máy, số ngẫu nhiên hay I/O. Activity có thể chạy hơn một lần nên luôn gửi kèm mã đơn. Input, kết quả và mã workflow không chứa dữ liệu cá nhân.
@@ -219,6 +256,25 @@ dotnet run --project system/tests/ShopFlow.AppHost.Tests
   `ServiceHosts.cs`, gọi `AddServiceAuthentication` và khai client trong realm. Có event thì thêm `AddServiceMessaging` và hợp đồng.
 
 ## Vì sao làm như vậy
+
+**Lời hứa "đặt hàng" đo ở Gateway, không ở Ordering như [Lab 21](../labs/21-slo-alerting/README.md).** Ordering chết thì không đếm được gì, và theo số liệu của chính nó thì giờ vừa rồi
+rất đẹp. Gateway là chỗ cuối cùng còn thuộc về ta trên đường tới khách. Người bị giới hạn vì gọi quá nhiều (429 của chính Gateway) không được đếm, tốt cũng không mà xấu cũng không: nếu
+không thì ai có một vòng lặp cũng đốt được error budget và gọi ta dậy. Gateway vẫn không biết đơn hàng là gì: route ghi `"Slo": "checkout"` trong `appsettings.json`.
+
+**Lời hứa "xác nhận trong 2 phút" đo ở Ordering**, vì chỉ nó biết lúc nào đơn có câu trả lời. Đơn trả góp không tính: chúng chờ người. Đơn có từ trước khi có cột `judged` cũng không tính,
+nếu không thì lần deploy đầu tiên sẽ tạo ra hàng nghìn đơn "trễ" trong một phút.
+
+**Một bộ luật cho mọi lời hứa, viết tay, không sinh ra từ C# như Lab 21.** Ngưỡng nằm trong series `slo:error_budget:ratio`, luật so theo nhãn `slo`. Lab 21 sinh file để so nhiều chiến lược;
+ở đây 60 dòng đọc được bằng mắt thì đủ.
+
+**Lô đọc từ Kafka dùng link, không làm con của từng đơn.** Ngoài chuyện một span chỉ có một cha: dựng lại read model là đọc lại mọi đơn từ đầu, và khi đó mỗi trace cũ hàng tháng trời sẽ mọc
+thêm một nhánh.
+
+**Telemetry không tới dashboard của Aspire khi bộ quan sát bật.** Gửi cả hai nơi thì được, nhưng phải đưa khoá của dashboard cho collector và có hai chỗ để xem cùng một thứ. Log dạng chữ
+của từng service vẫn ở đó.
+
+**Load test của Lab 22 không chạy trên hệ thống này.** Gần chục service và 13 container tranh nhau một CPU thì con số không nói lên gì. Phần lấy từ Lab 22 là cách tính pool và luật "không gọi ra
+ngoài trong lúc mở transaction"; đã rà lại cả hai.
 
 **Gateway không kiểm tra token của người dùng.** Service phía sau dù sao cũng phải kiểm tra, vì không phải ai cũng đi qua gateway ([Lab 16](../labs/16-service-identity/README.md)).
 Kiểm tra thêm ở gateway chỉ chặn rác sớm hơn, đổi lại nó phải biết trang nào mở, trang nào đóng: thêm một chỗ phải sửa cùng lúc. Đổi ý khi có tấn công bằng token rác, hoặc khi
@@ -283,6 +339,7 @@ working set, của container là `docker stats`. Một lần đo, dùng để ư
 | 9 service | 2.245 MB. Ordering 383, Fulfilment 349, Payment 319, Notification 308, Inventory 307, OrderHistory 161, Catalog 144, Bff 138, Gateway 136 |
 | 7 container | 1.840 MB (Keycloak 688, Kafka 366, PostgreSQL 281, MongoDB 211, Temporal 146, RabbitMQ 142, Redis 6) |
 | Aspire (AppHost, dashboard, dcp) | 1.670 MB |
+| 6 container quan sát (Module 4) | 820 MB (Grafana 321, Collector 186, Tempo 131, Loki 115, Prometheus 51, Alertmanager 17), sau khoảng 900 đơn |
 
 - Năm service nặng nhất là năm service đã biên dịch handler của Wolverine lúc chạy. Keycloak là container nặng nhất.
 - **Đặt đơn**, 8 đơn một lúc, 390 đơn: p50 29 ms, p95 53 ms.
@@ -292,6 +349,19 @@ working set, của container là `docker stats`. Một lần đo, dùng để ư
   p50 5,7 ms, p95 31 ms.
 - **100 đơn trả góp cùng chờ, rồi được duyệt gần như cùng lúc:** đơn cuối thành `Confirmed` sau 1,2 giây. Ngân hàng giả trả lời sau 100 ms và nhận 10 lượt thu một lúc, nên
   riêng phần đó đã cần khoảng 1 giây.
+
+Đo 2026-12-27, Module 4, bản Debug, đặt đơn qua Gateway, 8 đơn một lúc, 200 đơn mỗi lượt, 3 lượt mỗi lần khởi động:
+
+| | p50 | p95 |
+|---|---|---|
+| Module 3 (một lần khởi động) | 27–29 ms | 50–63 ms |
+| Module 4, `Observability=false` (một lần) | 28–29 ms | 50–56 ms |
+| Module 4, có quan sát (hai lần) | 30–36 ms | 48–59 ms |
+
+- **Có một phiên chậm hẳn: p50 58–112 ms**, ngay sau khi chạy bộ test toàn hệ thống. Trace cho thấy *mọi* truy vấn PostgreSQL đều mất khoảng 9 ms, trong khi `pgbench` chạy bên trong container chỉ
+  mất 0,2 ms, tức là nghi đường mạng từ Windows vào Docker. Những lần khởi động sau không lặp lại nữa. **Chưa rõ nguyên nhân.**
+- **Diễn tập sự cố:** đang bán bình thường thì giết `inventory`. 23 giây sau có `page` cho lời hứa `checkout`; `confirmation` vẫn xanh, vì đơn đã nhận vẫn được xác nhận. Lịch sử lúc đó mới
+  có vài phút, nên cửa sổ 1 giờ gần như trống và vượt ngưỡng ngay. Sau một ngày bình thường sẽ lâu hơn (Lab 21: thêm khoảng 52 giây).
 
 Đo 2026-12-26, trước khi có Fulfilment và Keycloak (chưa đo lại):
 
@@ -310,6 +380,10 @@ working set, của container là `docker stats`. Một lần đo, dùng để ư
 
 ## Còn thiếu, có chủ đích
 
+- **Alert chưa tới điện thoại của ai.** Alertmanager xếp đúng người nhận, nhưng chưa nối với PagerDuty, Slack hay Jira. Cũng chưa có dịch vụ bên ngoài nghe `Watchdog`.
+- **Lời hứa tính trên 30 ngày, nhưng số liệu mất khi tắt hệ thống.** Prometheus, Tempo và Loki không có volume. Luật vẫn đúng, chỉ là chưa bao giờ có đủ 30 ngày.
+- Token hỏng hàng loạt thì khách nhận 401, và lời hứa "đặt hàng" tính 401 là câu trả lời tốt. Chỉ thấy được khi biểu đồ số đơn tụt xuống; chưa có alert cho việc đó.
+- Chưa có continuous profiling (Lab 23 chỉ giới thiệu) và chưa có `dotnet-monitor` chạy cạnh service: tới Kubernetes ở Module 5 mới có chỗ để đặt.
 - **Hàng bị giữ mà không có đơn.** Ordering giữ hàng trước, lưu đơn sau. Lỗi ở giữa và khách không gửi lại request thì hàng bị giữ mãi. Workflow của Lab 15 *không* chữa
   được, vì nó chỉ bắt đầu khi đơn đã có. Thuốc đúng là lần giữ hàng tự hết hạn: Inventory đặt hạn cho mỗi lần giữ, đơn được lưu thì xác nhận, quá hạn thì trả hàng.
 - **Nhân viên duyệt được đơn trả góp của chính mình.** Fulfilment không biết ai là khách của đơn. Muốn chặn thì đưa mã khách vào input của workflow.
@@ -320,12 +394,11 @@ working set, của container là `docker stats`. Một lần đo, dùng để ư
 - Trả góp mới có khoản trả trước (30%). Các kỳ sau chưa ai thu, và chưa có hoàn tiền.
 - Temporal ở đây là bản cho máy dev, trạng thái nằm trong RAM: container đó chết thì mọi đơn đang chờ mất người theo dõi và nằm mãi ở `Pending`. Production dùng
   `temporalio/server` với PostgreSQL, như [`docker-compose.yml`](../labs/15-durable-workflow/docker-compose.yml) của Lab 15.
-- Trace dừng ở cửa Temporal: từ `order.placed` tới lúc thu tiền là hai trace rời nhau.
 - Mọi service dùng chung user `postgres`: Lab 28.
 - Handler của Wolverine được biên dịch lúc chạy (`TypeLoadMode.Dynamic`): đơn đầu tiên chậm và tốn RAM. Bản production nên sinh code lúc build (`Static`).
 - `customerId` nằm mãi trong Kafka. Nó không phải tên, nhưng vẫn nối được với một người. Phải xoá theo yêu cầu thì cần mã hoá theo khách
   ([Lab 12](../labs/12-cqrs-read-models/README.md)).
 - Một broker Kafka, `replication.factor` 1, không volume: máy hỏng là mất log. Production cần ba broker (Lab 09). Log mất thì read model không dựng lại từ đầu được
   nữa; khi đó Ordering phải phát lại mọi đơn, và chưa có lệnh làm việc này.
-- Event không ghi được vào Kafka vì lỗi *không phải* của Kafka sẽ vào dead-letter của Wolverine (bảng trong database `ordering`), chưa có cảnh báo: Lab 21.
+- Event không ghi được vào Kafka vì lỗi *không phải* của Kafka sẽ vào dead-letter của Wolverine (bảng trong database `ordering`). Có ticket `DeadLetters`, nhưng chưa có lệnh đưa message trở lại.
 - Trang "đơn của tôi" chỉ có 20 đơn mới nhất, chưa có trang tiếp theo.

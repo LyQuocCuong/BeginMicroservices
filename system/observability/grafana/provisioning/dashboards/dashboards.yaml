@@ -1,0 +1,3 @@
+apiVersion: 1
+providers:
+  - { name: shopflow, type: file, allowUiUpdates: true, options: { path: /dashboards } }

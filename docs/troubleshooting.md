@@ -134,3 +134,9 @@
 | Mọi request lỗi sau đúng 5 giây, `used` bằng `max` | Rò rỉ kết nối, hoặc ai đó giữ quá lâu | So với `pg_stat_activity`, rồi `await using` | 23 |
 | `gen2` GC vài chục lần mỗi giây, LOH lớn | Chép mảng lớn trong mỗi request | Không chép; giữ dữ liệu có giới hạn | 23 |
 | CSV của `dotnet-counters` báo `thread.count` chỉ bằng 4 | Đó là thay đổi mỗi giây, không phải tổng | Xem cột `/ 1 sec`, hoặc đếm thread bằng `dotnet-stack` | 23 |
+| Alert không bao giờ kêu, dù `promtool` nói hợp lệ và test của luật xanh | Luật nhắc tới một metric không tồn tại (thư viện đặt tên hơi khác, ví dụ `wolverine_dead_letter_queue_Messages_total`) | Test hỏi Prometheus thật: mọi metric trong luật có series nào không | `system/` |
+| Đặt `MaxPoolSize` mặc định mà pool vẫn là 100 | `NpgsqlConnectionStringBuilder.ContainsKey` trả `true` cho mọi từ khoá hợp lệ, kể cả khi không ai ghi | `connection.Keys.Contains("Maximum Pool Size")` | `system/` |
+| Hai pool của một service cộng chung làm một trong metric | Npgsql đặt tên pool theo connection string | Cho mỗi pool một `Application Name` | `system/` |
+| Redis chết, vài request đầu ổn, sau đó lại lỗi 500 | Circuit breaker mở và ném `BrokenCircuitException`, không phải `RedisException` | Bắt cả `ExecutionRejectedException` của Polly | `system/` |
+| Hai project cùng sinh một kiểu gRPC, test báo CS0433 | Cả hai build cùng một file `.proto` | `Aliases` trên `ProjectReference`, rồi `extern alias` | `system/` |
+| Client Kafka chạy trên Windows báo `Connect to ipv6#[::1] failed` và chậm từng đợt 2 giây | `localhost` ra `::1` trước, mà Docker chỉ mở cổng ở IPv4 | Dùng `127.0.0.1` ở cả bootstrap server lẫn `ADVERTISED_LISTENERS` | `system/` |

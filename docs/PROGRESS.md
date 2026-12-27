@@ -1,6 +1,6 @@
 # PROGRESS — đọc file này trước
 
-> Cập nhật: **2026-12-27** · Đang ở: **Module 0–3 xong (Lab 00–19, `system/`, Confluence), Module 4: Lab 20–23 xong. Kế tiếp: ghép Module 4 vào `system/`, trang Confluence Module 4, rồi Lab 24**
+> Cập nhật: **2026-12-27** · Đang ở: **Module 0–4 xong (Lab 00–23, `system/`, Confluence). Kế tiếp: Module 5, Lab 24**
 
 ## Việc còn mở
 
@@ -8,7 +8,6 @@
 - [x] Remote: `https://github.com/LyQuocCuong/BeginMicroservices` (riêng tư), đã push `develop` ngày 2026-12-24.
 - [ ] Thời lượng ghi trong README của Lab 04, 07, 08, 10, 12, 13, 14 dài hơn bảng SPEC §7 (cộng lại khoảng 7,5 giờ). Chỉnh SPEC sau khi có người làm thử.
 - Sub-agent: **không dùng nữa** theo yêu cầu của người học ngày 2026-12-26. Coordinator làm một mình.
-- [ ] Ghép Module 4 (Lab 20–23) vào `system/` và viết trang Confluence Module 4.
 - [ ] Soạn Lab 24–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
 
 ## Trạng thái lab
@@ -83,6 +82,7 @@
 | `system/` sau Module 1 | 62/62 xanh (54 Platform, 8 AppHost, cần Docker) | |
 | `system/` sau Module 2 | 125/125 xanh (81 Platform, 25 Component, 19 AppHost, cần Docker, khoảng 4 phút) | |
 | `system/` sau Module 3 | 162/162 xanh (106 Platform, 34 Component, 22 AppHost, cần Docker, khoảng 4 phút) | |
+| `system/` sau Module 4 | 204/204 xanh (134 Platform, 44 Component, 26 AppHost, cần Docker, khoảng 6 phút) | |
 | Lab 11 | 37/37 xanh | 32 đỏ, 5 xanh |
 | Lab 14 | 33/33 xanh | 29 đỏ, 4 xanh |
 | Lab 13 | 38/38 xanh | 30 đỏ, 8 xanh |
@@ -140,6 +140,10 @@
 - `system/` đổi API: bỏ `customerId` trong body đặt đơn, `/web/customers/{id}/orders` thành `/web/my/orders`, bỏ `by` khi duyệt trả góp, duyệt qua `/api/instalments/{id}/decision` ở gateway.
 - `system/` lỗi có sẵn, tìm ra và sửa ở Module 3: body không đọc được trả 500 thay vì 400 (chỉ ở môi trường Development); body đứt giữa chừng không được retry và không có giới hạn thời gian.
 - `system/` test Kafka đỏ một lần (đơn không vào lịch sử sau 120 giây, 2026-12-27). Tái hiện bằng cách đóng băng Kafka khoảng một phút nhiều lần, thấy hai nguyên nhân và đã sửa: proxy cổng của Aspire treo (nay `isProxied: false`), và lần chờ gửi lại dài nhất là 30 giây cộng jitter (nay 10 giây). Lần đỏ đầu tiên không có log chi tiết, nên việc nó do proxy là **suy ra**, chưa chứng minh.
+- `system/` Module 4: sáu container quan sát trong AppHost, tắt được bằng `Observability=false`. Lời hứa checkout đo ở **Gateway** (Lab 21 đo ở Ordering), lời hứa xác nhận đo ở Ordering. Luật viết tay, chung cho mọi SLO theo nhãn `slo`, không sinh từ C#. Từ Lab 22 chỉ lấy cách tính pool (25 mỗi pool) và luật "không gọi ra ngoài trong transaction"; từ Lab 23 lấy các ticket nguyên nhân và runbook. Không đưa k6, `dotnet-monitor`, Pyroscope vào.
+- `system/` lỗi có sẵn, tìm ra và sửa ở Module 4: đổi giá trả 500 khi circuit breaker của Redis đang mở (Lab 13 không bị); tổng các pool vượt `max_connections`; client Kafka mất 2 giây mỗi lần nối vì `localhost` ra `::1` trước (nay dùng `127.0.0.1`).
+- `system/` một phiên chạy bị chậm gấp ba (p50 khoảng 100 ms, mọi truy vấn PostgreSQL 9 ms, 2026-12-27), không lặp lại sau đó, chưa rõ nguyên nhân. Xem Số đo trong `system/README.md`.
+- `system/` Module 4 chưa kiểm tra: deploy cuốn chiếu bản cũ và mới của Ordering cạnh nhau (đơn do bản cũ chốt không có `settled_at`), alert đi tới điện thoại thật, chạy đủ 30 ngày.
 - YamlDotNet ghim 18.1.2 trong `Directory.Packages.props` vì Aspire 17.0.2 kéo bản có lỗ hổng GHSA-r5w3-c3gf-w53h. Bỏ ghim khi Aspire nâng.
 
 ## Chưa kiểm chứng
@@ -160,7 +164,7 @@ xUnit v3 4.0.4, Testcontainers 4.17.0, OpenTelemetry 1.22.0, image `postgres:17-
 | 01 | 5110 |
 | 02 | 5120–5129, PostgreSQL 5434 |
 | 03 | 5130–5139 |
-| `system/` | dashboard 5135; Gateway 5500, BFF 5501, Payment 5502, Notification 5503, Catalog gRPC 5504, OrderHistory 5505, Fulfilment 5506, Keycloak 5507 |
+| `system/` | dashboard 5135; Gateway 5500, BFF 5501, Payment 5502, Notification 5503, Catalog gRPC 5504, OrderHistory 5505, Fulfilment 5506, Keycloak 5507, Grafana 5508, Prometheus 5509, Alertmanager 5510 |
 | NN ≥ 04 | service `5100+NN*10` … `+9`, hạ tầng `20000+NN*100` … `+99` |
 
 ## Atlassian
@@ -175,3 +179,4 @@ xUnit v3 4.0.4, Testcontainers 4.17.0, OpenTelemetry 1.22.0, image `postgres:17-
 | 1 | Microservices Module 1 – Communication | `224428037` |
 | 2 | Microservices Module 2 – Distributed Data | `224493640` |
 | 3 | Microservices Module 3 – Security & Testing | `224428145` |
+| 4 | Microservices Module 4 – Observability & Performance | `224591897` |

@@ -26,6 +26,8 @@ foreach (var generation in settings.Generations)
     builder.Services.AddSingleton<IHostedService>(services =>
         new OrderFeed(kafka, settings.Topic, generation, StoreOf(generation), services.GetRequiredService<ILogger<OrderFeed>>()));
 
+builder.Services.AddHostedService(services => new LagMeter(lag, settings.Generations, services.GetRequiredService<System.Diagnostics.Metrics.IMeterFactory>()));
+
 // Only MongoDB decides about "ready". Without Kafka the page is a little old, and that is much better than no page.
 builder.Services.AddHealthChecks().AddAsyncCheck("database", async ct =>
 {

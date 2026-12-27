@@ -23,6 +23,13 @@ public sealed class OrderStore(NpgsqlDataSource db)
             placed_at timestamptz NOT NULL, idempotency_key text NOT NULL, request_fingerprint bytea NOT NULL,
             UNIQUE (customer_id, idempotency_key));
         ALTER TABLE orders ADD COLUMN IF NOT EXISTS installment_months int NOT NULL DEFAULT 0;   -- since Module 2, Lab 15
+
+        -- Since Module 4, Lab 21: when the customer knew, and whether this order has been counted for the promise. Orders from before that
+        -- count as judged: nobody knows when they were settled, and thousands of "late" ones in one minute would wake somebody up.
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS settled_at timestamptz;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS judged boolean NOT NULL DEFAULT true;
+        ALTER TABLE orders ALTER COLUMN judged SET DEFAULT false;
+        CREATE INDEX IF NOT EXISTS orders_not_judged ON orders (placed_at) WHERE NOT judged AND installment_months = 0;
         """;
 
     private const string Columns = "id, version, customer_id, status, total, lines::text, placed_at, request_fingerprint, installment_months";
@@ -40,12 +47,13 @@ public sealed class OrderStore(NpgsqlDataSource db)
     }
 
     /// <summary>Pending → Confirmed or Cancelled, once. Returns the new version, or null when somebody has already done it.</summary>
-    public static async Task<int?> SettleAsync(NpgsqlTransaction tx, Guid id, string status, CancellationToken ct)
+    public static async Task<int?> SettleAsync(NpgsqlTransaction tx, Guid id, string status, DateTimeOffset at, CancellationToken ct)
     {
         await using var command = new NpgsqlCommand(
-            "UPDATE orders SET status = $2, version = version + 1 WHERE id = $1 AND status = 'Pending' RETURNING version", tx.Connection, tx);
+            "UPDATE orders SET status = $2, version = version + 1, settled_at = $3 WHERE id = $1 AND status = 'Pending' RETURNING version", tx.Connection, tx);
         command.Parameters.AddWithValue(id);
         command.Parameters.AddWithValue(status);
+        command.Parameters.AddWithValue(at);
         return (int?)await command.ExecuteScalarAsync(ct);
     }
 

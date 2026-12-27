@@ -12,17 +12,32 @@ public static class ServiceDatabaseExtensions
 {
     public const string ConnectionName = "database";
 
+    /// <summary>
+    /// Npgsql opens up to 100 connections per pool if nobody says otherwise, and a service with events has two pools: its own and the one
+    /// of Wolverine. Five services would then be allowed 1,000 on a server that has 300, and one that is slow could take them from all
+    /// the others. 5 x 2 x 25 fits, with room for an administrator. More replicas: do the sum again (Lab 22).
+    /// </summary>
+    public const int DefaultPoolSize = 25;
+
     public static TBuilder AddServiceDatabase<TBuilder>(this TBuilder builder, string schemaSql) where TBuilder : IHostApplicationBuilder
     {
-        var connectionString = builder.Configuration.GetConnectionString(ConnectionName)
-            ?? throw new InvalidOperationException(
-                $"ConnectionStrings:{ConnectionName} is not configured. Start the system with the AppHost, or set ConnectionStrings__{ConnectionName}.");
-
-        builder.Services.AddSingleton(NpgsqlDataSource.Create(connectionString));
+        builder.Services.AddSingleton(NpgsqlDataSource.Create(DatabaseConnection(builder.Configuration, "requests")));
         builder.Services.AddSingleton<SchemaState>();
         builder.Services.AddHostedService(services => ActivatorUtilities.CreateInstance<SchemaInitializer>(services, schemaSql));
         builder.Services.AddHealthChecks().AddCheck<DatabaseReadyCheck>(ConnectionName, tags: [ServiceDefaultsExtensions.ReadyTag]);
         return builder;
+    }
+
+    /// <summary>For everybody in the service who makes a pool of his own. A size in the connection string wins.</summary>
+    /// <param name="pool">What this pool is for. PostgreSQL shows it in pg_stat_activity, and without it two pools of one service are one line in the metrics.</param>
+    public static string DatabaseConnection(IConfiguration configuration, string pool)
+    {
+        var connection = new NpgsqlConnectionStringBuilder(configuration.GetConnectionString(ConnectionName) ?? throw new InvalidOperationException(
+            $"ConnectionStrings:{ConnectionName} is not configured. Start the system with the AppHost, or set ConnectionStrings__{ConnectionName}."));
+        // Not ContainsKey: for Npgsql that means "is there such a setting", and the answer is always yes.
+        if (!connection.Keys.Contains("Maximum Pool Size")) connection.MaxPoolSize = DefaultPoolSize;
+        connection.ApplicationName = pool;
+        return connection.ConnectionString;
     }
 }
 

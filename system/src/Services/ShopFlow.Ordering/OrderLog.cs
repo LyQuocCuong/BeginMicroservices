@@ -3,6 +3,7 @@ using System.Text.Json;
 using Confluent.Kafka;
 using Confluent.Kafka.Admin;
 using ShopFlow.Messaging;
+using ShopFlow.ServiceDefaults.Telemetry;
 
 namespace ShopFlow.Ordering;
 
@@ -21,7 +22,17 @@ public sealed class OrderLog(IProducer<string, byte[]> producer)
     private const string EventType = "com.shopflow.ordering.order-changed.v1";
 
     /// <summary>Completes when Kafka has stored the event, throws after 10 seconds without an answer.</summary>
-    public Task AppendAsync(Guid eventId, OrderChanged changed, CancellationToken ct) => producer.ProduceAsync(Topic, new Message<string, byte[]>
+    public async Task AppendAsync(Guid eventId, OrderChanged changed, CancellationToken ct)
+    {
+        using var sending = MessageTrace.StartSend(Topic);
+        ServiceTelemetry.ThisIsAbout(changed.OrderId);
+        var message = Message(eventId, changed);
+        // Not part of the event: who reads the log in a year does not need it. Null when nobody records traces.
+        if (sending?.Id is { } trace) message.Headers.Add(MessageTrace.Header, Encoding.ASCII.GetBytes(trace));
+        await producer.ProduceAsync(Topic, message, ct);
+    }
+
+    private static Message<string, byte[]> Message(Guid eventId, OrderChanged changed) => new()
     {
         Key = changed.OrderId.ToString(),   // same key, same partition: the events of one order stay in order
         Value = JsonSerializer.SerializeToUtf8Bytes(new
@@ -30,7 +41,7 @@ public sealed class OrderLog(IProducer<string, byte[]> producer)
         }, ServiceMessaging.Json),
         Headers = new Headers { { "content-type", Encoding.UTF8.GetBytes("application/cloudevents+json") } },
         Timestamp = new Timestamp(changed.ChangedAt),   // "replay from 1 December" means the order, not the moment of the append
-    }, ct);
+    };
 }
 
 /// <summary>Creates the topic, and keeps trying while Kafka is away. Ordering is "ready" without it.</summary>

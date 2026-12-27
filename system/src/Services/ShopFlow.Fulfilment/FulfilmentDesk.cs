@@ -1,3 +1,4 @@
+using ShopFlow.ServiceDefaults.Telemetry;
 using Temporalio.Api.Enums.V1;
 using Temporalio.Client;
 using Temporalio.Exceptions;
@@ -21,6 +22,7 @@ public sealed class FulfilmentDesk(ITemporalClient temporal)
     /// </summary>
     public async Task StartAsync(InstallmentOrder order, CancellationToken ct)
     {
+        ServiceTelemetry.ThisIsAbout(order.OrderId);
         try
         {
             await AskAsync(rpc => temporal.StartWorkflowAsync((FulfilmentWorkflow w) => w.RunAsync(order), new(IdOf(order.OrderId), FulfilmentWorkflow.TaskQueue)
@@ -37,6 +39,7 @@ public sealed class FulfilmentDesk(ITemporalClient temporal)
     /// <summary>Accepted: Problem is null. Refused: it says why. Both null: there is no such order in instalments.</summary>
     public async Task<(FulfilmentStatus? Status, string? Problem)> DecideAsync(Guid orderId, Decision decision, CancellationToken ct)
     {
+        ServiceTelemetry.ThisIsAbout(orderId);
         try { return (await AskAsync(rpc => Handle(orderId).ExecuteUpdateAsync(w => w.DecideAsync(decision), new() { Rpc = rpc }), ct), null); }
         catch (WorkflowUpdateFailedException e) { return (null, e.InnerException?.Message ?? e.Message); }
         catch (RpcException e) when (e.Code == RpcException.StatusCode.NotFound)   // finished or unknown

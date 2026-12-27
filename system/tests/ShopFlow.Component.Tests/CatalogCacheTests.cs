@@ -72,6 +72,17 @@ public sealed class CatalogCacheTests(Stores stores) : IAsyncLifetime
         started.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(4));   // nobody waited for the 5 second timeouts of the Redis client
     }
 
+    /// <summary>After a few failures nobody asks Redis any more, and that is another exception than "Redis does not answer". The price is saved already.</summary>
+    [Fact]
+    public async Task A_price_can_be_changed_while_the_circuit_to_Redis_is_open()
+    {
+        var catalog = (await ReplicasAsync(1, ("ConnectionStrings:redis", "127.0.0.1:1")))[0];
+        for (var i = 0; i < 12; i++) await catalog.Client.GetAsync($"/products/UNKNOWN-{i}", Ct);
+
+        (await ChangePriceAsync(catalog, 199_000)).ShouldBe(HttpStatusCode.NoContent);
+        (await PriceOnPageAsync(catalog)).ShouldBe(199_000);
+    }
+
     [Fact]
     public async Task When_the_database_is_stuck_known_pages_are_shown_and_new_ones_are_refused_at_once()
     {

@@ -1,0 +1,66 @@
+# Our promises to the customer, and who hears about it when we break them (Lab 21). One set of rules for all promises: a new one needs a
+# line in "slo-objectives", a service that counts for it (AddSli), and a section in docs/runbook.md.
+groups:
+  - name: slo-objectives
+    rules:
+      # The part that may go wrong, over 30 days.
+      - record: slo:error_budget:ratio
+        labels: { slo: checkout }                # 99.9%: a checkout gets a good answer within 1 second (counted in Gateway)
+        expr: vector(0.001)
+      - record: slo:error_budget:ratio
+        labels: { slo: confirmation }            # 99%: an order that is paid at once is confirmed or refused within 2 minutes (counted in Ordering)
+        expr: vector(0.01)
+
+  - name: slo-windows
+    rules:
+      - { record: "slo:sli_bad:ratio_rate5m",  expr: 'sum by (slo) (rate(shopflow_sli_events_total{result="bad"}[5m]))  / sum by (slo) (rate(shopflow_sli_events_total[5m]))' }
+      - { record: "slo:sli_bad:ratio_rate30m", expr: 'sum by (slo) (rate(shopflow_sli_events_total{result="bad"}[30m])) / sum by (slo) (rate(shopflow_sli_events_total[30m]))' }
+      - { record: "slo:sli_bad:ratio_rate1h",  expr: 'sum by (slo) (rate(shopflow_sli_events_total{result="bad"}[1h]))  / sum by (slo) (rate(shopflow_sli_events_total[1h]))' }
+      - { record: "slo:sli_bad:ratio_rate2h",  expr: 'sum by (slo) (rate(shopflow_sli_events_total{result="bad"}[2h]))  / sum by (slo) (rate(shopflow_sli_events_total[2h]))' }
+      - { record: "slo:sli_bad:ratio_rate6h",  expr: 'sum by (slo) (rate(shopflow_sli_events_total{result="bad"}[6h]))  / sum by (slo) (rate(shopflow_sli_events_total[6h]))' }
+      - { record: "slo:sli_bad:ratio_rate1d",  expr: 'sum by (slo) (rate(shopflow_sli_events_total{result="bad"}[1d]))  / sum by (slo) (rate(shopflow_sli_events_total[1d]))' }
+      - { record: "slo:sli_bad:ratio_rate3d",  expr: 'sum by (slo) (rate(shopflow_sli_events_total{result="bad"}[3d]))  / sum by (slo) (rate(shopflow_sli_events_total[3d]))' }
+      - { record: "slo:sli_bad:increase1h", expr: 'sum by (slo) (increase(shopflow_sli_events_total{result="bad"}[1h]))' }
+      - { record: "slo:sli_bad:increase6h", expr: 'sum by (slo) (increase(shopflow_sli_events_total{result="bad"}[6h]))' }
+      - { record: "slo:sli_bad:increase1d", expr: 'sum by (slo) (increase(shopflow_sli_events_total{result="bad"}[1d]))' }
+      - { record: "slo:sli_bad:increase3d", expr: 'sum by (slo) (increase(shopflow_sli_events_total{result="bad"}[3d]))' }
+
+  # The long window says that it matters, the short one that it still goes on. And at least 10 bad events: at night, one failed checkout of
+  # 20 is a burn rate of 50, and no reason to get up.
+  - name: slo-alerts
+    rules:
+      - alert: SloBurnsBudget
+        expr: |
+          slo:sli_bad:ratio_rate1h > on (slo) 14.4 * slo:error_budget:ratio
+            and on (slo) slo:sli_bad:ratio_rate5m > on (slo) 14.4 * slo:error_budget:ratio
+            and on (slo) slo:sli_bad:increase1h >= 10
+        labels: { severity: page, window: 1h }
+        annotations: { summary: "{{ $labels.slo }}: 2% of the 30-day budget spent within 1 hour", runbook: "docs/runbook.md#sloburnsbudget" }
+      - alert: SloBurnsBudget
+        expr: |
+          slo:sli_bad:ratio_rate6h > on (slo) 6 * slo:error_budget:ratio
+            and on (slo) slo:sli_bad:ratio_rate30m > on (slo) 6 * slo:error_budget:ratio
+            and on (slo) slo:sli_bad:increase6h >= 10
+        labels: { severity: page, window: 6h }
+        annotations: { summary: "{{ $labels.slo }}: 5% of the 30-day budget spent within 6 hours", runbook: "docs/runbook.md#sloburnsbudget" }
+      - alert: SloBurnsBudget
+        expr: |
+          slo:sli_bad:ratio_rate1d > on (slo) 3 * slo:error_budget:ratio
+            and on (slo) slo:sli_bad:ratio_rate2h > on (slo) 3 * slo:error_budget:ratio
+            and on (slo) slo:sli_bad:increase1d >= 10
+        labels: { severity: ticket, window: 1d }
+        annotations: { summary: "{{ $labels.slo }}: 10% of the 30-day budget spent within 1 day", runbook: "docs/runbook.md#sloburnsbudget" }
+      - alert: SloBurnsBudget
+        expr: |
+          slo:sli_bad:ratio_rate3d > on (slo) slo:error_budget:ratio
+            and on (slo) slo:sli_bad:ratio_rate6h > on (slo) slo:error_budget:ratio
+            and on (slo) slo:sli_bad:increase3d >= 10
+        labels: { severity: ticket, window: 3d }
+        annotations: { summary: "{{ $labels.slo }}: 10% of the 30-day budget spent within 3 days", runbook: "docs/runbook.md#sloburnsbudget" }
+
+      # A dead service sends no errors: the ratio is then "no value", which is not greater than anything, and everything above is silent.
+      - alert: SloNoData
+        expr: slo:error_budget:ratio unless on (slo) sum by (slo) (count_over_time(shopflow_sli_events_total[5m]))
+        for: 2m                                  # so that the start of the whole system is not an alert
+        labels: { severity: page }
+        annotations: { summary: "{{ $labels.slo }}: nobody has told us anything for 5 minutes", runbook: "docs/runbook.md#slonodata" }

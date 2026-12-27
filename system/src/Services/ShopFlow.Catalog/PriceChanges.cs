@@ -1,3 +1,4 @@
+using Polly;
 using ShopFlow.Catalog.Caching;
 using StackExchange.Redis;
 
@@ -43,6 +44,7 @@ public sealed class PriceChanges(ProductStore products, StalePages pages, RedisC
     private async Task<bool> TryAsync(Func<Task> action)
     {
         try { await action().WaitAsync(settings.RedisTimeout); return true; }
-        catch (Exception ex) when (ex is RedisException or TimeoutException) { metrics.RedisFailed(); return false; }
+        // The last one is the pipeline in GuardedRedis: out of time, or the circuit is open.
+        catch (Exception ex) when (ex is RedisException or TimeoutException or ExecutionRejectedException) { metrics.RedisFailed(); return false; }
     }
 }

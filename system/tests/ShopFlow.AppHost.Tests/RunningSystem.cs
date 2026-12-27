@@ -10,7 +10,7 @@ using ShopFlow.Tests;
 
 namespace ShopFlow.AppHost.Tests;
 
-/// <summary>The real AppHost, started once for all tests: seven containers and nine processes on random ports.</summary>
+/// <summary>The real AppHost, started once for all tests: 13 containers and nine processes on random ports.</summary>
 public sealed class RunningSystem : IAsyncLifetime
 {
     private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(4);
@@ -59,7 +59,10 @@ public sealed class RunningSystem : IAsyncLifetime
 
     public async Task<Uri> BrokerAsync(CancellationToken ct) => new((await _app.GetConnectionStringAsync("rabbitmq", ct))!);
 
-    public string KafkaAddress => _app.GetEndpoint("kafka", "client").Authority;
+    public string KafkaAddress => $"127.0.0.1:{_app.GetEndpoint("kafka", "client").Port}";
+
+    /// <summary>One of the containers that watch: tempo, prometheus, alertmanager.</summary>
+    public HttpClient Watcher(string name) => _app.CreateHttpClient(name, "http");
 
     /// <summary>Freezes a container: it accepts connections and never answers, like a server behind a broken network. Dispose = it goes on.</summary>
     public async Task<IAsyncDisposable> FreezeAsync(string container, CancellationToken ct)

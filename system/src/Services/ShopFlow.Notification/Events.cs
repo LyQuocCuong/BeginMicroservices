@@ -1,3 +1,4 @@
+using ShopFlow.ServiceDefaults.Telemetry;
 using Wolverine.Attributes;
 
 namespace ShopFlow.Notification;
@@ -21,6 +22,7 @@ public sealed class OrderEventsHandler(NotificationStore notifications, ILogger<
 
     private async Task SendAsync(Notification message, CancellationToken ct)
     {
+        ServiceTelemetry.ThisIsAbout(message.OrderId);
         if (await notifications.SendOnceAsync(message, ct))
             log.LogInformation("Sent '{Kind}' for order {OrderId}", message.Kind, message.OrderId);
     }

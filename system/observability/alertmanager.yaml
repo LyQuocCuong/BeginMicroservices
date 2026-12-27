@@ -1,0 +1,25 @@
+# Which alert may wake somebody up? This file is the answer (Lab 21).
+route:
+  receiver: tickets                              # whatever nobody thought about waits until the morning
+  group_by: [alertname, slo, service_name]       # one problem, one message - not one per rule or per instance
+  group_wait: 10s
+  group_interval: 5m
+  repeat_interval: 4h                            # still burning? say it again, but not every minute
+  routes:
+    - matchers: [severity="page"]
+      receiver: pager
+    - matchers: [severity="heartbeat"]
+      receiver: heartbeat
+      repeat_interval: 5m
+
+# Somebody is up already. The ticket about the same promise can wait until this is over.
+inhibit_rules:
+  - source_matchers: [severity="page"]
+    target_matchers: [severity="ticket"]
+    equal: [slo]
+
+# Nobody is connected here: on a laptop, the page of Alertmanager is the phone. In real life: PagerDuty, Opsgenie, Slack, Jira.
+receivers:
+  - name: pager
+  - name: tickets
+  - name: heartbeat

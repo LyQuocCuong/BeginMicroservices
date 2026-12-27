@@ -4,7 +4,9 @@ using ShopFlow.Fulfilment;
 using ShopFlow.Messaging;
 using ShopFlow.ServiceDefaults;
 using ShopFlow.ServiceDefaults.Identity;
+using OpenTelemetry.Trace;
 using Temporalio.Client;
+using Temporalio.Extensions.OpenTelemetry;
 using Wolverine.ErrorHandling;
 
 // Orders in instalments: a person decides, and that can take three days (Lab 15). No database: the state lives in Temporal.
@@ -29,7 +31,10 @@ var temporal = builder.Configuration.GetConnectionString("temporal") ?? throw ne
 builder.Services.AddSingleton<ITemporalClient>(services => TemporalClient.CreateLazy(new(temporal)
 {
     Namespace = "default", LoggerFactory = services.GetRequiredService<ILoggerFactory>(),
+    Interceptors = [new TracingInterceptor()],   // the trace of the order goes on after three days of waiting: Temporal keeps its id with the workflow
 }));
+builder.Services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddSource(
+    TracingInterceptor.ClientSource.Name, TracingInterceptor.WorkflowsSource.Name, TracingInterceptor.ActivitiesSource.Name));
 builder.Services.AddSingleton<FulfilmentDesk>();
 builder.Services.AddScoped<FulfilmentActivities>();
 builder.Services.AddHostedService<FulfilmentWorker>();

@@ -6,6 +6,7 @@ using ShopFlow.Messaging;
 using ShopFlow.Ordering;
 using ShopFlow.ServiceDefaults;
 using ShopFlow.ServiceDefaults.Identity;
+using ShopFlow.ServiceDefaults.Telemetry;
 using Wolverine;
 using Wolverine.ErrorHandling;
 
@@ -32,6 +33,8 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<OrderStore>();
 builder.Services.AddTransient<PlaceOrder>();
 builder.Services.AddTransient<SettleOrder>();
+builder.Services.AddSli(ConfirmationJudge.Slo);
+builder.Services.AddSingleton<ConfirmationJudge>().AddHostedService(services => services.GetRequiredService<ConfirmationJudge>());
 
 // Names, not addresses: "_grpc.catalog" is the endpoint called "grpc" of the service "catalog".
 builder.Services.AddTransient<PriceClient>();

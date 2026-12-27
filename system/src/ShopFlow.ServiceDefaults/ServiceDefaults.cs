@@ -7,10 +7,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using OpenTelemetry;
-using OpenTelemetry.Metrics;
-using OpenTelemetry.Trace;
 using ShopFlow.ServiceDefaults.Identity;
+using ShopFlow.ServiceDefaults.Telemetry;
 
 namespace ShopFlow.ServiceDefaults;
 
@@ -55,35 +53,11 @@ public static class ServiceDefaultsExtensions
         return builder;
     }
 
-    private static void AddTelemetry(this IHostApplicationBuilder builder)
-    {
-        builder.Logging.AddOpenTelemetry(logging =>
-        {
-            logging.IncludeFormattedMessage = true;
-            logging.IncludeScopes = true;
-        });
-
-        var telemetry = builder.Services.AddOpenTelemetry()
-            .WithMetrics(metrics => metrics
-                .AddAspNetCoreInstrumentation()
-                .AddHttpClientInstrumentation()
-                .AddRuntimeInstrumentation()
-                .AddMeter("Npgsql"))
-            .WithTracing(tracing => tracing
-                .AddSource(builder.Environment.ApplicationName, "Npgsql")
-                .AddAspNetCoreInstrumentation(asp => asp.Filter = http => !IsHealthProbe(http))
-                .AddHttpClientInstrumentation());
-
-        // The Aspire AppHost sets this variable; without a collector there is nothing to export to.
-        if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
-            telemetry.UseOtlpExporter();
-    }
-
     public static WebApplication UseServiceDefaults(this WebApplication app)
     {
         var ownBudget = TimeSpan.FromMilliseconds(app.Configuration.GetValue("RequestBudgetMs", 5000));
         // Probes arrive every few seconds: logging them would bury everything else.
-        app.UseWhen(http => !IsHealthProbe(http), branch =>
+        app.UseWhen(http => !ServiceTelemetry.IsHealthProbe(http), branch =>
         {
             branch.UseHttpLogging();
             branch.UseRequestBudget(ownBudget);
@@ -100,6 +74,4 @@ public static class ServiceDefaultsExtensions
         app.MapHealthChecks(ReadyPath, new HealthCheckOptions { Predicate = check => check.Tags.Contains(ReadyTag) }).AllowAnonymous();
         return app;
     }
-
-    private static bool IsHealthProbe(HttpContext http) => http.Request.Path.StartsWithSegments("/health");
 }

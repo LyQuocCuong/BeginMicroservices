@@ -1,4 +1,5 @@
 using ShopFlow.Messaging;
+using ShopFlow.ServiceDefaults.Telemetry;
 
 namespace ShopFlow.Ordering;
 
@@ -23,6 +24,7 @@ public sealed class PlaceOrder(PriceClient prices, InventoryClient inventory, Or
         if (IdempotencyKey.From(customerId, keyHeader, request) is not { } key)
             return Results.Problem($"Send {IdempotencyKey.Header}: a new UUID for every order, the same one when you repeat a request.", statusCode: 400);
 
+        ServiceTelemetry.ThisIsAbout(key.ToOrderId());   // also when it fails: the customer has this trace, but no order yet
         if (await orders.FindByKeyAsync(key, ct) is { } earlier) return Replay(earlier, key, response);
 
         var (quoted, unknown) = await prices.QuoteAsync(request.Lines, ct);

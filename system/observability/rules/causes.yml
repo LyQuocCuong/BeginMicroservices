@@ -1,0 +1,42 @@
+# Things that are about to hurt, or that hurt nobody we can see. Tickets, never a page: whether a customer suffers is said by slo.yml, and a
+# busy thread pool at three in the morning that nobody notices can wait until nine (Labs 21, 23).
+groups:
+  - name: causes
+    rules:
+      # Work waits for a thread. Nearly always somebody blocks threads (.Result, .Wait()); the CPU is idle meanwhile.
+      - alert: ThreadPoolQueue
+        expr: min_over_time(dotnet_thread_pool_queue_length[1m]) > 20
+        for: 1m
+        labels: { severity: ticket }
+        annotations: { summary: "{{ $labels.service_name }}: work has waited for a thread for 2 minutes", runbook: "docs/runbook.md#threadpoolqueue" }
+
+      # A pool that is full and never empties is a leak or a slow database. The next request waits 15 seconds and then fails.
+      - alert: ConnectionPoolFull
+        expr: |
+          sum by (service_name, instance, db_client_connection_pool_name) (db_client_connection_count{db_client_connection_state="used"})
+            / sum by (service_name, instance, db_client_connection_pool_name) (db_client_connection_max) > 0.8
+        for: 2m
+        labels: { severity: ticket }
+        annotations: { summary: "{{ $labels.service_name }}: more than 80% of the database connections are in use", runbook: "docs/runbook.md#connectionpoolfull" }
+
+      # Not "increase": a counter that is born with the value 1 has not grown. Quiet again after a restart, the messages are still there.
+      - alert: DeadLetters
+        expr: sum by (service_name) (wolverine_dead_letter_queue_Messages_total) > 0
+        labels: { severity: ticket }
+        annotations: { summary: "{{ $labels.service_name }} has given up on {{ $value }} messages", runbook: "docs/runbook.md#deadletters" }
+
+      # Every request is fast and green, and "my orders" has stood still since lunch.
+      - alert: HistoryBehind
+        expr: min by (generation) (min_over_time(shopflow_history_lag[5m])) > 0
+        for: 5m
+        labels: { severity: ticket }
+        annotations: { summary: "The order history ({{ $labels.generation }}) has been behind for 10 minutes", runbook: "docs/runbook.md#historybehind" }
+
+  # Who watches the watchman? This alert ALWAYS fires. A service outside of our own network expects it every few minutes and calls us when
+  # it stops coming: then Prometheus or Alertmanager is dead, and silence would mean nothing.
+  - name: meta
+    rules:
+      - alert: Watchdog
+        expr: vector(1)
+        labels: { severity: heartbeat }
+        annotations: { summary: "The way from Prometheus to the phone works", runbook: "docs/runbook.md#watchdog" }

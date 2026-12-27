@@ -8,6 +8,7 @@
     <ProjectReference Include="..\..\src\ShopFlow.AppHost\ShopFlow.AppHost.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="..\..\observability\rules\*.yml" LinkBase="rules" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Shared\ContractFile.cs;..\Shared\Eventually.cs" LinkBase="Shared" />
     <None Include="..\..\contracts\shopflow.asyncapi.yaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

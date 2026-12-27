@@ -2,6 +2,7 @@
   <ItemGroup>
     <PackageReference Include="Temporalio" />
     <PackageReference Include="Temporalio.Extensions.Hosting" />
+    <PackageReference Include="Temporalio.Extensions.OpenTelemetry" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\ShopFlow.Messaging\ShopFlow.Messaging.csproj" />

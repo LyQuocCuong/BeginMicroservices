@@ -1,6 +1,8 @@
 using System.Diagnostics;
+using System.Text;
 using Confluent.Kafka;
 using MongoDB.Driver;
+using ShopFlow.ServiceDefaults.Telemetry;
 
 namespace ShopFlow.OrderHistory;
 
@@ -77,6 +79,7 @@ public sealed class OrderFeed(string kafka, string topic, string generation, Ord
     private bool TryFinishBatch(IConsumer<string, byte[]> consumer)
     {
         if (_batch.Count == 0) return true;
+        using var processing = MessageTrace.StartBatch(topic, [.. _batch.Select(TraceOf)]);
         try
         {
             List<OrderChanged> events = [];
@@ -92,12 +95,16 @@ public sealed class OrderFeed(string kafka, string topic, string generation, Ord
         catch (Exception e) when (e is MongoException or TimeoutException)
         {
             log.LogWarning("{Count} events of {Generation} are not saved, trying again: {Reason}", _batch.Count, generation, e.Message);
+            processing?.SetStatus(ActivityStatusCode.Error, e.Message);
             return false;
         }
         Commit(consumer);
         _batch.Clear();
         return true;
     }
+
+    private static string? TraceOf(ConsumeResult<string, byte[]> message) =>
+        message.Message.Headers is { } headers && headers.TryGetLastBytes(MessageTrace.Header, out var trace) ? Encoding.ASCII.GetString(trace) : null;
 
     /// <summary>
     /// Tried once, never repeated. Saved but not committed costs nothing: the events come again and change nothing. Repeating it here

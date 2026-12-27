@@ -15,10 +15,12 @@
     <ProjectReference Include="..\..\src\Services\ShopFlow.Fulfilment\ShopFlow.Fulfilment.csproj" />
     <ProjectReference Include="..\..\src\Services\ShopFlow.Inventory\ShopFlow.Inventory.csproj" />
     <ProjectReference Include="..\..\src\Services\ShopFlow.OrderHistory\ShopFlow.OrderHistory.csproj" />
+    <ProjectReference Include="..\..\src\Services\ShopFlow.Ordering\ShopFlow.Ordering.csproj" Aliases="ordering" />   <!-- Catalog and Ordering both have the types of catalog.proto -->
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\Shared\ServiceHost.cs;..\Shared\TestIdentity.cs;..\Shared\Eventually.cs" LinkBase="Shared" />
+    <Compile Include="..\Shared\ServiceHost.cs;..\Shared\TestIdentity.cs;..\Shared\Eventually.cs;..\Shared\Measurements.cs" LinkBase="Shared" />
     <None Include="..\..\keycloak\shopflow-realm.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\observability\**\*.y*ml" LinkBase="observability" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Histories\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

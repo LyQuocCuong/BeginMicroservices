@@ -1,0 +1,79 @@
+# The real rules in the real PromQL engine, with time that takes no time. Every "x" in a series is one minute. AlertRuleTests runs this file.
+rule_files: [/rules/slo.yml, /rules/causes.yml]
+evaluation_interval: 1m
+
+tests:
+  - name: a normal day is quiet
+    interval: 1m
+    input_series:
+      - { series: 'shopflow_sli_events_total{slo="checkout",result="good"}', values: '0+10000x1500' }
+      - { series: 'shopflow_sli_events_total{slo="checkout",result="bad"}', values: '0+2x1500' }
+      - { series: 'shopflow_sli_events_total{slo="confirmation",result="good"}', values: '0+10000x1500' }
+      - { series: 'shopflow_sli_events_total{slo="confirmation",result="bad"}', values: '0+20x1500' }
+      - { series: 'dotnet_thread_pool_queue_length{service_name="ordering",instance="a"}', values: '0+0x1500' }
+      - { series: 'db_client_connection_count{service_name="ordering",instance="a",db_client_connection_pool_name="p",db_client_connection_state="used"}', values: '5+0x1500' }
+      - { series: 'db_client_connection_max{service_name="ordering",instance="a",db_client_connection_pool_name="p"}', values: '25+0x1500' }
+      - { series: 'shopflow_history_lag{generation="v1"}', values: '0 3 0 7 0+0x1500' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertstate="firing",alertname!="Watchdog"}) or vector(0)', eval_time: 1d, exp_samples: [{ labels: '{}', value: 0 }] }
+      - { expr: 'count(ALERTS{alertstate="firing",alertname="Watchdog"})', eval_time: 1d, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: two minutes without a single checkout call somebody, about the checkout only, and it is over soon
+    interval: 1m
+    input_series:
+      - { series: 'shopflow_sli_events_total{slo="checkout",result="good"}', values: '0+600x1440 864000x2 864600+600x120' }
+      - { series: 'shopflow_sli_events_total{slo="checkout",result="bad"}', values: '0+0x1440 600 1200 1200x121' }
+      - { series: 'shopflow_sli_events_total{slo="confirmation",result="good"}', values: '0+600x1564' }
+      - { series: 'shopflow_sli_events_total{slo="confirmation",result="bad"}', values: '0+0x1564' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertstate="firing",severity="page"}) or vector(0)', eval_time: 1440m, exp_samples: [{ labels: '{}', value: 0 }] }
+      - { expr: 'count by (slo) (ALERTS{alertstate="firing",severity="page",window="1h"})', eval_time: 1442m, exp_samples: [{ labels: '{slo="checkout"}', value: 1 }] }
+      - { expr: 'count(ALERTS{alertstate="firing",severity="page",window="1h"}) or vector(0)', eval_time: 1450m, exp_samples: [{ labels: '{}', value: 0 }] }
+
+  # 5% late orders: 50 times the budget of the checkout, but only 5 times that of the confirmation. Each promise has its own limit.
+  - name: the limit belongs to the promise
+    interval: 1m
+    input_series:
+      - { series: 'shopflow_sli_events_total{slo="confirmation",result="good"}', values: '0+950x1500' }
+      - { series: 'shopflow_sli_events_total{slo="confirmation",result="bad"}', values: '0+50x1500' }
+      - { series: 'shopflow_sli_events_total{slo="checkout",result="good"}', values: '0+1000x1500' }
+      - { series: 'shopflow_sli_events_total{slo="checkout",result="bad"}', values: '0+0x1500' }
+    promql_expr_test:
+      - { expr: 'count by (slo, severity) (ALERTS{alertstate="firing",alertname="SloBurnsBudget",window="1d"})', eval_time: 1500m, exp_samples: [{ labels: '{slo="confirmation",severity="ticket"}', value: 1 }] }
+      - { expr: 'count(ALERTS{alertstate="firing",severity="page"}) or vector(0)', eval_time: 1500m, exp_samples: [{ labels: '{}', value: 0 }] }
+
+  - name: three errors in an empty shop are no reason to get up
+    interval: 1m
+    input_series:
+      - { series: 'shopflow_sli_events_total{slo="checkout",result="good"}', values: '0+1x600 600x3 601+1x100' }
+      - { series: 'shopflow_sli_events_total{slo="checkout",result="bad"}', values: '0+0x600 1+1x2 3x101' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertstate="firing",alertname="SloBurnsBudget"}) or vector(0)', eval_time: 604m, exp_samples: [{ labels: '{}', value: 0 }] }
+
+  - name: a gateway that is dead and says nothing is not a healthy one
+    interval: 1m
+    input_series:
+      - { series: 'shopflow_sli_events_total{slo="checkout",result="good"}', values: '0+600x60 _x60' }
+      - { series: 'shopflow_sli_events_total{slo="confirmation",result="good"}', values: '0+600x120' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertstate="firing",alertname="SloNoData"}) or vector(0)', eval_time: 60m, exp_samples: [{ labels: '{}', value: 0 }] }
+      - { expr: 'count by (slo, severity) (ALERTS{alertstate="firing",alertname="SloNoData"})', eval_time: 70m, exp_samples: [{ labels: '{slo="checkout",severity="page"}', value: 1 }] }
+
+  - name: causes make a ticket, once they last
+    interval: 1m
+    input_series:
+      - { series: 'dotnet_thread_pool_queue_length{service_name="ordering",instance="a"}', values: '0x9 500 0x9 80x60' }                      # one spike, then a real one from minute 21
+      - { series: 'db_client_connection_count{service_name="payment",instance="a",db_client_connection_pool_name="requests",db_client_connection_state="used"}', values: '25x60' }
+      - { series: 'db_client_connection_count{service_name="payment",instance="a",db_client_connection_pool_name="requests",db_client_connection_state="idle"}', values: '0x60' }
+      - { series: 'db_client_connection_max{service_name="payment",instance="a",db_client_connection_pool_name="requests"}', values: '25x60' }
+      - { series: 'db_client_connection_count{service_name="payment",instance="a",db_client_connection_pool_name="messaging",db_client_connection_state="used"}', values: '1x60' }
+      - { series: 'db_client_connection_max{service_name="payment",instance="a",db_client_connection_pool_name="messaging"}', values: '25x60' }
+      - { series: 'wolverine_dead_letter_queue_Messages_total{service_name="ordering",message_type="x"}', values: '_x30 1x30' }               # born with a 1: "increase" would not see it
+      - { series: 'shopflow_history_lag{generation="v1"}', values: '40+10x60' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertstate="firing",alertname="ThreadPoolQueue"}) or vector(0)', eval_time: 15m, exp_samples: [{ labels: '{}', value: 0 }] }
+      - { expr: 'count by (alertname, service_name, db_client_connection_pool_name, generation) (ALERTS{alertstate="firing",severity="ticket"})', eval_time: 25m, exp_samples: [
+            { labels: '{alertname="ThreadPoolQueue",service_name="ordering"}', value: 1 },
+            { labels: '{alertname="ConnectionPoolFull",service_name="payment",db_client_connection_pool_name="requests"}', value: 1 },
+            { labels: '{alertname="HistoryBehind",generation="v1"}', value: 1 }] }
+      - { expr: 'count by (service_name) (ALERTS{alertstate="firing",alertname="DeadLetters"})', eval_time: 35m, exp_samples: [{ labels: '{service_name="ordering"}', value: 1 }] }

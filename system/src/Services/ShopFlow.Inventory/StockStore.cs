@@ -1,4 +1,5 @@
 using Npgsql;
+using ShopFlow.ServiceDefaults.Telemetry;
 
 namespace ShopFlow.Inventory;
 
@@ -29,6 +30,7 @@ public sealed class StockStore(NpgsqlDataSource db)
     /// <summary>All lines or none. False: not enough stock, or this order was already cancelled.</summary>
     public async Task<bool> ReserveAsync(Guid orderId, IReadOnlyList<StockLine> lines, CancellationToken ct)
     {
+        ServiceTelemetry.ThisIsAbout(orderId);
         await using var connection = await db.OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
 
@@ -58,6 +60,7 @@ public sealed class StockStore(NpgsqlDataSource db)
 
     public async Task ReleaseAsync(Guid orderId, CancellationToken ct)
     {
+        ServiceTelemetry.ThisIsAbout(orderId);
         await using var command = db.CreateCommand("""
             WITH released AS (UPDATE reservations SET released = true WHERE order_id = $1 AND NOT released RETURNING skus, quantities)
             UPDATE stock SET available = available + line.quantity

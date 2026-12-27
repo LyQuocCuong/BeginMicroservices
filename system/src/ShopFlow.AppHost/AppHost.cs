@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using Aspire.Hosting.Dotnet;
+using Microsoft.Extensions.Configuration;
 
 // dotnet run --project src/ShopFlow.AppHost   → the whole of ShopFlow, plus the dashboard.
 var builder = DistributedApplication.CreateBuilder(args);
@@ -25,7 +26,10 @@ var keycloak = builder.AddContainer("keycloak", "quay.io/keycloak/keycloak", "26
     .WithBindMount("../../keycloak", "/opt/keycloak/data/import", isReadOnly: true)
     .WithHttpEndpoint(port: 5507, targetPort: 8080).WithHttpHealthCheck("/realms/shopflow")
     .WithContainerRuntimeArgs("--memory", "1g");
-var kafkaAddress = ReferenceExpression.Create($"{kafka.GetEndpoint("client").Property(EndpointProperty.HostAndPort)}");
+// What WE need to see it work (Lab 20). The shop never waits for it. Observability=false: about 800 MB less, and the telemetry goes to
+// the dashboard of Aspire instead.
+var collector = builder.Configuration.GetValue("Observability", true) ? AddObservability() : null;
+var kafkaAddress = ReferenceExpression.Create($"127.0.0.1:{kafka.GetEndpoint("client").Property(EndpointProperty.Port)}");
 
 // WithReference between services is service discovery only. No WaitFor on a neighbour, RabbitMQ or Keycloak: in production nobody
 // starts things in a nice order either, and every service copes with that by itself.
@@ -67,9 +71,50 @@ AddService("gateway", "ShopFlow.Gateway")
 
 builder.Build().Run();
 
-IResourceBuilder<DotnetProjectResource> AddService(string name, string project) =>
-    builder.AddDotnetProject(name, $"../Services/{project}/{project}.csproj").WithHttpHealthCheck("/health/ready")
+IResourceBuilder<DotnetProjectResource> AddService(string name, string project)
+{
+    var service = builder.AddDotnetProject(name, $"../Services/{project}/{project}.csproj").WithHttpHealthCheck("/health/ready")
         .WithEnvironment("Auth__Authority", ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/shopflow"));
+    return collector is null ? service : service
+        .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", collector.GetEndpoint("otlp"))
+        .WithEnvironment("OTEL_METRIC_EXPORT_INTERVAL", "5000");   // Aspire asks for every second: nine services, and nobody looks that often
+}
+
+// One address for the services, five stores and pages behind it. None of them keeps anything: a month of history needs volumes, and in
+// production other people's machines.
+IResourceBuilder<ContainerResource> AddObservability()
+{
+    const string Files = "../../observability";
+    var tempo = builder.AddContainer("tempo", "grafana/tempo", "3.1.2").WithArgs("-config.file=/etc/tempo.yaml")
+        .WithBindMount($"{Files}/tempo.yaml", "/etc/tempo.yaml", isReadOnly: true)
+        .WithHttpEndpoint(targetPort: 3200).WithContainerRuntimeArgs("--memory", "700m");
+    var loki = builder.AddContainer("loki", "grafana/loki", "3.7.11").WithArgs("-config.file=/etc/loki.yaml")
+        .WithBindMount($"{Files}/loki.yaml", "/etc/loki.yaml", isReadOnly: true)
+        .WithHttpEndpoint(targetPort: 3100).WithContainerRuntimeArgs("--memory", "500m");
+    builder.AddContainer("alertmanager", "prom/alertmanager", "v0.35.1").WithArgs("--config.file=/etc/alertmanager.yaml")
+        .WithBindMount($"{Files}/alertmanager.yaml", "/etc/alertmanager.yaml", isReadOnly: true)
+        .WithHttpEndpoint(port: 5510, targetPort: 9093).WithContainerRuntimeArgs("--memory", "200m");
+    // Nobody is scraped: the Collector pushes. The receiver and the exemplars are off by default.
+    var prometheus = builder.AddContainer("prometheus", "prom/prometheus", "v3.17.0")
+        .WithArgs("--config.file=/etc/prometheus/prometheus.yaml", "--web.enable-otlp-receiver", "--enable-feature=exemplar-storage")
+        .WithBindMount($"{Files}/prometheus.yaml", "/etc/prometheus/prometheus.yaml", isReadOnly: true)
+        .WithBindMount($"{Files}/rules", "/etc/prometheus/rules", isReadOnly: true)
+        .WithHttpEndpoint(port: 5509, targetPort: 9090).WithHttpHealthCheck("/-/ready").WithContainerRuntimeArgs("--memory", "700m");
+    builder.AddContainer("grafana", "grafana/grafana", "13.4.1")
+        .WithEnvironment("GF_AUTH_ANONYMOUS_ENABLED", "true").WithEnvironment("GF_AUTH_ANONYMOUS_ORG_ROLE", "Admin")   // a laptop only
+        .WithEnvironment("GF_AUTH_DISABLE_LOGIN_FORM", "true")
+        .WithEnvironment("GF_ANALYTICS_REPORTING_ENABLED", "false").WithEnvironment("GF_ANALYTICS_CHECK_FOR_UPDATES", "false")
+        .WithEnvironment("GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES", "false").WithEnvironment("GF_NEWS_NEWS_FEED_ENABLED", "false")
+        .WithEnvironment("GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH", "/dashboards/shopflow.json")
+        .WithBindMount($"{Files}/grafana/provisioning", "/etc/grafana/provisioning", isReadOnly: true)
+        .WithBindMount($"{Files}/grafana/dashboards", "/dashboards", isReadOnly: true)
+        .WithHttpEndpoint(port: 5508, targetPort: 3000).WithHttpHealthCheck("/api/health").WithContainerRuntimeArgs("--memory", "700m");
+    return builder.AddContainer("collector", "otel/opentelemetry-collector-contrib", "0.167.0").WithArgs("--config=/etc/otelcol/collector.yaml")
+        .WithBindMount($"{Files}/collector.yaml", "/etc/otelcol/collector.yaml", isReadOnly: true)
+        .WithHttpEndpoint(targetPort: 4317, name: "otlp").WithHttpEndpoint(targetPort: 8888, name: "metrics")
+        .WithContainerRuntimeArgs("--memory", "500m")
+        .WaitForStart(tempo).WaitForStart(loki).WaitForStart(prometheus);
+}
 
 IResourceBuilder<DotnetProjectResource> WithDatabase(IResourceBuilder<DotnetProjectResource> service)
 {
@@ -94,7 +139,7 @@ IResourceBuilder<ContainerResource> AddKafka()
         .WithEnvironment("KAFKA_PROCESS_ROLES", "broker,controller")
         .WithEnvironment("KAFKA_CONTROLLER_QUORUM_VOTERS", "1@localhost:9093")
         .WithEnvironment("KAFKA_LISTENERS", "INTERNAL://:19092,CLIENT://:9092,CONTROLLER://:9093")
-        .WithEnvironment("KAFKA_ADVERTISED_LISTENERS", () => $"INTERNAL://localhost:19092,CLIENT://localhost:{port}")
+        .WithEnvironment("KAFKA_ADVERTISED_LISTENERS", () => $"INTERNAL://localhost:19092,CLIENT://127.0.0.1:{port}")   // not "localhost": Windows tries ::1 first, where Docker does not listen, and that costs 2 seconds each time
         .WithEnvironment("KAFKA_LISTENER_SECURITY_PROTOCOL_MAP", "INTERNAL:PLAINTEXT,CLIENT:PLAINTEXT,CONTROLLER:PLAINTEXT")
         .WithEnvironment("KAFKA_INTER_BROKER_LISTENER_NAME", "INTERNAL")
         .WithEnvironment("KAFKA_CONTROLLER_LISTENER_NAMES", "CONTROLLER")

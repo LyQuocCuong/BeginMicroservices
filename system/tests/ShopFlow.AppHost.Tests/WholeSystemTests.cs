@@ -11,7 +11,7 @@ namespace ShopFlow.AppHost.Tests;
 /// (connection strings, names, queues, health checks) that no other test can see. They run one after the other.
 /// </summary>
 [Trait("Category", "Integration")]
-public sealed class WholeSystemTests(RunningSystem system) : IClassFixture<RunningSystem>
+public sealed partial class WholeSystemTests(RunningSystem system) : IClassFixture<RunningSystem>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

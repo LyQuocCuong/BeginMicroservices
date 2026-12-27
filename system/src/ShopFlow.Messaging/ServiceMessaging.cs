@@ -25,7 +25,7 @@ public static class ServiceMessaging
     /// <param name="configure">What this service publishes, and which queues it reads with which handlers.</param>
     public static void AddServiceMessaging(this IHostApplicationBuilder builder, string service, Action<WolverineOptions> configure)
     {
-        var database = Required(builder.Configuration, ServiceDatabaseExtensions.ConnectionName);
+        var database = ServiceDatabaseExtensions.DatabaseConnection(builder.Configuration, "messaging");
         builder.AddMessaging(service, database, opts =>
         {
             // Any number of replicas: they share the queue, and what a dead one left in the database a living one takes over.

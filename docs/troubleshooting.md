@@ -155,3 +155,4 @@
 | `kubectl` không nối được cluster kind sau khi khởi động lại máy | Windows giữ chỗ dải cổng động | Ghim `networking.apiServerPort` ở cổng thấp | 25 |
 | `WebApplicationFactory.UseKestrel(0)` vẫn nghe cổng 5000 | Số 0 không được hiểu là cổng ngẫu nhiên | `UseKestrel(o => o.Listen(IPAddress.Loopback, 0))` | 25 |
 | Script đo báo 0 lỗi dù đợt deploy không hề chạy | Script không kiểm mã thoát của `kubectl` | Kiểm mã thoát mọi lệnh, cluster không tới được thì dừng | 25 |
+| Script PowerShell 5.1 dừng với `NativeCommandError` dù lệnh thành công | `2>$null` trên lệnh ngoài, cộng `ErrorActionPreference = Stop` | Bỏ chuyển hướng stderr, kiểm `$LASTEXITCODE` | 25 |

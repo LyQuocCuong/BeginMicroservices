@@ -136,12 +136,14 @@ Với 3 replica, mặc định 25% cũng ra đúng 0 và 1 (một cái làm trò
 
 | Cấu hình | Số đơn | Mất | Lỗi chính |
 |---|---|---|---|
-| `start/` | 5.002 | **716 (14,3%)** | 599 lỗi `500`, còn lại là `refused`, `reset`, `503` |
+| `start/` (2 lần) | 5.002 / 7.502 | **716 / 733** (14,3% / 9,8%) | khoảng 600 lỗi `500`, còn lại là `refused`, `reset`, `503` |
 | + readiness, `minReadySeconds: 5` | 5.002 | **66 (1,3%)** | `connection reset`, `503 connection termination` |
 | + graceful shutdown | 5.002 | **1** | `connection refused` |
 | Như trên, bỏ `minReadySeconds` (2 lần) | 5.001 / 5.000 | **39 / 38** | `connection refused` |
 | + `preStop`, vẫn không `minReadySeconds` | 5.001 | **0** | |
-| `solution/` (2 lần) | 7.502 / 7.502 | **0 / 0** | |
+| `solution/` (4 lần) | 30.008 | **0** | |
+
+Hãy nhìn **số đơn mất**, đừng nhìn phần trăm: một lần deploy mất chừng ấy đơn dù đo 50 hay 75 giây, đo càng lâu phần trăm càng đẹp. `lab.ps1` hiện đo 75 giây.
 
 Dòng 3 và 4 đáng nghĩ. Không có `preStop` mà chỉ mất 1 đơn, trông như đã xong. Thật ra `minReadySeconds` **che** lỗi: kube-proxy gom thay đổi trong 1 giây, và khi các thay đổi cách xa nhau thì nó cập nhật gần như ngay. Đó là may mắn về thời điểm, không phải cách sửa. Cách sửa là `preStop`.
 
@@ -151,9 +153,9 @@ Dòng 3 và 4 đáng nghĩ. Không có `preStop` mà chỉ mất 1 đơn, trông
 |---|---|---|
 | `start/`, cả 3 pod chung một node | 7.501 | **774 (10,3%)** |
 | `solution/` bỏ PDB, cả 3 pod chung một node (2 lần) | 7.502 / 7.501 | **225 / 224 (3,0%)**, chỉ ở lối qua gateway |
-| `solution/`, 7 lần | 52.511 | **0** |
+| `solution/`, 8 lần | 60.013 | **0** |
 
-Bảy lần 0 lỗi không chứng minh được là *không bao giờ* lỗi. Với `preStop` 5 giây, tôi gặp 1 đơn mất trong 3 lần drain; đó là lý do chọn 10. Cluster lớn hơn thì tin đi chậm hơn, hãy đo ở chỗ của bạn.
+Tám lần 0 lỗi không chứng minh được là *không bao giờ* lỗi. Với `preStop` 5 giây, tôi gặp 1 đơn mất trong 3 lần drain; đó là lý do chọn 10. Cluster lớn hơn thì tin đi chậm hơn, hãy đo ở chỗ của bạn.
 
 **Vì sao thiếu PDB thì chỉ khách qua gateway bị lỗi?** Ba pod cũ cùng rời đi, ba pod mới chưa nạp xong bảng giá: trong khoảng 6 giây **không pod nào sẵn sàng**. kube-proxy khi đó dùng tạm các pod đang rời đi nhưng còn trả lời được, nên không mất đơn nào. Envoy thì rơi vào **panic mode**: khi dưới 50% pod khoẻ, nó bỏ qua tình trạng sức khoẻ và chia đều cho *mọi* pod, kể cả pod chưa sẵn sàng (bộ đếm `lb_healthy_panic` nhảy lên 347 và 372 ở hai Envoy). Lỗi khách thấy là `500 The price list is not loaded yet.`, **dù readiness probe đã đúng**. Panic mode có lý do tồn tại: nếu nhiều pod cùng bị coi là yếu, dồn hết khách vào pod cuối cùng sẽ giết luôn nó. Đừng tắt vội; hãy giữ để không bao giờ rơi vào đó, tức là đặt PDB.
 
@@ -281,7 +283,7 @@ Bảo vệ khi có người *xin* đuổi pod qua Eviction API: drain, nâng c�
 Thường là chưa. Tôi hỏi: ai trực cluster, có cần operator hay service mesh không, có chạy nhiều cloud không. Nếu đều không thì Azure Container Apps cho revision, chia traffic và scale về 0 mà không phải nuôi cluster. App vẫn là container nên sau này chuyển sang AKS không khó.
 </details>
 
-**STAR mẫu:** *S* — mỗi lần release service đặt hàng trên Kubernetes, khoảng 14% đơn trong lúc deploy bị lỗi, nên team phải deploy ban đêm. *T* — release giữa ngày, không mất đơn nào. *A* — dựng tải k6 chạy song song với deploy để tái hiện, phân loại lỗi thành ba nhóm theo thông báo, bịt từng nhóm bằng readiness, graceful shutdown và `preStop`, mỗi bước đo lại một lần; sau đó thử cả bảo trì node và phát hiện controller của gateway chỉ có một bản. *R* — từ 716 đơn mất trên 5.002 xuống 0 trên 7.502 khi release, và 0 trên 52.511 qua bảy lần bảo trì node. (Đây là số của lab, trên laptop. Khi phỏng vấn hãy nói đúng như vậy, hoặc dùng số của bạn.)
+**STAR mẫu:** *S* — mỗi lần release service đặt hàng trên Kubernetes, mất hơn 700 đơn dù tải chỉ 100 đơn mỗi giây, nên team phải deploy ban đêm. *T* — release giữa ngày, không mất đơn nào. *A* — dựng tải k6 chạy song song với deploy để tái hiện, phân loại lỗi thành ba nhóm theo thông báo, bịt từng nhóm bằng readiness, graceful shutdown và `preStop`, mỗi bước đo lại một lần; sau đó thử cả bảo trì node và phát hiện controller của gateway chỉ có một bản. *R* — từ hơn 700 đơn mất mỗi lần release xuống 0 trong bốn lần release (30.008 đơn), và 0 trên 60.013 qua tám lần bảo trì node. (Đây là số của lab, trên laptop. Khi phỏng vấn hãy nói đúng như vậy, hoặc dùng số của bạn.)
 
 ## 📚 Đọc thêm
 
@@ -319,7 +321,7 @@ Làm [QUIZ.md](QUIZ.md) sau khi xong lab: 30 câu, đạt từ 25.
 
 ## Dọn dẹp
 
-Nghỉ giữa chừng thì dừng ba node, lần sau `docker start` lại (đợi khoảng một phút):
+Nghỉ giữa chừng thì dừng ba node, lần sau `docker start` lại. Đợi 1–3 phút, tới khi `curl.exe -X POST http://localhost:22500/orders` trả lời:
 
 ```powershell
 docker stop sf25-control-plane sf25-worker sf25-worker2

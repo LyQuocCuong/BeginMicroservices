@@ -42,7 +42,7 @@ function Watch-Orders([int]$seconds, [scriptblock]$event) {
 
 switch ($Command) {
     "up" {
-        if (@(& $kind get clusters 2>$null) -notcontains "sf25") {
+        if (-not (docker ps -aq --filter "label=io.x-k8s.kind.cluster=sf25")) {
             Invoke-Checked { & $kind create cluster --config "$root\k8s\cluster.yaml" --image $node --kubeconfig $env:KUBECONFIG --wait 120s }
         } else { Invoke-Checked { & $kind export kubeconfig --name sf25 --kubeconfig $env:KUBECONFIG } }
         # Two controllers: with one, an Envoy whose controller has just been evicted keeps sending orders to pods that are gone.
@@ -59,7 +59,7 @@ switch ($Command) {
         Invoke-Checked { & $kind load docker-image $tag --name sf25 }
         $manifest = (Get-Content "$root\k8s\ordering.yaml" -Raw -Encoding UTF8) -replace "sf25-ordering:1", $tag
         # What the last version of the file had and this one has not.
-        kubectl delete poddisruptionbudget,backendtrafficpolicy --all -n shop --ignore-not-found 2>$null | Out-Null
+        kubectl delete poddisruptionbudget,backendtrafficpolicy --all -n shop --ignore-not-found | Out-Null
         Invoke-Checked { $manifest | kubectl apply -f - }
         Invoke-Checked { kubectl apply -f "$root\k8s\inside.yaml" }
         Invoke-Checked { kubectl rollout status deployment/ordering -n shop --timeout=180s }

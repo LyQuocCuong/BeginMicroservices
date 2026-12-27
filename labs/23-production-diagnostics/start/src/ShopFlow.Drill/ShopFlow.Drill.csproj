@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup>
+  <!-- Built together, but started as a process of its own. -->
+  <ItemGroup><ProjectReference Include="..\ShopFlow.Shop\ShopFlow.Shop.csproj" ReferenceOutputAssembly="false" /></ItemGroup>
+</Project>

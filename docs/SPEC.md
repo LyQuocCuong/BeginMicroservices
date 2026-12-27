@@ -150,7 +150,7 @@ BeginMicroservices/
 | 20 | Một trace xuyên 3 service, outbox và Kafka | OTel, Tempo, Loki, Prometheus | ⭐ | 4 |
 | 21 | SLO & cảnh báo burn rate | Prometheus, Alertmanager, Grafana | ⭐ | 3 |
 | 22 | Load test & capacity | k6 | ⭐ | 3 |
-| 23 | Điều tra p99 chậm, memory leak | dotnet-trace/dump, Pyroscope | 🔥 | 3 |
+| 23 | Điều tra p99 chậm, memory leak | dotnet-counters/stack/dump/trace, dotnet-monitor | 🔥 | 4 |
 | | **Module 5 — Kubernetes & delivery** | | | |
 | 24 | Container image chuẩn production | Docker, chiseled, Trivy | ⭐ | 2 |
 | 25 | Deploy không rớt request | Kubernetes, Gateway API | ⭐ | 3.5 |
@@ -405,7 +405,7 @@ flowchart LR
 **Lab 23 — `23-production-diagnostics` 🔥: "p99 nhảy 200 ms lên 4 giây sau 6 tiếng chạy"**
 - **T:** Không tái hiện được trên máy dev; restart thì hết.
 - **L:** Thread pool starvation, sync-over-async, cạn connection pool, memory leak, GC; `dotnet-counters`, `trace`, `dump`, `gcdump`; continuous profiling.
-- **Làm:** 4 bản build có lỗi cài sẵn, **không cho biết đáp án**; người học chẩn đoán từ triệu chứng và viết postmortem.
+- **Làm:** 4 bản build có lỗi cài sẵn, **không cho biết đáp án**; người học chẩn đoán từ triệu chứng và viết postmortem. Continuous profiling chỉ so sánh ở ⚖️, chạy thật là `dotnet-monitor`.
 - **B&F:** chính là 4 lỗi trên.
 - **⚖️** profile theo yêu cầu / liên tục.
 - **🎤** Kể một lần bạn điều tra lỗi hiệu năng production.

@@ -129,3 +129,8 @@
 | Nhiều kết nối `Lock`, một kết nối `idle in transaction` | Có code gọi ra ngoài trong lúc mở transaction | Đưa lời gọi ra ngoài transaction, lấy dòng dùng chung sau cùng | 22 |
 | `sorry, too many clients already` khi thêm replica | Số replica × pool vượt `max_connections` (100) | Giảm pool, hoặc dùng PgBouncer | 22 |
 | Số đo CPU mỗi request cao gấp đôi ngay sau khi bật | JIT còn đang biên dịch | Làm nóng vài nghìn request trước khi đo | 22 |
+| Chậm dần sau vài giờ, restart thì hết | Có thứ tích luỹ: thread, kết nối, bộ nhớ | Lấy counters, stack và dump **trước khi** restart | 23 |
+| CPU thấp, độ trễ tăng vọt, hàng loạt thread ở `Task.InternalWait` | `.Result` hoặc `.Wait()` | `await` suốt đường đi | 23 |
+| Mọi request lỗi sau đúng 5 giây, `used` bằng `max` | Rò rỉ kết nối, hoặc ai đó giữ quá lâu | So với `pg_stat_activity`, rồi `await using` | 23 |
+| `gen2` GC vài chục lần mỗi giây, LOH lớn | Chép mảng lớn trong mỗi request | Không chép; giữ dữ liệu có giới hạn | 23 |
+| CSV của `dotnet-counters` báo `thread.count` chỉ bằng 4 | Đó là thay đổi mỗi giây, không phải tổng | Xem cột `/ 1 sec`, hoặc đếm thread bằng `dotnet-stack` | 23 |

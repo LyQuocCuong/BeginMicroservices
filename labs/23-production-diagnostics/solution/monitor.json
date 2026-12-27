@@ -1,0 +1,17 @@
+{
+  "$schema": "https://aka.ms/dotnet-monitor-schema",
+  "DiagnosticPort": { "ConnectionMode": "Listen" },
+  "Egress": { "FileSystem": { "evidence": { "DirectoryPath": "./out" } } },
+  "CollectionRules": {
+    "WorkIsWaitingForThreads": {
+      "Trigger": { "Type": "EventCounter", "Settings": { "ProviderName": "System.Runtime", "CounterName": "threadpool-queue-length", "GreaterThan": 20, "SlidingWindowDuration": "00:00:05" } },
+      "Actions": [ { "Type": "CollectDump", "Settings": { "Type": "Mini", "Egress": "evidence" } } ],
+      "Limits": { "ActionCount": 1 }
+    },
+    "HeapIsLarge": {
+      "Trigger": { "Type": "EventCounter", "Settings": { "ProviderName": "System.Runtime", "CounterName": "gc-heap-size", "GreaterThan": 60, "SlidingWindowDuration": "00:00:05" } },
+      "Actions": [ { "Type": "CollectGCDump", "Settings": { "Egress": "evidence" } } ],
+      "Limits": { "ActionCount": 1 }
+    }
+  }
+}

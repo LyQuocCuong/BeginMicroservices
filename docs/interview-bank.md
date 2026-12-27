@@ -157,3 +157,8 @@
 | 22 | Coordinated omission là gì? | Công cụ đợi câu trả lời rồi mới gửi tiếp, nên không gửi những request rơi vào lúc tệ nhất. Gửi theo lịch và đếm cả request bị bỏ. |
 | 22 | Tính số máy cho cao điểm thế nào? | Lượt khách mỗi giây × số giây CPU mỗi lượt, chia cho 60% công suất một replica, làm tròn lên, cộng dự phòng. Rồi xem trần của thứ dùng chung, và load test để xác nhận. |
 | 22 | CPU 30% mà vẫn chậm, tìm ở đâu? | Có ai đang đợi: khoá, connection pool, thread pool, gọi ra ngoài, throttling. `pg_stat_activity`: ai `Lock`, ai `idle in transaction`. |
+| 23 | Thread pool starvation nhận ra thế nào? | Độ trễ tăng vọt mà CPU thấp, thread tăng chậm và đều, hàng đợi không rỗng. `dotnet-stack`: hàng loạt thread cùng một đỉnh. Sửa bằng `await`, không phải tăng số thread. |
+| 23 | .NET có GC, sao vẫn rò rỉ bộ nhớ? | Có thứ sống lâu còn giữ tham chiếu: event của singleton, static, cache không giới hạn. Hai gcdump để xem loại nào tăng, `gcroot` để biết ai giữ. |
+| 23 | "Connection pool exhausted": làm gì? | Chưa tăng pool. Hỏi database các kết nối đó `active`, `idle in transaction` hay `idle`. `idle` mà app báo đang dùng là rò rỉ. |
+| 23 | Chọn counters, stack, trace, gcdump hay dump? | Theo câu hỏi, rẻ trước đắt sau: cái gì cạn, thread ở đâu, thời gian đi đâu, object nào nhiều, ai giữ nó. |
+| 23 | Lấy dump trên production có rủi ro gì? | Process dừng, disk đầy, và dump chứa token, mật khẩu, dữ liệu khách. Lấy ở một replica đã rút khỏi load balancer, lưu có phân quyền. |

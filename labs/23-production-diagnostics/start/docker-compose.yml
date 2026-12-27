@@ -1,0 +1,9 @@
+name: sf23-diagnostics
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: shop }
+    ports: ["22354:5432"]
+    mem_limit: 300m
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "postgres", "-d", "shop"], interval: 1s, retries: 30 }

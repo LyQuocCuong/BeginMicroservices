@@ -214,3 +214,11 @@
 | Điểm gãy (breakpoint) | Tải thấp nhất mà lời hứa với khách bị vỡ | 22 |
 | Goodput | Phần throughput trả lời đúng và còn kịp cho khách dùng | 22 |
 | Soak / spike test | Tải vừa trong nhiều giờ / tải tăng vọt trong vài giây | 22 |
+| Thread pool starvation | Mọi thread của pool bị chặn, việc mới phải xếp hàng dù CPU rảnh | 23 |
+| Sync-over-async | Gọi API bất đồng bộ rồi đứng chờ bằng `.Result` hoặc `.Wait()` | 23 |
+| Rò rỉ kết nối | Mượn kết nối từ pool mà có đường đi không trả | 23 |
+| Large Object Heap (LOH) | Nơi chứa object từ 85.000 byte, chỉ được thu trong gen2 GC | 23 |
+| GC root | Điểm bắt đầu mà GC dùng để biết object nào còn sống | 23 |
+| Dump / gcdump | Ảnh chụp toàn bộ bộ nhớ / chỉ đồ thị object trên heap | 23 |
+| Continuous profiling | Lấy mẫu CPU và bộ nhớ liên tục trên production, xem lại được quá khứ | 23 |
+| Blameless postmortem | Bản ghi sự cố tìm lỗ hổng của hệ thống, không tìm người có lỗi | 23 |

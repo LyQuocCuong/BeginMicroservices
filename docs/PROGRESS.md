@@ -1,6 +1,6 @@
 # PROGRESS — đọc file này trước
 
-> Cập nhật: **2026-12-27** · Đang ở: **Module 0–3 xong (Lab 00–19, `system/`, Confluence), Module 4: Lab 20, 21, 22 xong. Kế tiếp: Lab 23**
+> Cập nhật: **2026-12-27** · Đang ở: **Module 0–3 xong (Lab 00–19, `system/`, Confluence), Module 4: Lab 20–23 xong. Kế tiếp: ghép Module 4 vào `system/`, trang Confluence Module 4, rồi Lab 24**
 
 ## Việc còn mở
 
@@ -8,7 +8,8 @@
 - [x] Remote: `https://github.com/LyQuocCuong/BeginMicroservices` (riêng tư), đã push `develop` ngày 2026-12-24.
 - [ ] Thời lượng ghi trong README của Lab 04, 07, 08, 10, 12, 13, 14 dài hơn bảng SPEC §7 (cộng lại khoảng 7,5 giờ). Chỉnh SPEC sau khi có người làm thử.
 - Sub-agent: **không dùng nữa** theo yêu cầu của người học ngày 2026-12-26. Coordinator làm một mình.
-- [ ] Soạn Lab 23–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
+- [ ] Ghép Module 4 (Lab 20–23) vào `system/` và viết trang Confluence Module 4.
+- [ ] Soạn Lab 24–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
 
 ## Trạng thái lab
 
@@ -39,7 +40,7 @@
 | 20 | Observability | TECH-234 | ✅ xong |
 | 21 | SLO | TECH-235 | ✅ xong |
 | 22 | Load & capacity | TECH-236 | ✅ xong |
-| 23 | Chẩn đoán production | TECH-237 | — |
+| 23 | Chẩn đoán production | TECH-237 | ✅ xong |
 | 24 | Container image | TECH-238 | — |
 | 25 | Kubernetes không downtime | TECH-239 | — |
 | 26 | GitOps | TECH-240 | — |
@@ -93,6 +94,7 @@
 | Lab 20 | 23/23 xanh | 15 đỏ, 8 xanh |
 | Lab 21 | 37/37 xanh | 26 đỏ, 11 xanh |
 | Lab 22 | 33/33 xanh | 29 đỏ, 4 xanh |
+| Lab 23 | 16/16 xanh | 8 đỏ, 8 xanh |
 
 ## Quyết định đã chốt
 
@@ -133,6 +135,7 @@
 - Lab 20: lát cắt riêng 3 service (Ordering, Inventory, Payment) và Docker Compose, **không** phải manifest phủ lên `system/` như SPEC §6 dự định, vì lab sửa code (outbox, Kafka header, metric). Ghép vào `system/` cuối Module 4. Collector 0.167.0, Tempo 3.1.2, Loki 3.7.11, Prometheus 3.17.0, Grafana 13.4.1. `batch` processor bị khai tử nên gom lô ở exporter. Tempo 3 mặc định bỏ qua 30 giây mới nhất khi tìm kiếm (`query_end_cutoff`), lab đặt 5 giây.
 - Lab 21: một service Ordering, đẩy metric thẳng vào Prometheus 3.17.0 qua OTLP, Alertmanager 0.35.1. Luật được đánh giá bằng **backtest** trên 30 ngày số liệu dựng sẵn (`promtool` backfill, rồi `query_range`), không đợi thời gian thật. File luật sinh từ C# (`RuleWriter`), không dùng Sloth. Lab 30 (canary) sẽ dùng lại hai SLO này. Khi ghép vào `system/`: xem lại việc đo SLI ở Gateway.
 - Lab 22: lát cắt riêng (một shop chạy N replica nửa CPU, PostgreSQL 1 CPU, k6 2.4.0), **không** tìm nút thắt trên `system/` như SPEC dự định: gần chục service tranh nhau CPU của một laptop thì con số không nói lên gì. k6 gọi thẳng các replica qua DNS, không có load balancer. Chi phí trang là việc giả (PBKDF2), ngân hàng là chờ 0,3 giây. Chưa có job dọn đơn `pending`. Khi ghép vào `system/`: kiểm tra xem Ordering và Payment có gọi ra ngoài trong lúc mở transaction không.
+- Lab 23: bốn bản phát hành của **một** shop, chọn bằng biến `RELEASE`, chạy như process trên máy (không container) để công cụ `dotnet-*` gắn vào dễ dàng; giới hạn 2 CPU và heap 200 MB đặt bằng biến `DOTNET_*`. Đáp án nằm trong `<details>`, tên test không lộ nguyên nhân. Continuous profiling (Pyroscope) **chỉ giới thiệu, chưa chạy thử**: agent .NET phải tải file native riêng; thay vào đó lab chạy thật `dotnet-monitor` với collection rules. Khi ghép vào `system/`: thêm meter `System.Runtime` và `Npgsql` vào OpenTelemetry, cùng alert cho thread pool và connection pool.
 - `system/` Module 3: Keycloak trong AppHost (cổng 5507), audience = tên service, endpoint đóng theo mặc định, mã khách và người duyệt lấy từ token. Hai lời gọi dùng token exchange (Bff → Ordering, OrderHistory), còn lại client credentials. Gateway không kiểm tra token. **Không** đưa OpenFGA và Pact vào, lý do trong `system/README.md`. Khác Lab 16: service bật lên khi Keycloak chết trả 503, không phải 401.
 - `system/` đổi API: bỏ `customerId` trong body đặt đơn, `/web/customers/{id}/orders` thành `/web/my/orders`, bỏ `by` khi duyệt trả góp, duyệt qua `/api/instalments/{id}/decision` ở gateway.
 - `system/` lỗi có sẵn, tìm ra và sửa ở Module 3: body không đọc được trả 500 thay vì 400 (chỉ ở môi trường Development); body đứt giữa chừng không được retry và không có giới hạn thời gian.

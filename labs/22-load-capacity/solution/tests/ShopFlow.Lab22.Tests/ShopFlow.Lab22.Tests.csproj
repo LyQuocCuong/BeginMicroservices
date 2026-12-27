@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup>
+  <ItemGroup><PackageReference Include="Testcontainers.PostgreSql" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ShopFlow.Shop\ShopFlow.Shop.csproj" />
+    <ProjectReference Include="..\..\src\ShopFlow.Capacity\ShopFlow.Capacity.csproj" />
+  </ItemGroup>
+  <ItemGroup><None Include="..\..\k6\**" LinkBase="k6" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+</Project>

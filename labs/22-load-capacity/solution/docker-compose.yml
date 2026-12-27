@@ -1,0 +1,30 @@
+name: sf22-load
+
+# Every machine has a size. Without limits all of them share the 16 or 32 cores of your laptop, and the numbers mean nothing.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: shop }
+    ports: ["22254:5432"]
+    cpus: 1
+    mem_limit: 512m
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "postgres", "-d", "shop"], interval: 1s, retries: 30 }
+
+  shop:                                          # "Drill up 4" starts four of these
+    image: mcr.microsoft.com/dotnet/aspnet:10.0
+    working_dir: /app
+    command: ["dotnet", "ShopFlow.Shop.dll"]
+    volumes: ["./out/shop:/app:ro"]
+    environment:
+      ConnectionStrings__Shop: Host=postgres;Database=shop;Username=postgres;Password=postgres;Maximum Pool Size=20;Timeout=5
+      Logging__LogLevel__Default: Error          # one line per failed request would cost more CPU than the request
+    ports: ["22210-22229:8080"]                  # each replica gets a port of its own, only for reading its counters
+    cpus: 0.5
+    mem_limit: 300m
+    depends_on: { postgres: { condition: service_healthy } }
+
+  k6:                                            # started by "Drill run"
+    image: grafana/k6:2.4.0
+    profiles: [load]
+    volumes: ["./k6:/scripts:ro", "./out/k6:/out"]
+    environment: { SHOP: "http://shop:8080" }

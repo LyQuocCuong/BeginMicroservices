@@ -124,3 +124,8 @@
 | Hai test host đếm lẫn metric của nhau | OpenTelemetry nghe mọi meter cùng tên trong process | Cho các test đó vào cùng một xUnit collection | 21 |
 | Nạp dữ liệu cũ vào Prometheus xong mà không thấy | Ghi đè `command` làm mất `--storage.tsdb.path` mặc định của image | Ghi rõ `--storage.tsdb.path=/prometheus` | 21 |
 | Khởi động lại Prometheus xong, truy vấn `ALERTS` vẫn thấy alert đã tắt | Mẫu cuối còn được tìm thấy thêm 5 phút (lookback) | Hỏi trạng thái sống ở `/api/v1/alerts` hoặc trang `/alerts` | 21 |
+| Load test xanh mà production sập ở cùng con số | Test 100 **user**, thật là 100 khách **mỗi giây** | Dùng arrival-rate executor; tính số VU bằng định luật Little | 22 |
+| k6 báo `dropped_iterations` | Hết VU, vì hệ thống chậm hoặc `preAllocatedVUs` quá ít | Đặt ngưỡng `count==0`; tính lại số VU | 22 |
+| Nhiều kết nối `Lock`, một kết nối `idle in transaction` | Có code gọi ra ngoài trong lúc mở transaction | Đưa lời gọi ra ngoài transaction, lấy dòng dùng chung sau cùng | 22 |
+| `sorry, too many clients already` khi thêm replica | Số replica × pool vượt `max_connections` (100) | Giảm pool, hoặc dùng PgBouncer | 22 |
+| Số đo CPU mỗi request cao gấp đôi ngay sau khi bật | JIT còn đang biên dịch | Làm nóng vài nghìn request trước khi đo | 22 |

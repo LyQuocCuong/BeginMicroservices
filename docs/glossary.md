@@ -206,3 +206,11 @@
 | Backtest (luật cảnh báo) | Chạy luật trên số liệu quá khứ để xem nó đã gọi đúng chưa | 21 |
 | Dead man's switch | Cảnh báo luôn kêu; bên ngoài báo động khi nó ngừng tới | 21 |
 | Inhibition / silence | Tắt cảnh báo này khi cảnh báo kia đang kêu / tắt bằng tay trong một thời gian | 21 |
+| Open / closed model | Khách tới theo tốc độ định trước / user mới chỉ vào khi user cũ xong | 22 |
+| Coordinated omission | Công cụ đo đứng chờ cùng hệ thống, nên bỏ mất các mẫu ở lúc tệ nhất | 22 |
+| Định luật Little | Số người bên trong = số người tới mỗi giây × thời gian ở lại | 22 |
+| Demand | Số giây của một tài nguyên mà một lượt khách dùng, không tính lúc chờ | 22 |
+| Utilisation | Phần thời gian một tài nguyên bận: tốc độ × demand / số đơn vị | 22 |
+| Điểm gãy (breakpoint) | Tải thấp nhất mà lời hứa với khách bị vỡ | 22 |
+| Goodput | Phần throughput trả lời đúng và còn kịp cho khách dùng | 22 |
+| Soak / spike test | Tải vừa trong nhiều giờ / tải tăng vọt trong vài giây | 22 |

@@ -149,7 +149,7 @@ BeginMicroservices/
 | | **Module 4 — Observability & hiệu năng** | | | |
 | 20 | Một trace xuyên 3 service, outbox và Kafka | OTel, Tempo, Loki, Prometheus | ⭐ | 4 |
 | 21 | SLO & cảnh báo burn rate | Prometheus, Alertmanager, Grafana | ⭐ | 3 |
-| 22 | Load test & capacity | k6 | ⭐ | 2.5 |
+| 22 | Load test & capacity | k6 | ⭐ | 3 |
 | 23 | Điều tra p99 chậm, memory leak | dotnet-trace/dump, Pyroscope | 🔥 | 3 |
 | | **Module 5 — Kubernetes & delivery** | | | |
 | 24 | Container image chuẩn production | Docker, chiseled, Trivy | ⭐ | 2 |
@@ -396,7 +396,7 @@ flowchart LR
 **Lab 22 — `22-load-capacity`: "Black Friday gấp 10 lần, cần bao nhiêu máy?"**
 - **T:** CFO cần con số, không cần "chắc là đủ".
 - **L:** Open model và closed model; coordinated omission; định luật Little; điểm gãy; tìm nút thắt; tính toán capacity.
-- **Làm:** kịch bản k6 giống hành vi thật; tìm nút thắt đầu tiên của `system/`, gỡ, đo lại; bản tính capacity.
+- **Làm:** kịch bản k6 giống hành vi thật; tìm nút thắt đầu tiên của một shop chạy nhiều replica có giới hạn CPU, gỡ, đo lại; bản tính capacity theo demand.
 - **B&F:** test closed model báo "ổn" trong khi open model cho thấy hệ thống đã sập.
 - **⚖️** smoke / load / stress / soak / spike.
 - **🎤** Tăng số replica mà throughput không tăng: vì sao?

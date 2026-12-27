@@ -152,3 +152,8 @@
 | 21 | Vì sao không cảnh báo trên CPU? | CPU cao không có nghĩa khách bị ảnh hưởng, và ngược lại. Cảnh báo theo triệu chứng, để CPU trên dashboard. |
 | 21 | Giải thích burn rate nhiều cửa sổ. | Cửa sổ dài nói chuyện này đáng kể, cửa sổ ngắn nói nó còn đang xảy ra để cảnh báo tắt sớm. Nhanh thì gọi người, chậm thì tạo ticket. |
 | 21 | SLO cho luồng bất đồng bộ? | Đo từ lúc khách bắt đầu tới lúc có kết quả, và đếm chậm nhất là lúc hết hạn. Đếm lúc xong thì đơn kẹt mãi không bao giờ được đếm. |
+| 22 | Tăng replica mà throughput không tăng: vì sao? | Nút thắt là thứ dùng chung: dòng bị khoá, CPU database, một partition. Đo mỗi request giữ từng tài nguyên bao lâu, cái nào gần 100% là nó. |
+| 22 | Open model khác closed model thế nào? | Open: tới theo tốc độ định trước. Closed: user mới đợi user cũ xong, nên hệ thống chậm thì tải tự giảm và báo cáo đẹp hơn sự thật. Web công khai là open. |
+| 22 | Coordinated omission là gì? | Công cụ đợi câu trả lời rồi mới gửi tiếp, nên không gửi những request rơi vào lúc tệ nhất. Gửi theo lịch và đếm cả request bị bỏ. |
+| 22 | Tính số máy cho cao điểm thế nào? | Lượt khách mỗi giây × số giây CPU mỗi lượt, chia cho 60% công suất một replica, làm tròn lên, cộng dự phòng. Rồi xem trần của thứ dùng chung, và load test để xác nhận. |
+| 22 | CPU 30% mà vẫn chậm, tìm ở đâu? | Có ai đang đợi: khoá, connection pool, thread pool, gọi ra ngoài, throttling. `pg_stat_activity`: ai `Lock`, ai `idle in transaction`. |

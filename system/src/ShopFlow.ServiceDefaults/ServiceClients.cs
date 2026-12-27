@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Http.Resilience;
 using Polly;
+using ShopFlow.ServiceDefaults.Identity;
 
 namespace ShopFlow.ServiceDefaults;
 
@@ -37,8 +38,9 @@ public static class ServiceClientExtensions
     /// The one way to call a neighbour over HTTP: by name, with a bulkhead, a total and a per-attempt timeout, a circuit
     /// breaker, retries only when asked for, and the remaining time budget in a header.
     /// </summary>
+    /// <param name="callAs">Whose rights the call uses. The name of the service is also the audience of the token.</param>
     public static IHttpClientBuilder AddServiceClient<TClient>(
-        this IHostApplicationBuilder builder, string service, Action<CallProtection>? configure = null) where TClient : class
+        this IHostApplicationBuilder builder, string service, CallAs callAs, Action<CallProtection>? configure = null) where TClient : class
     {
         var protection = new CallProtection();
         configure?.Invoke(protection);
@@ -49,8 +51,11 @@ public static class ServiceClientExtensions
             http.BaseAddress = new($"http://{service}");
             http.Timeout = Timeout.InfiniteTimeSpan;   // the pipeline below owns the time
         });
+        // The first one is the outermost.
+        if (callAs != CallAs.Nobody) client.AddHttpMessageHandler(services => ActivatorUtilities.CreateInstance<TokenHandler>(services, service, callAs));
         client.AddResilienceHandler("protection", pipeline => Configure(pipeline, protection));
         client.AddHttpMessageHandler(() => new BudgetHandler(protection.AttemptTimeout));
+        client.AddHttpMessageHandler(() => new WholeAnswer());
         return client;
     }
 
@@ -61,6 +66,7 @@ public static class ServiceClientExtensions
     /// <summary>Strategies run in the order they are added, the outermost first.</summary>
     private static void Configure(ResiliencePipelineBuilder<HttpResponseMessage> pipeline, CallProtection protection)
     {
+        pipeline.TimeProvider = TimeProvider.System;   // Polly takes the clock of the container: a test with a fake one would wait for ever (Lab 19)
         pipeline.AddConcurrencyLimiter(protection.MaxConcurrent, queueLimit: 0);
         pipeline.AddTimeout(new HttpTimeoutStrategyOptions { Name = "total", TimeoutGenerator = _ => new(TotalTimeout(protection)) });
         if (protection.Attempts > 1) pipeline.AddRetry(Retry(protection));
@@ -72,6 +78,20 @@ public static class ServiceClientExtensions
             BreakDuration = TimeSpan.FromSeconds(protection.BreakSeconds),
         });
         pipeline.AddTimeout(new HttpTimeoutStrategyOptions { Name = "attempt", Timeout = protection.AttemptTimeout });
+    }
+
+    /// <summary>
+    /// HttpClient reads the body AFTER all handlers. A connection that breaks in the middle of the answer would be neither retried nor
+    /// counted by the breaker, and a body that never ends would have no time limit (Lab 19). So the body is read in here.
+    /// </summary>
+    private sealed class WholeAnswer : DelegatingHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var response = await base.SendAsync(request, ct);
+            try { await response.Content.LoadIntoBufferAsync(ct); return response; }
+            catch { response.Dispose(); throw; }
+        }
     }
 
     private static HttpRetryStrategyOptions Retry(CallProtection protection)

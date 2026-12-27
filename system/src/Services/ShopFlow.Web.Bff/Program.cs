@@ -1,13 +1,15 @@
 using ShopFlow.ServiceDefaults;
+using ShopFlow.ServiceDefaults.Identity;
 using ShopFlow.Web.Bff;
 
 // The backend of ONE client, the web shop. The web team owns it and shapes it after its own pages. No database.
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
-builder.AddServiceClient<OrderingClient>("ordering", call => call.AttemptTimeoutMs = 2000);   // without the order there is no page
-builder.AddServiceClient<CatalogClient>("catalog", call => call.AttemptTimeoutMs = 800);      // nice to have: do not wait long
-builder.AddServiceClient<InventoryClient>("inventory", call => call.AttemptTimeoutMs = 800);
-builder.AddServiceClient<OrderHistoryClient>("order-history", call => call.AttemptTimeoutMs = 1500);   // it may wait 500 ms for a new order
+builder.AddServiceAuthentication("web-bff");
+builder.AddServiceClient<OrderingClient>("ordering", CallAs.TheUser("orders.read"), call => call.AttemptTimeoutMs = 2000);   // without the order there is no page
+builder.AddServiceClient<CatalogClient>("catalog", CallAs.Nobody, call => call.AttemptTimeoutMs = 800);      // nice to have: do not wait long
+builder.AddServiceClient<InventoryClient>("inventory", CallAs.Ourselves("stock.read"), call => call.AttemptTimeoutMs = 800);
+builder.AddServiceClient<OrderHistoryClient>("order-history", CallAs.TheUser("history.read"), call => call.AttemptTimeoutMs = 1500);   // it may wait 500 ms for a new order
 builder.Services.AddTransient<OrderPageComposer>();
 builder.Services.AddTransient<HistoryPageComposer>();
 
@@ -27,16 +29,15 @@ app.MapGet("/web/orders/{id:guid}", async (Guid id, OrderPageComposer composer, 
     {
         return Results.Problem("The order cannot be shown right now.", statusCode: 503);
     }
-});
+}).RequireScope("pages.read");
 
 // After "place order" the browser sends the id and version it got: ?orderId=...&version=1.
-// Who the customer is will come from the token instead of the path in Lab 16. Until then everybody can read everybody's history.
-app.MapGet("/web/customers/{customerId}/orders", async (
-    string customerId, Guid? orderId, int? version, HistoryPageComposer composer, HttpResponse response, CancellationToken ct) =>
+app.MapGet("/web/my/orders", async (
+    Guid? orderId, int? version, HistoryPageComposer composer, HttpResponse response, CancellationToken ct) =>
 {
     try
     {
-        var page = await composer.ComposeAsync(customerId, orderId, version, ct);
+        var page = await composer.ComposeAsync(orderId, version, ct);
         if (page.Behind || page.Missing.Count > 0) response.Headers.CacheControl = "no-store";
         return Results.Ok(page);
     }
@@ -46,6 +47,6 @@ app.MapGet("/web/customers/{customerId}/orders", async (
         response.Headers.RetryAfter = "5";
         return Results.Problem("The order history cannot be shown right now. Your orders are safe.", statusCode: 503);
     }
-});
+}).RequireScope("pages.read");
 
 app.Run();

@@ -1,6 +1,6 @@
 # PROGRESS — đọc file này trước
 
-> Cập nhật: **2026-12-26** · Đang ở: **Module 0, 1, 2 xong (Lab 00–15, `system/`, Confluence). Module 3: Lab 16–19 xong, còn ghép vào `system/` và trang Confluence**
+> Cập nhật: **2026-12-27** · Đang ở: **Module 0–3 xong (Lab 00–19, `system/`, Confluence). Kế tiếp: Module 4, Lab 20**
 
 ## Việc còn mở
 
@@ -8,10 +8,6 @@
 - [x] Remote: `https://github.com/LyQuocCuong/BeginMicroservices` (riêng tư), đã push `develop` ngày 2026-12-24.
 - [ ] Thời lượng ghi trong README của Lab 04, 07, 08, 10, 12, 13, 14 dài hơn bảng SPEC §7 (cộng lại khoảng 7,5 giờ). Chỉnh SPEC sau khi có người làm thử.
 - Sub-agent: **không dùng nữa** theo yêu cầu của người học ngày 2026-12-26. Coordinator làm một mình.
-- [ ] Cuối Module 3: đưa Keycloak, audience riêng và token exchange (Lab 16) vào `system/`; endpoint duyệt đơn của Fulfilment phải đòi đăng nhập, rồi mới mở qua gateway.
-- [ ] Cuối Module 3: đăng trang Confluence của Module 3 (Lab 16–19), sau khi ghép xong `system/`.
-- [ ] Cuối Module 3: áp dụng Lab 19 cho `system/`: `pipeline.TimeProvider` và đọc hết body bên trong retry (kiểm tra xem các HTTP client có lỗ hổng này không).
-- [ ] Cuối Module 3: cân nhắc đưa OpenFGA (Lab 17) vào `system/` cho endpoint xem đơn và duyệt đơn. Header `X-User` của lab phải thay bằng token của Lab 16.
 - [ ] Soạn Lab 20–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
 
 ## Trạng thái lab
@@ -85,6 +81,7 @@
 | Lab 12 | 37/37 xanh | 18 đỏ, 19 xanh |
 | `system/` sau Module 1 | 62/62 xanh (54 Platform, 8 AppHost, cần Docker) | |
 | `system/` sau Module 2 | 125/125 xanh (81 Platform, 25 Component, 19 AppHost, cần Docker, khoảng 4 phút) | |
+| `system/` sau Module 3 | 162/162 xanh (106 Platform, 34 Component, 22 AppHost, cần Docker, khoảng 4 phút) | |
 | Lab 11 | 37/37 xanh | 32 đỏ, 5 xanh |
 | Lab 14 | 33/33 xanh | 29 đỏ, 4 xanh |
 | Lab 13 | 38/38 xanh | 30 đỏ, 8 xanh |
@@ -130,6 +127,10 @@
 - Lab 17: OpenFGA 1.23.1, SDK .NET 0.10.5 (bản cũ hơn có lỗi lộ token GHSA-q6gq-jv82-w5xf). Đơn không lưu trong OpenFGA mà gửi kèm câu hỏi; danh sách lọc theo kho và đại lý. Danh tính trong lab là header, không kiểm tra.
 - Lab 18: PactNet 5.1.0 (MIT), Pact Broker 2.125.0, CLI pact 1.0.1. Không có Kafka: message pact chỉ nói về nội dung. Đã tắt thống kê ẩn danh bằng PACT_DO_NOT_TRACK.
 - Lab 19: đo thật: bộ E2E cũ xanh 5/20 lần, component test 20/20. `start/` có 26 hoặc 27 test đỏ tuỳ thứ tự chạy (một test cố ý flaky cho tới TODO 2). Bộ cũ nằm ở `old/`, cố ý không có trong file solution. Polly lấy `TimeProvider` từ DI, nên đồng hồ giả làm retry treo.
+- `system/` Module 3: Keycloak trong AppHost (cổng 5507), audience = tên service, endpoint đóng theo mặc định, mã khách và người duyệt lấy từ token. Hai lời gọi dùng token exchange (Bff → Ordering, OrderHistory), còn lại client credentials. Gateway không kiểm tra token. **Không** đưa OpenFGA và Pact vào, lý do trong `system/README.md`. Khác Lab 16: service bật lên khi Keycloak chết trả 503, không phải 401.
+- `system/` đổi API: bỏ `customerId` trong body đặt đơn, `/web/customers/{id}/orders` thành `/web/my/orders`, bỏ `by` khi duyệt trả góp, duyệt qua `/api/instalments/{id}/decision` ở gateway.
+- `system/` lỗi có sẵn, tìm ra và sửa ở Module 3: body không đọc được trả 500 thay vì 400 (chỉ ở môi trường Development); body đứt giữa chừng không được retry và không có giới hạn thời gian.
+- `system/` test Kafka đỏ một lần (đơn không vào lịch sử sau 120 giây, 2026-12-27). Tái hiện bằng cách đóng băng Kafka khoảng một phút nhiều lần, thấy hai nguyên nhân và đã sửa: proxy cổng của Aspire treo (nay `isProxied: false`), và lần chờ gửi lại dài nhất là 30 giây cộng jitter (nay 10 giây). Lần đỏ đầu tiên không có log chi tiết, nên việc nó do proxy là **suy ra**, chưa chứng minh.
 - YamlDotNet ghim 18.1.2 trong `Directory.Packages.props` vì Aspire 17.0.2 kéo bản có lỗ hổng GHSA-r5w3-c3gf-w53h. Bỏ ghim khi Aspire nâng.
 
 ## Chưa kiểm chứng
@@ -150,7 +151,7 @@ xUnit v3 4.0.4, Testcontainers 4.17.0, OpenTelemetry 1.22.0, image `postgres:17-
 | 01 | 5110 |
 | 02 | 5120–5129, PostgreSQL 5434 |
 | 03 | 5130–5139 |
-| `system/` | dashboard 5135; Gateway 5500, BFF 5501, Payment 5502, Notification 5503, Catalog gRPC 5504, OrderHistory 5505, Fulfilment 5506 |
+| `system/` | dashboard 5135; Gateway 5500, BFF 5501, Payment 5502, Notification 5503, Catalog gRPC 5504, OrderHistory 5505, Fulfilment 5506, Keycloak 5507 |
 | NN ≥ 04 | service `5100+NN*10` … `+9`, hạ tầng `20000+NN*100` … `+99` |
 
 ## Atlassian
@@ -164,3 +165,4 @@ xUnit v3 4.0.4, Testcontainers 4.17.0, OpenTelemetry 1.22.0, image `postgres:17-
 | 0 | Microservices Module 0 – Foundations & Decomposition | `224493594` |
 | 1 | Microservices Module 1 – Communication | `224428037` |
 | 2 | Microservices Module 2 – Distributed Data | `224493640` |
+| 3 | Microservices Module 3 – Security & Testing | `224428145` |

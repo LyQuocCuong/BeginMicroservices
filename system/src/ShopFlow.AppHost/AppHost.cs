@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Sockets;
 using Aspire.Hosting.Dotnet;
 
 // dotnet run --project src/ShopFlow.AppHost   → the whole of ShopFlow, plus the dashboard.
@@ -16,9 +18,16 @@ var temporal = builder.AddContainer("temporal", "temporalio/temporal", "1.11.0")
     .WithArgs("server", "start-dev", "--ip", "0.0.0.0", "--log-level", "warn")
     .WithEndpoint(targetPort: 7233, name: "client", scheme: "tcp").WithHttpEndpoint(targetPort: 8233, name: "ui")
     .WithContainerRuntimeArgs("--memory", "500m");
+// Who people and services are (Lab 16). The issuer in a token is the address that was asked, so everybody uses this one: "localhost" and
+// "127.0.0.1" are two different issuers. start-dev: plain HTTP, and its database dies with the container.
+var keycloak = builder.AddContainer("keycloak", "quay.io/keycloak/keycloak", "26.8.4").WithArgs("start-dev", "--import-realm")
+    .WithEnvironment("KC_BOOTSTRAP_ADMIN_USERNAME", "admin").WithEnvironment("KC_BOOTSTRAP_ADMIN_PASSWORD", "admin")
+    .WithBindMount("../../keycloak", "/opt/keycloak/data/import", isReadOnly: true)
+    .WithHttpEndpoint(port: 5507, targetPort: 8080).WithHttpHealthCheck("/realms/shopflow")
+    .WithContainerRuntimeArgs("--memory", "1g");
 var kafkaAddress = ReferenceExpression.Create($"{kafka.GetEndpoint("client").Property(EndpointProperty.HostAndPort)}");
 
-// WithReference between services is service discovery only. No WaitFor on a neighbour or on RabbitMQ: in production nobody
+// WithReference between services is service discovery only. No WaitFor on a neighbour, RabbitMQ or Keycloak: in production nobody
 // starts things in a nice order either, and every service copes with that by itself.
 var catalog = WithDatabase(AddService("catalog", "ShopFlow.Catalog")).WithReference(redis);
 var inventory = WithDatabase(AddService("inventory", "ShopFlow.Inventory")).WithReference(rabbitmq);
@@ -29,7 +38,7 @@ var ordering = WithDatabase(AddService("ordering", "ShopFlow.Ordering")).WithRef
 
 var payment = WithDatabase(AddService("payment", "ShopFlow.Payment")).WithReference(rabbitmq);
 // Orders in instalments. No database, and no WaitFor on Temporal either.
-AddService("fulfilment", "ShopFlow.Fulfilment").WithReference(rabbitmq)
+var fulfilment = AddService("fulfilment", "ShopFlow.Fulfilment").WithReference(rabbitmq)
     .WithEnvironment("ConnectionStrings__temporal", ReferenceExpression.Create($"{temporal.GetEndpoint("client").Property(EndpointProperty.HostAndPort)}"))
     .WithReference(ordering)
     .WithReference(payment);
@@ -53,12 +62,14 @@ AddService("gateway", "ShopFlow.Gateway")
     .WithReference(bff)
     .WithReference(ordering)
     .WithReference(catalog)
-    .WithExternalHttpEndpoints();   // the only public entry
+    .WithReference(fulfilment)
+    .WithExternalHttpEndpoints();   // the only public entry, together with the sign-in at Keycloak
 
 builder.Build().Run();
 
 IResourceBuilder<DotnetProjectResource> AddService(string name, string project) =>
-    builder.AddDotnetProject(name, $"../Services/{project}/{project}.csproj").WithHttpHealthCheck("/health/ready");
+    builder.AddDotnetProject(name, $"../Services/{project}/{project}.csproj").WithHttpHealthCheck("/health/ready")
+        .WithEnvironment("Auth__Authority", ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/shopflow"));
 
 IResourceBuilder<DotnetProjectResource> WithDatabase(IResourceBuilder<DotnetProjectResource> service)
 {
@@ -69,17 +80,21 @@ IResourceBuilder<DotnetProjectResource> WithDatabase(IResourceBuilder<DotnetProj
 // One broker is enough for a laptop. Production: three, and replication factor 3 (Lab 09). Aspire.Hosting.Kafka brings another image.
 IResourceBuilder<ContainerResource> AddKafka()
 {
-    var broker = builder.AddContainer("kafka", "apache/kafka", "4.4.0").WithEndpoint(targetPort: 9092, name: "client", scheme: "tcp")
+    // Straight to the container, not through the proxy that Aspire puts in front of every port: after Kafka had been frozen for a minute,
+    // that proxy sometimes took new connections and never passed them on, while Kafka itself answered on the port of Docker.
+    // Without the proxy we choose the port, and that is needed anyway: the first contact with Kafka is only a question, "who are the
+    // brokers?", and the answer must be the address as seen from the services.
+    var port = FreePort();
+    var broker = builder.AddContainer("kafka", "apache/kafka", "4.4.0")
+        .WithEndpoint(port: port, targetPort: 9092, name: "client", scheme: "tcp", isProxied: false)
         .WithContainerRuntimeArgs("--memory", "700m");
-    // The first contact is only a question: "who are the brokers?". The answer must be the address as seen from the services.
-    var client = broker.GetEndpoint("client");
     return broker
         .WithEnvironment("KAFKA_HEAP_OPTS", "-Xms256m -Xmx384m")
         .WithEnvironment("KAFKA_NODE_ID", "1")
         .WithEnvironment("KAFKA_PROCESS_ROLES", "broker,controller")
         .WithEnvironment("KAFKA_CONTROLLER_QUORUM_VOTERS", "1@localhost:9093")
         .WithEnvironment("KAFKA_LISTENERS", "INTERNAL://:19092,CLIENT://:9092,CONTROLLER://:9093")
-        .WithEnvironment("KAFKA_ADVERTISED_LISTENERS", () => $"INTERNAL://localhost:19092,CLIENT://localhost:{client.Port}")
+        .WithEnvironment("KAFKA_ADVERTISED_LISTENERS", () => $"INTERNAL://localhost:19092,CLIENT://localhost:{port}")
         .WithEnvironment("KAFKA_LISTENER_SECURITY_PROTOCOL_MAP", "INTERNAL:PLAINTEXT,CLIENT:PLAINTEXT,CONTROLLER:PLAINTEXT")
         .WithEnvironment("KAFKA_INTER_BROKER_LISTENER_NAME", "INTERNAL")
         .WithEnvironment("KAFKA_CONTROLLER_LISTENER_NAMES", "CONTROLLER")
@@ -94,6 +109,14 @@ IResourceBuilder<ContainerResource> AddKafka()
         .WithEnvironment("KAFKA_GROUP_CONSUMER_SESSION_TIMEOUT_MS", "10000")
         .WithEnvironment("KAFKA_GROUP_CONSUMER_MIN_HEARTBEAT_INTERVAL_MS", "2000")
         .WithEnvironment("KAFKA_GROUP_CONSUMER_HEARTBEAT_INTERVAL_MS", "2000");
+}
+
+// A new port every time: the tests start a second system next to the one you are looking at.
+static int FreePort()
+{
+    using var listener = new TcpListener(IPAddress.Loopback, 0);
+    listener.Start();
+    return ((IPEndPoint)listener.LocalEndpoint).Port;
 }
 
 public partial class Program;

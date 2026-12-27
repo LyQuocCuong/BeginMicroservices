@@ -15,24 +15,24 @@ public sealed class HistoryPageTests
     public async Task One_call_brings_all_orders_and_one_more_the_names()
     {
         var neighbours = new FakeNeighbours(Shop(behind: false));
-        using var bff = ServiceHosts.Start("web-bff", services => services.ReplaceNetwork(neighbours));
+        using var bff = ServiceHosts.Start("web-bff", services => services.ReplaceNetwork(neighbours)).SignIn("pages.read");
 
-        var response = await bff.Client.GetAsync($"/web/customers/C-1/orders?orderId={OrderId}&version=1", Ct);
+        var response = await bff.Client.GetAsync($"/web/my/orders?orderId={OrderId}&version=1", Ct);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Headers.CacheControl.ShouldBeNull();
         var order = (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("orders").EnumerateArray().ShouldHaveSingleItem();
         order.GetProperty("lines")[0].GetProperty("name").GetString().ShouldBe("Phone case");
         neighbours.Requests.Select(r => r.Address.PathAndQuery)
-            .ShouldBe([$"/customers/C-1/orders?orderId={OrderId}&version=1", "/products?skus=CASE"]);
+            .ShouldBe([$"/my/orders?orderId={OrderId}&version=1", "/products?skus=CASE"]);
     }
 
     [Fact]
     public async Task A_history_that_is_behind_says_so_and_is_not_cached()
     {
-        using var bff = ServiceHosts.Start("web-bff", services => services.ReplaceNetwork(new FakeNeighbours(Shop(behind: true))));
+        using var bff = ServiceHosts.Start("web-bff", services => services.ReplaceNetwork(new FakeNeighbours(Shop(behind: true)))).SignIn("pages.read");
 
-        var response = await bff.Client.GetAsync($"/web/customers/C-1/orders?orderId={OrderId}", Ct);
+        var response = await bff.Client.GetAsync($"/web/my/orders?orderId={OrderId}", Ct);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Headers.CacheControl!.NoStore.ShouldBeTrue();
@@ -43,9 +43,9 @@ public sealed class HistoryPageTests
     public async Task Without_the_Catalog_the_history_is_shown_without_names()
     {
         using var bff = ServiceHosts.Start("web-bff", services => services.ReplaceNetwork(new FakeNeighbours(address =>
-            address.Host == "catalog" ? throw new HttpRequestException("connection refused") : Shop(behind: false)(address))));
+            address.Host == "catalog" ? throw new HttpRequestException("connection refused") : Shop(behind: false)(address)))).SignIn("pages.read");
 
-        var page = await bff.Client.GetFromJsonAsync<JsonElement>("/web/customers/C-1/orders", Ct);
+        var page = await bff.Client.GetFromJsonAsync<JsonElement>("/web/my/orders", Ct);
 
         page.GetProperty("orders").GetArrayLength().ShouldBe(1);
         page.GetProperty("missing")[0].GetProperty("section").GetString().ShouldBe("products");
@@ -54,9 +54,9 @@ public sealed class HistoryPageTests
     [Fact]
     public async Task Without_the_read_model_there_is_a_clean_503_and_never_an_empty_history()
     {
-        using var bff = ServiceHosts.Start("web-bff", services => services.ReplaceNetwork(new FakeNeighbours(_ => throw new HttpRequestException("connection refused"))));
+        using var bff = ServiceHosts.Start("web-bff", services => services.ReplaceNetwork(new FakeNeighbours(_ => throw new HttpRequestException("connection refused")))).SignIn("pages.read");
 
-        var response = await bff.Client.GetAsync("/web/customers/C-1/orders", Ct);
+        var response = await bff.Client.GetAsync("/web/my/orders", Ct);
 
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
         response.Headers.RetryAfter.ShouldNotBeNull();

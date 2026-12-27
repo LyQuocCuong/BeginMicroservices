@@ -1,14 +1,17 @@
+using System.Security.Claims;
 using Confluent.Kafka;
 using Grpc.Core;
 using ShopFlow.Contracts.Catalog.V1;
 using ShopFlow.Messaging;
 using ShopFlow.Ordering;
 using ShopFlow.ServiceDefaults;
+using ShopFlow.ServiceDefaults.Identity;
 using Wolverine;
 using Wolverine.ErrorHandling;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
+builder.AddServiceAuthentication("ordering");
 builder.AddServiceDatabase(OrderStore.Schema);
 builder.AddServiceMessaging("ordering", messaging =>
 {
@@ -21,7 +24,8 @@ builder.AddServiceMessaging("ordering", messaging =>
     messaging.PublishMessage<OrderChanged>().ToLocalQueue("order-log").UseDurableInbox();
     messaging.Discovery.IncludeType<OrderChangedHandler>();
     messaging.Policies.OnException<KafkaException>()
-        .ScheduleRetryIndefinitely(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30)).WithFullJitter();
+        // The last pause is also how long an order may be missing from "my orders" after Kafka is back, and the jitter can double it.
+        .ScheduleRetryIndefinitely(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10)).WithFullJitter();
 });
 builder.AddOrderLog();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -33,8 +37,8 @@ builder.Services.AddTransient<SettleOrder>();
 builder.Services.AddTransient<PriceClient>();
 builder.Services.AddGrpcClient<CatalogPrices.CatalogPricesClient>(grpc => grpc.Address = new("http://_grpc.catalog"))
     .ConfigureChannel(channel => channel.ServiceConfig = PriceClient.Retries);
-// Ordering knows that its calls can be repeated, so it is the one tier that retries.
-builder.AddServiceClient<InventoryClient>("inventory", call => call.Attempts = 3);
+// Ordering knows that its calls can be repeated, so it is the one tier that retries. Inventory does not care who the customer is.
+builder.AddServiceClient<InventoryClient>("inventory", CallAs.Ourselves("stock.reserve"), call => call.Attempts = 3);
 
 var app = builder.Build();
 app.UseServiceDefaults();
@@ -43,7 +47,7 @@ app.MapPost("/orders", async (PlaceOrderRequest request, HttpContext http, Place
 {
     try
     {
-        return await placeOrder.HandleAsync(http.Request.Headers[IdempotencyKey.Header], request, http.Response, ct);
+        return await placeOrder.HandleAsync(http.User.Subject(), http.Request.Headers[IdempotencyKey.Header], request, http.Response, ct);
     }
     // A neighbour is down or slow: THIS request fails, the service itself stays alive and ready.
     catch (Exception ex) when (ex.IsUnavailable(ct) || ex is MessagingNotReadyException
@@ -52,11 +56,14 @@ app.MapPost("/orders", async (PlaceOrderRequest request, HttpContext http, Place
         http.Response.Headers.RetryAfter = "1";
         return Results.Problem("A dependency is unavailable. Repeat the request with the same Idempotency-Key.", statusCode: 503);
     }
-});
-app.MapGet("/orders/{id:guid}", async (Guid id, OrderStore orders, CancellationToken ct) =>
-    await orders.FindAsync(id, ct) is { } order ? Results.Ok(order) : Results.NotFound());
+}).RequireScope("orders.write");
 
-// For Fulfilment. NOT below /orders: the gateway forwards everything there. Asking twice is harmless; a confirmed order stays confirmed.
+// Somebody else's order is "not found", not "forbidden": the answer must not tell that the order exists.
+app.MapGet("/orders/{id:guid}", async (Guid id, ClaimsPrincipal user, OrderStore orders, CancellationToken ct) =>
+    await orders.FindAsync(id, ct) is { } order && order.CustomerId == user.Subject() ? Results.Ok(order) : Results.NotFound())
+    .RequireScope("orders.read");
+
+// For Fulfilment, which works on its own account here. NOT below /orders: the gateway forwards everything there. Asking twice is harmless; a confirmed order stays confirmed.
 app.MapPost("/internal/orders/{id:guid}/cancellation", async (Guid id, Cancellation request, OrderStore orders, SettleOrder settle, CancellationToken ct) =>
 {
     if (string.IsNullOrWhiteSpace(request.Reason)) return Results.Problem("reason is required: the customer reads it", statusCode: 400);
@@ -64,6 +71,6 @@ app.MapPost("/internal/orders/{id:guid}/cancellation", async (Guid id, Cancellat
     await settle.HandleAsync(order, request.Reason, ct);
     order = (await orders.FindAsync(id, ct))!;
     return order.Status == Order.Cancelled ? Results.Ok(order) : Results.Problem($"The order is {order.Status}", statusCode: 409);
-});
+}).RequireScope("orders.cancel");
 
 app.Run();

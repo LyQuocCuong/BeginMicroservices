@@ -15,7 +15,7 @@ public sealed class StockRaceTests(Stores stores)
     [Fact]
     public async Task Two_hundred_orders_for_the_last_hundred_phones_sell_exactly_one_hundred()
     {
-        using var inventory = ServiceHost.For<StockStore>(null, ("ConnectionStrings:database", await stores.NewDatabaseAsync(Ct)));
+        using var inventory = ServiceHost.For<StockStore>(null, ("ConnectionStrings:database", await stores.NewDatabaseAsync(Ct))).SignIn("stock.read stock.reserve");
         // Not "ready": that would need RabbitMQ. The table is enough here.
         await Eventually.HoldsAsync(async () => (await inventory.Client.GetAsync("/stock?skus=PHONE", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK), Ct);
 

@@ -137,7 +137,7 @@ public sealed class OrderHistoryTests(Stores stores) : IAsyncLifetime
         try
         {
             await PublishAsync(Event(second, 1, "Pending"));
-            var answer = await history.Client.GetAsync("/customers/C-1/orders", Ct);
+            var answer = await history.Client.GetAsync("/my/orders", Ct);
             answer.StatusCode.ShouldBeOneOf(HttpStatusCode.ServiceUnavailable, HttpStatusCode.GatewayTimeout);
             (await history.Client.GetAsync("/health/ready", Ct)).StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
         }
@@ -148,7 +148,7 @@ public sealed class OrderHistoryTests(Stores stores) : IAsyncLifetime
 
     private Task<ServiceHost> StartAsync(params (string, string)[] settings) => ServiceHost.For<OrderFeed>(null,
         [("ConnectionStrings:kafka", stores.Kafka.GetBootstrapAddress()), ("ConnectionStrings:database", new MongoUrlBuilder(stores.Mongo.GetConnectionString()) { DatabaseName = $"test-{_id}" }.ToString()),
-         ("ReadModel:Topic", Topic), .. settings]).ReadyAsync(Ct);
+         ("ReadModel:Topic", Topic), .. settings]).SignIn("history.read support.read", "support", user: "C-1").ReadyAsync(Ct);
 
     private static (string Key, byte[] Value) Event(Guid order, int version, string status) => (order.ToString(), JsonSerializer.SerializeToUtf8Bytes(new
     {
@@ -175,9 +175,9 @@ public sealed class OrderHistoryTests(Stores stores) : IAsyncLifetime
     }, Ct);
 
     private static Task<JsonElement> AskAsync(ServiceHost history, Guid order, int version) =>
-        history.Client.GetFromJsonAsync<JsonElement>($"/customers/C-1/orders?orderId={order}&version={version}", Ct);
+        history.Client.GetFromJsonAsync<JsonElement>($"/my/orders?orderId={order}&version={version}", Ct);
 
     private static async Task<IReadOnlyList<(Guid Id, int Version, string Status)>> OrdersAsync(ServiceHost history) =>
-        [.. (await history.Client.GetFromJsonAsync<JsonElement>("/customers/C-1/orders?take=100", Ct)).GetProperty("orders").EnumerateArray()
+        [.. (await history.Client.GetFromJsonAsync<JsonElement>("/my/orders?take=100", Ct)).GetProperty("orders").EnumerateArray()
             .Select(o => (o.GetProperty("orderId").GetGuid(), o.GetProperty("version").GetInt32(), o.GetProperty("status").GetString()!))];
 }

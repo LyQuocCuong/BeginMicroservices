@@ -1,15 +1,17 @@
 using System.Net;
+using System.Text.Json.Serialization;
 
 namespace ShopFlow.Web.Bff;
 
 // The BFF declares only the fields its page needs. It shares no contract assembly with the services.
-public sealed record OrderDto(Guid Id, string Status, decimal Total, DateTimeOffset PlacedAt, IReadOnlyList<OrderLineDto> Lines);
-public sealed record OrderLineDto(string Sku, int Quantity, decimal UnitPrice);
+// JsonRequired where a missing field would silently become 0: a price of 0 is worse than an error (Lab 19).
+public sealed record OrderDto(Guid Id, string Status, [property: JsonRequired] decimal Total, DateTimeOffset PlacedAt, IReadOnlyList<OrderLineDto> Lines);
+public sealed record OrderLineDto(string Sku, [property: JsonRequired] int Quantity, [property: JsonRequired] decimal UnitPrice);
 public sealed record ProductDto(string Sku, string Name);
-public sealed record StockDto(string Sku, int Available);
+public sealed record StockDto(string Sku, [property: JsonRequired] int Available);
 
 public sealed record HistoryDto(bool Behind, IReadOnlyList<HistoryOrderDto> Orders);
-public sealed record HistoryOrderDto(Guid OrderId, string Status, decimal Total, DateTimeOffset PlacedAt, IReadOnlyList<OrderLineDto> Lines);
+public sealed record HistoryOrderDto(Guid OrderId, string Status, [property: JsonRequired] decimal Total, DateTimeOffset PlacedAt, IReadOnlyList<OrderLineDto> Lines);
 
 public sealed class OrderingClient(HttpClient http)
 {
@@ -32,9 +34,9 @@ public sealed class CatalogClient(HttpClient http)
 public sealed class OrderHistoryClient(HttpClient http)
 {
     /// <param name="orderId">An order that must be in the answer, in at least this version: the one the customer has just placed.</param>
-    public async Task<HistoryDto> GetAsync(string customerId, Guid? orderId, int? version, CancellationToken ct) =>
+    public async Task<HistoryDto> GetAsync(Guid? orderId, int? version, CancellationToken ct) =>
         (await http.GetFromJsonAsync<HistoryDto>(
-            $"/customers/{Uri.EscapeDataString(customerId)}/orders" + (orderId is { } id ? $"?orderId={id}&version={version ?? 1}" : ""), ct))!;
+            "/my/orders" + (orderId is { } id ? $"?orderId={id}&version={version ?? 1}" : ""), ct))!;
 }
 
 public sealed class InventoryClient(HttpClient http)

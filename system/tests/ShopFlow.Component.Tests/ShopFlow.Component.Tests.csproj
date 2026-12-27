@@ -17,7 +17,8 @@
     <ProjectReference Include="..\..\src\Services\ShopFlow.OrderHistory\ShopFlow.OrderHistory.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\Shared\ServiceHost.cs;..\Shared\Eventually.cs" LinkBase="Shared" />
+    <Compile Include="..\Shared\ServiceHost.cs;..\Shared\TestIdentity.cs;..\Shared\Eventually.cs" LinkBase="Shared" />
+    <None Include="..\..\keycloak\shopflow-realm.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Histories\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

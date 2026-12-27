@@ -103,7 +103,7 @@ public sealed class CatalogCacheTests(Stores stores) : IAsyncLifetime
         var listening = await ListenersAsync();
         for (var i = 0; i < count; i++)
             _replicas.Add(await ServiceHost.For<ProductStore>(null,
-                [("ConnectionStrings:database", _database), ("ConnectionStrings:redis", stores.Redis.GetConnectionString()), .. settings]).ReadyAsync(Ct));
+                [("ConnectionStrings:database", _database), ("ConnectionStrings:redis", stores.Redis.GetConnectionString()), .. settings]).SignIn("prices.write", "price-manager").ReadyAsync(Ct));
 
         // Every replica listens for changes, but the start does not wait for that. This test must.
         if (settings.All(s => s.Item1 != "ConnectionStrings:redis"))

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Serialization;
 using Temporalio.Activities;
 using Temporalio.Exceptions;
 
@@ -41,7 +42,8 @@ public sealed class FulfilmentActivities(PaymentClient payment, OrderingClient o
 /// <summary>An exception means: no answer, nobody knows whether it happened. Temporal asks again.</summary>
 public sealed class PaymentClient(HttpClient http)
 {
-    private sealed record Payment(bool Approved);
+    /// <summary>Required: without it a renamed field would read as "card declined", after the bank has charged.</summary>
+    private sealed record Payment([property: JsonRequired] bool Approved);
 
     public async Task<bool> ChargeAsync(Guid orderId, decimal amount, CancellationToken ct)
     {

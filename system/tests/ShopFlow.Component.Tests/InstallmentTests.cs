@@ -189,13 +189,14 @@ public sealed class InstallmentTests(Stores stores) : IDisposable
     }
 
     private ServiceHost Start(params (string, string)[] settings) =>
-        ServiceHost.For<FulfilmentDesk>(services => services.ReplaceNetwork(_shop), [("ConnectionStrings:temporal", stores.TemporalAddress), .. settings]);
+        ServiceHost.For<FulfilmentDesk>(services => services.ReplaceNetwork(_shop), [("ConnectionStrings:temporal", stores.TemporalAddress), .. settings])
+            .SignIn("instalments.decide", "approver");
 
     private Task PlacedAsync(int months = 12) =>
         ActivatorUtilities.CreateInstance<OrderPlacedHandler>(Host.Services).Handle(new(_order, Total, months), Ct);
 
     private Task<HttpResponseMessage> DecideAsync(bool approved, string by) =>
-        Host.Client.PostAsJsonAsync($"/orders/{_order}/decision", new Decision(approved, by), Ct);
+        Host.SignIn("instalments.decide", "approver", user: by).Client.PostAsJsonAsync($"/orders/{_order}/decision", new DecisionRequest(approved), Ct);
 
     private async Task<FulfilmentStatus> StatusAsync()
     {

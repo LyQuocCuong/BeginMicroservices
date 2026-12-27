@@ -3,10 +3,10 @@ using ShopFlow.Messaging;
 namespace ShopFlow.Ordering;
 
 public sealed record PlaceOrderLine(string Sku, int Quantity);
-/// <summary>Who the customer is will come from the token instead of the body in Lab 16.</summary>
+/// <summary>Who the customer is does not stand in here: it comes from the token.</summary>
 /// <param name="ExpectedTotal">What the page showed. Pages come from a cache: when the real total differs, we ask instead of charging it silently.</param>
 /// <param name="InstallmentMonths">Missing or 0: paid at once. More: a person decides within three days (Lab 15).</param>
-public sealed record PlaceOrderRequest(string CustomerId, IReadOnlyList<PlaceOrderLine> Lines, decimal? ExpectedTotal = null, int? InstallmentMonths = null);
+public sealed record PlaceOrderRequest(IReadOnlyList<PlaceOrderLine> Lines, decimal? ExpectedTotal = null, int? InstallmentMonths = null);
 
 /// <summary>
 /// The customer waits for two questions only: what does it cost, and is there stock? Everything else is a consequence of the
@@ -17,10 +17,10 @@ public sealed class PlaceOrder(PriceClient prices, InventoryClient inventory, Or
     public const int MaxLines = 50;
     public const int MaxInstallmentMonths = 36;
 
-    public async Task<IResult> HandleAsync(string? keyHeader, PlaceOrderRequest request, HttpResponse response, CancellationToken ct)
+    public async Task<IResult> HandleAsync(string customerId, string? keyHeader, PlaceOrderRequest request, HttpResponse response, CancellationToken ct)
     {
         if (Problem(request) is { } problem) return Results.Problem(problem, statusCode: 400);
-        if (IdempotencyKey.From(keyHeader, request) is not { } key)
+        if (IdempotencyKey.From(customerId, keyHeader, request) is not { } key)
             return Results.Problem($"Send {IdempotencyKey.Header}: a new UUID for every order, the same one when you repeat a request.", statusCode: 400);
 
         if (await orders.FindByKeyAsync(key, ct) is { } earlier) return Replay(earlier, key, response);
@@ -28,7 +28,7 @@ public sealed class PlaceOrder(PriceClient prices, InventoryClient inventory, Or
         var (quoted, unknown) = await prices.QuoteAsync(request.Lines, ct);
         if (unknown.Count > 0) return Results.Problem($"Unknown product: {string.Join(", ", unknown)}", statusCode: 422);
 
-        var order = new Order(key.ToOrderId(), Version: 1, request.CustomerId, Order.Pending, quoted.Sum(l => l.UnitPrice * l.Quantity), quoted,
+        var order = new Order(key.ToOrderId(), Version: 1, customerId, Order.Pending, quoted.Sum(l => l.UnitPrice * l.Quantity), quoted,
             clock.GetUtcNow(), request.InstallmentMonths ?? 0);
         if (request.ExpectedTotal is { } expected && expected != order.Total)
             return Results.Problem("The price has changed. Show the new total and ask again.", statusCode: 409,
@@ -65,7 +65,6 @@ public sealed class PlaceOrder(PriceClient prices, InventoryClient inventory, Or
 
     private static string? Problem(PlaceOrderRequest request) => request switch
     {
-        { CustomerId: null or "" } => "customerId is required",
         { Lines: null or { Count: 0 or > MaxLines } } => $"An order has 1 to {MaxLines} lines",
         _ when request.Lines.Any(l => string.IsNullOrEmpty(l.Sku) || l.Quantity is < 1 or > 1000) => "Every line needs a sku and a quantity from 1 to 1000",
         _ when request.Lines.DistinctBy(l => l.Sku).Count() != request.Lines.Count => "A product may appear in one line only",

@@ -9,9 +9,9 @@ public sealed record HistoryPage(bool Behind, IReadOnlyList<HistoryOrder> Orders
 /// <summary>All orders of a customer with ONE call, from the read model (Lab 12). The names are today's names, from the Catalog.</summary>
 public sealed class HistoryPageComposer(OrderHistoryClient history, CatalogClient catalog, ILogger<HistoryPageComposer> log)
 {
-    public async Task<HistoryPage> ComposeAsync(string customerId, Guid? orderId, int? version, CancellationToken ct)
+    public async Task<HistoryPage> ComposeAsync(Guid? orderId, int? version, CancellationToken ct)
     {
-        var found = await history.GetAsync(customerId, orderId, version, ct);
+        var found = await history.GetAsync(orderId, version, ct);
         if (found.Orders.Count == 0) return new HistoryPage(found.Behind, [], []);
 
         var skus = string.Join(',', found.Orders.SelectMany(o => o.Lines).Select(l => Uri.EscapeDataString(l.Sku)).Distinct().Order());

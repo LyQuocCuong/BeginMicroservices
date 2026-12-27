@@ -19,7 +19,7 @@ public sealed class ServiceDiscoveryTests
                 .AddInMemoryCollection(new Dictionary<string, string?> { ["services:ordering:http:0"] = "http://ordering.staging.test:8080" })
                 .Build());
             services.ReplaceNetwork(neighbours);
-        });
+        }).SignIn("pages.read");
 
         await bff.Client.GetAsync($"/web/orders/{Guid.NewGuid()}", TestContext.Current.CancellationToken);
 

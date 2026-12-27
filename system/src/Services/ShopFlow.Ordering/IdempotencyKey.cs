@@ -15,12 +15,12 @@ public sealed record IdempotencyKey(string CustomerId, string Value, byte[] Fing
     private static readonly JsonSerializerOptions Canonical = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
     /// <summary>Null when the header is missing or not usable. The IETF draft quotes the key, many clients do not: both mean the same.</summary>
-    public static IdempotencyKey? From(string? header, PlaceOrderRequest request)
+    public static IdempotencyKey? From(string customerId, string? header, PlaceOrderRequest request)
     {
         var key = header?.Trim() ?? "";
         if (key.Length >= 2 && key[0] == '"' && key[^1] == '"') key = key[1..^1];
         return key.Length is > 0 and <= MaxLength && key.All(c => c is > ' ' and <= '~' and not '"')
-            ? new(request.CustomerId, key, SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(request, Canonical)))
+            ? new(customerId, key, SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(request, Canonical)))
             : null;
     }
 

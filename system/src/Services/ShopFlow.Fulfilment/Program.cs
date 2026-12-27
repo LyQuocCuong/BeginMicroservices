@@ -1,12 +1,16 @@
+using System.Security.Claims;
+using System.Text.Json.Serialization;
 using ShopFlow.Fulfilment;
 using ShopFlow.Messaging;
 using ShopFlow.ServiceDefaults;
+using ShopFlow.ServiceDefaults.Identity;
 using Temporalio.Client;
 using Wolverine.ErrorHandling;
 
 // Orders in instalments: a person decides, and that can take three days (Lab 15). No database: the state lives in Temporal.
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
+builder.AddServiceAuthentication("fulfilment");
 builder.AddListenOnlyMessaging("fulfilment", messaging =>
 {
     messaging.SubscribeTo<OrderPlacedHandler>("shopflow.orders", queue: "fulfilment.orders", "order.placed");
@@ -31,26 +35,26 @@ builder.Services.AddScoped<FulfilmentActivities>();
 builder.Services.AddHostedService<FulfilmentWorker>();
 
 // One attempt each: Temporal is the tier that retries. The bank may take three seconds.
-builder.AddServiceClient<PaymentClient>("payment", call => call.AttemptTimeoutMs = 5000);
-builder.AddServiceClient<OrderingClient>("ordering", call => call.AttemptTimeoutMs = 3000);
+builder.AddServiceClient<PaymentClient>("payment", CallAs.Ourselves("payments.charge"), call => call.AttemptTimeoutMs = 5000);
+builder.AddServiceClient<OrderingClient>("ordering", CallAs.Ourselves("orders.cancel"), call => call.AttemptTimeoutMs = 3000);
 
 var app = builder.Build();
 app.UseServiceDefaults();
 
-// For the staff of ShopFlow. Nobody checks who is asking until Lab 16, so the gateway has no route to this service.
-app.MapGet("/orders/{id:guid}", (Guid id, FulfilmentDesk desk, HttpResponse response, CancellationToken ct) => AnswerAsync(response, async () =>
+// For the staff of ShopFlow. Both are needed: the scope (a program made for this) and the role (a person who may decide).
+var instalments = app.MapGroup("/orders").RequireScope("instalments.decide").RequireUserRole("approver");
+instalments.MapGet("/{id:guid}", (Guid id, FulfilmentDesk desk, HttpResponse response, CancellationToken ct) => AnswerAsync(response, async () =>
     await desk.StatusAsync(id, ct) is { } status ? Results.Ok(status) : Results.NotFound()));
 
-app.MapPost("/orders/{id:guid}/decision", (Guid id, Decision decision, FulfilmentDesk desk, HttpResponse response, CancellationToken ct) => AnswerAsync(response, async () =>
-{
-    if (string.IsNullOrWhiteSpace(decision.By) || decision.By.Length > 20) return Results.Problem("by is required: your staff number, not your name", statusCode: 400);
-    return await desk.DecideAsync(id, decision, ct) switch
+// "by" is the person in the token. In the body it would only be a claim, and the answer stands in the history for good.
+instalments.MapPost("/{id:guid}/decision", (Guid id, DecisionRequest request, ClaimsPrincipal user, FulfilmentDesk desk, HttpResponse response, CancellationToken ct) => AnswerAsync(response, async () =>
+
+    await desk.DecideAsync(id, new(request.Approved, By: user.Subject()), ct) switch
     {
         (_, { } problem) => Results.Problem(problem, statusCode: 409),
         ({ } status, _) => Results.Ok(status),
         _ => Results.NotFound(),
-    };
-}));
+    }));
 
 app.Run();
 
@@ -63,3 +67,6 @@ static async Task<IResult> AnswerAsync(HttpResponse response, Func<Task<IResult>
         return Results.Problem("Nobody knows yet whether your answer has arrived. Look at the order, then ask again.", statusCode: 503);
     }
 }
+
+/// <summary>Required: a forgotten "approved" would otherwise mean false, and cancel the order.</summary>
+public sealed record DecisionRequest([property: JsonRequired] bool Approved);

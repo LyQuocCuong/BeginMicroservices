@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpLogging;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -9,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
+using ShopFlow.ServiceDefaults.Identity;
 
 namespace ShopFlow.ServiceDefaults;
 
@@ -28,6 +30,8 @@ public static class ServiceDefaultsExtensions
     {
         builder.Services.AddHealthChecks();
         builder.Services.AddProblemDetails();
+        // A body we cannot read is the caller's mistake (400). In Development ASP.NET Core throws instead, and that became a 500.
+        builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 
         // SIGTERM: take no new work, finish what is running. Five seconds less than the 30 that Kubernetes waits before it kills.
         builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(25));
@@ -85,10 +89,15 @@ public static class ServiceDefaultsExtensions
             branch.UseRequestBudget(ownBudget);
         });
         app.UseExceptionHandler();
+        if (app.Services.GetService<ServiceIdentity>() is not null)   // everybody but the gateway: see AddServiceAuthentication
+        {
+            app.UseAuthentication();
+            app.UseAuthorization();
+        }
 
         // Live runs NO check at all: that the process answers is the answer.
-        app.MapHealthChecks(LivePath, new HealthCheckOptions { Predicate = _ => false });
-        app.MapHealthChecks(ReadyPath, new HealthCheckOptions { Predicate = check => check.Tags.Contains(ReadyTag) });
+        app.MapHealthChecks(LivePath, new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+        app.MapHealthChecks(ReadyPath, new HealthCheckOptions { Predicate = check => check.Tags.Contains(ReadyTag) }).AllowAnonymous();
         return app;
     }
 

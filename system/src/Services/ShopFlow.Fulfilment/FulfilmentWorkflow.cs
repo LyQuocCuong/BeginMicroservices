@@ -10,7 +10,7 @@ public sealed record ApprovalPolicy(TimeSpan RemindAfter, TimeSpan Deadline);
 /// <summary>Everything in here is stored in the history of the workflow and visible in its web UI. No customer, no name.</summary>
 public sealed record InstallmentOrder(Guid OrderId, decimal DownPayment, ApprovalPolicy Policy);
 
-/// <param name="By">A staff number, not a name.</param>
+/// <param name="By">The id of the person in the token, not a name.</param>
 public sealed record Decision(bool Approved, string By);
 
 [JsonConverter(typeof(JsonStringEnumConverter<Stage>))]

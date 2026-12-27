@@ -1,4 +1,5 @@
 using System.Net;
+using ShopFlow.Tests;
 
 namespace ShopFlow.Platform.Tests;
 
@@ -45,6 +46,7 @@ public sealed class ServiceStandardTests
     public async Task Every_request_leaves_one_structured_log_line_with_the_same_fields(string service)
     {
         using var host = ServiceHosts.Start(service);
+        if (service != "gateway") host.SignIn("");   // without a token the answer would be 401: nobody outside learns which pages exist
 
         await host.Client.GetAsync("/no-such-page", Ct);
 

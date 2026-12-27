@@ -110,3 +110,5 @@
 | Retry không chạy khi kết nối đứt giữa body | `HttpClient` đọc body sau khi các handler đã xong | Handler nằm trong cùng gọi `LoadIntoBufferAsync` | 19 |
 | Thiếu field mà giá thành 0 | `System.Text.Json` điền giá trị mặc định | `[JsonRequired]` | 19 |
 | `Process.Start` báo không thấy file dù file có thật | Windows không nhận đường dẫn tương đối dùng dấu `/` | `Path.GetFullPath` | 19 |
+| Aspire: container vẫn sống mà service không nối vào được, sau khi container bị đóng băng (`docker pause`) lâu | Proxy cổng của Aspire (`dcp`) nhận kết nối mới nhưng không chuyển đi | So sánh cổng của Aspire với cổng trong `docker port`; đặt `isProxied: false` cho endpoint đó | `system/` |
+| Kafka sống lại rồi mà event vẫn tới chậm cả phút | Backoff dài cộng jitter: event đang chờ tới lượt gửi lại | Giảm lần chờ dài nhất | `system/` |

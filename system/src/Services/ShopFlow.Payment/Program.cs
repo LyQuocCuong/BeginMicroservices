@@ -3,10 +3,12 @@ using Polly.CircuitBreaker;
 using ShopFlow.Messaging;
 using ShopFlow.Payment;
 using ShopFlow.ServiceDefaults;
+using ShopFlow.ServiceDefaults.Identity;
 using Wolverine.ErrorHandling;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
+builder.AddServiceAuthentication("payment");
 builder.AddServiceDatabase(PaymentStore.Schema);
 builder.AddServiceMessaging("payment", messaging =>
 {
@@ -31,7 +33,8 @@ var app = builder.Build();
 app.UseServiceDefaults();
 
 app.MapGet("/payments/{orderId:guid}", async (Guid orderId, PaymentStore payments, CancellationToken ct) =>
-    await payments.FindAsync(orderId, ct) is { } payment ? Results.Ok(payment) : Results.NotFound());
+    await payments.FindAsync(orderId, ct) is { } payment ? Results.Ok(payment) : Results.NotFound())
+    .RequireScope("support.read").RequireUserRole("support");
 
 // For Fulfilment: the down payment of an order. PUT, because asking twice is the same as asking once: the first amount counts.
 // "Declined" is an answer (200), not an error. The result is also announced as payment.settled, like every other payment.
@@ -44,6 +47,6 @@ app.MapPut("/payments/{orderId:guid}", async (Guid orderId, ChargeRequest reques
         http.Response.Headers.RetryAfter = "5";
         return Results.Problem("Nobody knows yet whether the bank has charged. Ask again: the bank charges once per order.", statusCode: 503);
     }
-});
+}).RequireScope("payments.charge");
 
 app.Run();

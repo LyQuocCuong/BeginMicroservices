@@ -2,7 +2,8 @@ using ShopFlow.Gateway;
 using ShopFlow.ServiceDefaults;
 using Yarp.ReverseProxy.Transforms;
 
-// The only public entry: routing, who is calling, how often. Nothing about orders or prices.
+// The only public entry: routing, which PROGRAM is calling (API key), how often. Nothing about orders or prices, and it does not
+// check who the USER is: the token goes through as it is, and every service checks it, because not every caller comes through here.
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.AddClientRateLimiting();

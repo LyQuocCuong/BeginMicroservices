@@ -10,14 +10,14 @@ using ShopFlow.Tests;
 
 namespace ShopFlow.AppHost.Tests;
 
-/// <summary>The real AppHost, started once for all tests: six containers and nine processes on random ports.</summary>
+/// <summary>The real AppHost, started once for all tests: seven containers and nine processes on random ports.</summary>
 public sealed class RunningSystem : IAsyncLifetime
 {
     private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(4);
     private static readonly string[] Services = ["catalog", "inventory", "ordering", "payment", "notification", "fulfilment", "order-history", "web-bff", "gateway"];
     private DistributedApplication _app = null!;
 
-    /// <summary>The way in for everybody outside. The key has a high rate limit, so tests do not disturb each other.</summary>
+    /// <summary>The way in for everybody outside: the customer Lan. The key has a high rate limit, so tests do not disturb each other.</summary>
     public HttpClient Shop { get; private set; } = null!;
 
     public async ValueTask InitializeAsync()
@@ -34,10 +34,9 @@ public sealed class RunningSystem : IAsyncLifetime
 
         _app = await appHost.BuildAsync(timeout.Token);
         await _app.StartAsync(timeout.Token);
-        await Task.WhenAll(Services.Select(service => _app.ResourceNotifications.WaitForResourceHealthyAsync(service, timeout.Token)));
+        await Task.WhenAll(Services.Append("keycloak").Select(service => _app.ResourceNotifications.WaitForResourceHealthyAsync(service, timeout.Token)));
 
-        Shop = Client("gateway");
-        Shop.DefaultRequestHeaders.Add("X-Api-Key", "demo-key-storefront");
+        Shop = Outside(Caller.Customer("lan"));
 
         // The first order meets processes that have never run this code; a time limit may expire. Do what a customer does:
         // repeat it with the same key.
@@ -45,18 +44,28 @@ public sealed class RunningSystem : IAsyncLifetime
         await Eventually.HoldsAsync(async () => (await PlaceAsync(timeout.Token, "CASE", 1, key)).IsSuccessStatusCode.ShouldBeTrue(), timeout.Token);
     }
 
+    /// <summary>Through the gateway, like everybody outside. Null: not signed in.</summary>
+    public HttpClient Outside(Caller? caller)
+    {
+        var client = Client("gateway", caller);
+        client.DefaultRequestHeaders.Add("X-Api-Key", "demo-key-storefront");
+        return client;
+    }
+
     /// <summary>Straight to one service, past the gateway: for looking inside, not for what a customer does.</summary>
-    public HttpClient Client(string service) => _app.CreateHttpClient(service, "http");
+    public HttpClient Client(string service, Caller? caller = null) => caller is null
+        ? _app.CreateHttpClient(service, "http")
+        : new(new SignedIn(_app.GetEndpoint("keycloak", "http"), caller)) { BaseAddress = _app.GetEndpoint(service, "http") };
 
     public async Task<Uri> BrokerAsync(CancellationToken ct) => new((await _app.GetConnectionStringAsync("rabbitmq", ct))!);
 
     public string KafkaAddress => _app.GetEndpoint("kafka", "client").Authority;
 
-    /// <summary>Freezes Kafka: it accepts connections and never answers, like a server behind a broken network. Dispose = it goes on.</summary>
-    public async Task<IAsyncDisposable> FreezeKafkaAsync(CancellationToken ct)
+    /// <summary>Freezes a container: it accepts connections and never answers, like a server behind a broken network. Dispose = it goes on.</summary>
+    public async Task<IAsyncDisposable> FreezeAsync(string container, CancellationToken ct)
     {
-        var kafka = await _app.ResourceNotifications.WaitForResourceAsync("kafka", e => e.Snapshot.State == KnownResourceStates.Running, ct);
-        var id = (string)kafka.Snapshot.Properties.Single(p => p.Name == "container.id").Value!;
+        var found = await _app.ResourceNotifications.WaitForResourceAsync(container, e => e.Snapshot.State == KnownResourceStates.Running, ct);
+        var id = (string)found.Snapshot.Properties.Single(p => p.Name == "container.id").Value!;
         await DockerAsync("pause", id);
         return new Frozen(id);
     }
@@ -89,12 +98,12 @@ public sealed class RunningSystem : IAsyncLifetime
         await _app.ResourceNotifications.WaitForResourceHealthyAsync(service, ct).WaitAsync(StartTimeout, ct);
     }
 
-    public async Task<HttpResponseMessage> PlaceAsync(CancellationToken ct, string sku, int quantity, string? key = null, string customer = "C-1042", decimal? expectedTotal = null,
+    public async Task<HttpResponseMessage> PlaceAsync(CancellationToken ct, string sku, int quantity, string? key = null, decimal? expectedTotal = null,
         int? installmentMonths = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/orders");
         request.Headers.Add("Idempotency-Key", key ?? Guid.NewGuid().ToString());
-        request.Content = JsonContent.Create(new { customerId = customer, lines = new[] { new { sku, quantity } }, expectedTotal, installmentMonths });
+        request.Content = JsonContent.Create(new { lines = new[] { new { sku, quantity } }, expectedTotal, installmentMonths });
         return await Shop.SendAsync(request, ct);
     }
 
@@ -102,12 +111,12 @@ public sealed class RunningSystem : IAsyncLifetime
         await Shop.GetFromJsonAsync<JsonElement>($"/web/orders/{order}", ct);
 
     /// <param name="placed">The order that was just placed: the page should wait a moment for it.</param>
-    public async Task<JsonElement> HistoryPageAsync(string customer, CancellationToken ct, Guid? placed = null) =>
-        await Shop.GetFromJsonAsync<JsonElement>($"/web/customers/{customer}/orders" + (placed is { } id ? $"?orderId={id}&version=1" : ""), ct);
+    public async Task<JsonElement> HistoryPageAsync(CancellationToken ct, Guid? placed = null) =>
+        await Shop.GetFromJsonAsync<JsonElement>("/web/my/orders" + (placed is { } id ? $"?orderId={id}&version=1" : ""), ct);
 
     public async Task<int> StockAsync(string sku, CancellationToken ct)
     {
-        using var inventory = Client("inventory");
+        using var inventory = Client("inventory", Caller.Service("web-bff", "stock.read"));
         return (await inventory.GetFromJsonAsync<JsonElement>($"/stock?skus={sku}", ct))[0].GetProperty("available").GetInt32();
     }
 

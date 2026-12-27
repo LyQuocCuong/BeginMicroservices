@@ -32,10 +32,12 @@ public sealed class ServiceHost : IDisposable
             host.UseSetting("ConnectionStrings:kafka", "127.0.0.1:1");
             host.UseSetting("ConnectionStrings:temporal", "127.0.0.1:1");
             host.UseSetting("Logging:LogLevel:Microsoft.Extensions.Diagnostics.HealthChecks", "None");   // "not ready" is what we ask for
+            host.UseSetting("Auth:Authority", TestIdentity.Issuer);
             foreach (var (key, value) in settings) host.UseSetting(key, value);
             host.ConfigureTestServices(collection =>
             {
                 collection.AddSingleton<ILoggerProvider>(logs);
+                if (settings.All(s => s.Key != "Auth:Authority")) TestIdentity.Trust(collection);
                 services?.Invoke(collection);
             });
         });
@@ -51,10 +53,10 @@ public sealed class ServiceHost : IDisposable
 
 public static class FakeNetworkExtensions
 {
-    /// <summary>Stands below every handler of the real clients, where the network would be.</summary>
+    /// <summary>Stands below every handler of the real clients, where the network would be. Tokens are always to be had.</summary>
     public static void ReplaceNetwork(this IServiceCollection services, HttpMessageHandler network) =>
         services.ConfigureAll<HttpClientFactoryOptions>(options =>
-            options.HttpMessageHandlerBuilderActions.Add(handler => handler.PrimaryHandler = network));
+            options.HttpMessageHandlerBuilderActions.Add(handler => handler.PrimaryHandler = new TestIdentity.Endpoint(network)));
 }
 
 public sealed record LogEntry(string Category, IReadOnlyDictionary<string, object?> Fields)

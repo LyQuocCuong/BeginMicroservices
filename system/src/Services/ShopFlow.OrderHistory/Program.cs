@@ -1,12 +1,15 @@
+using System.Security.Claims;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using ShopFlow.OrderHistory;
 using ShopFlow.ServiceDefaults;
+using ShopFlow.ServiceDefaults.Identity;
 
 // The read model of the page "my orders" (Lab 12). It owns no truth: everything in its MongoDB can be deleted and built again from Kafka.
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
+builder.AddServiceAuthentication("order-history");
 
 var settings = builder.Configuration.GetSection("ReadModel").Get<ReadModelSettings>() ?? new ReadModelSettings();
 var kafka = Required("kafka");
@@ -34,12 +37,13 @@ var app = builder.Build();
 app.UseServiceDefaults();
 
 // ?orderId=...&version=1 means "I have just placed this order, show me at least that". behind = true: it is not here yet, the page should say so.
-app.MapGet("/customers/{customerId}/orders", async (string customerId, Guid? orderId, int? version, int? take, HttpResponse response, CancellationToken ct) =>
+// Whose orders: those of the person in the token. There is no parameter for it, so nobody can ask for somebody else's.
+app.MapGet("/my/orders", async (ClaimsPrincipal user, Guid? orderId, int? version, int? take, HttpResponse response, CancellationToken ct) =>
 {
     try
     {
         var behind = orderId is { } id && !await shown.WaitForAsync(id, version ?? 1, settings.MaxWait, ct);
-        var orders = await shown.ListAsync(customerId, Math.Clamp(take ?? 20, 1, 100), ct);
+        var orders = await shown.ListAsync(user.Subject(), Math.Clamp(take ?? 20, 1, 100), ct);
         return Results.Ok(new { behind, orders });
     }
     catch (Exception e) when (e is MongoException or TimeoutException)
@@ -47,7 +51,7 @@ app.MapGet("/customers/{customerId}/orders", async (string customerId, Guid? ord
         response.Headers.RetryAfter = "5";
         return Results.Problem("The order history is not available right now.", statusCode: 503);
     }
-});
+}).RequireScope("history.read");
 
 // For us, not for customers. lag = null: Kafka does not answer.
 app.MapGet("/status", async (CancellationToken ct) => new
@@ -60,7 +64,7 @@ app.MapGet("/status", async (CancellationToken ct) => new
         orders = await StoreOf(generation).CountAsync(ct),
         unreadable = await StoreOf(generation).CountUnreadableAsync(ct),
     })),
-});
+}).RequireScope("support.read").RequireUserRole("support");
 
 app.Run();
 

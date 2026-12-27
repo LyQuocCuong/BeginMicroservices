@@ -1,0 +1,14 @@
+# Three nodes, like a small production cluster: one for Kubernetes itself, two for our pods.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: sf25
+networking:
+  apiServerAddress: 127.0.0.1
+  # Without this kind picks a random high port, and after a restart Windows may have reserved that port for itself.
+  apiServerPort: 22501
+nodes:
+  - role: control-plane
+  - role: worker
+    extraPortMappings:                 # the gateway listens on this node port
+      - { containerPort: 30080, hostPort: 22500, listenAddress: 127.0.0.1 }
+  - role: worker

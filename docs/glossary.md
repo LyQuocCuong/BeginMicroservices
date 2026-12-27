@@ -230,3 +230,14 @@
 | Native AOT | Biên dịch sẵn ra mã máy, không JIT. Khởi động nhanh, mất phần lớn reflection | 24 |
 | Trimming | Cắt code mà trình biên dịch không thấy ai dùng | 24 |
 | ICU / tzdata | Dữ liệu ngôn ngữ và múi giờ. Image `-extra` mới có | 24 |
+| Readiness probe | "Nhận khách được chưa?" Hỏng thì ngừng gửi khách, pod vẫn sống | 25 |
+| Liveness probe | "Có cần khởi động lại không?" Hỏng thì container bị giết | 25 |
+| `preStop` | Việc chạy trước SIGTERM. Thường là ngủ vài giây để load balancer kịp biết pod sắp đi | 25 |
+| Grace period | Thời gian tối đa từ lúc pod bị xoá đến SIGKILL, tính cả `preStop` | 25 |
+| EndpointSlice | Danh sách pod đứng sau một Service, kèm `ready`, `serving`, `terminating` | 25 |
+| PodDisruptionBudget (PDB) | Số pod tối thiểu phải còn khi có người đuổi pod để bảo trì | 25 |
+| Drain | Đuổi mọi pod khỏi một node để bảo trì | 25 |
+| `maxSurge` / `minReadySeconds` | Số pod được thêm khi deploy / thời gian pod mới phải ổn định rồi mới thay tiếp | 25 |
+| Gateway API | Chuẩn thay cho Ingress: GatewayClass, Gateway, HTTPRoute | 25 |
+| Panic mode (Envoy) | Dưới 50% pod khoẻ thì Envoy bỏ qua sức khoẻ và gửi cho mọi pod | 25 |
+| OOMKilled | Container bị kernel giết vì vượt limit RAM, exit 137 | 25 |

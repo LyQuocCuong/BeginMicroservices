@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+  <ItemGroup><ProjectReference Include="..\..\src\ShopFlow.Ordering\ShopFlow.Ordering.csproj" /></ItemGroup>
+  <ItemGroup><None Include="..\..\k8s\ordering.yaml" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+</Project>

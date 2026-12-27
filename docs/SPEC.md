@@ -424,9 +424,9 @@ flowchart LR
 
 **Lab 25 — `25-kubernetes-zero-downtime`: "Mỗi lần deploy có vài trăm lỗi 502"** · ôn Rabbit 15
 - **T:** Lên Kubernetes xong, người dùng thấy lỗi mỗi lần release.
-- **L:** Deployment, Service, probe, request/limit, PodDisruptionBudget; vòng đời tắt pod (SIGTERM, ngừng nhận tải, xử lý nốt); Gateway API.
-- **Làm:** `system/` lên kind 3 node qua Envoy Gateway; rolling update dưới tải k6 với **0 lỗi**.
-- **B&F:** bỏ readiness, bỏ graceful shutdown, đặt limit RAM quá thấp → ba kiểu hỏng, đọc triệu chứng của từng kiểu.
+- **L:** Deployment, Service, probe, request/limit, PodDisruptionBudget; vòng đời tắt pod (`preStop`, SIGTERM, xử lý nốt); Gateway API.
+- **Làm:** một service Ordering lên kind 3 node qua Envoy Gateway; rolling update và bảo trì node dưới tải k6 với **0 lỗi**. (`system/` lên cluster ở cuối Module 5.)
+- **B&F:** bỏ readiness, bỏ graceful shutdown, limit RAM quá thấp, liveness hỏi sai câu, PDB chặn bảo trì → đọc triệu chứng của từng kiểu.
 - **⚖️** Kubernetes / Azure Container Apps / App Service; có thật sự cần Kubernetes?
 - **🎤** Điều gì xảy ra từ lúc `kubectl apply` đến lúc pod nhận request? Pod bị OOMKilled thì xem gì?
 - **📚** [Pod lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) · [Gateway API](https://gateway-api.sigs.k8s.io/) · [Envoy Gateway](https://gateway.envoyproxy.io/docs/) · [kind](https://kind.sigs.k8s.io/docs/user/quick-start/)

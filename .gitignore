@@ -51,3 +51,6 @@ Thumbs.db
 
 # Lab output
 labs/**/out/
+
+# Tools downloaded by scripts/get-kind.ps1
+.tools/

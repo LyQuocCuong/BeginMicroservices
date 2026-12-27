@@ -167,3 +167,9 @@
 | 24 | Native AOT đánh đổi gì? | Khởi động nhanh, ít RAM. Mất reflection, build lâu, mỗi bản tải lại cả file, máy quét image không thấy runtime. |
 | 24 | Máy quét báo 40 lỗ hổng, làm gì? | Lọc cái nghiêm trọng đã có bản vá, build lại với image nền mới, rồi giảm số gói. Báo 0 thì hỏi: máy quét có thấy hết không? |
 | 24 | Container mất đúng 10 giây mới tắt? | SIGTERM không tới app vì process số 1 là `sh`. Dùng exec form. Exit 137 là bị giết. |
+| 25 | Từ `kubectl apply` đến lúc pod nhận request? | API server lưu etcd, controller tạo ReplicaSet rồi Pod, scheduler chọn node, kubelet chạy container và probe, readiness xanh thì vào EndpointSlice, kube-proxy và gateway bắt đầu gửi khách. |
+| 25 | Deploy không rớt request thế nào? | Readiness đúng câu hỏi, graceful shutdown, `preStop` vì endpoint được gỡ song song với SIGTERM, grace period lớn hơn tổng. Rồi đo dưới tải. |
+| 25 | Readiness khác liveness? | Hỏng readiness: ngừng gửi khách. Hỏng liveness: khởi động lại. Đừng cho liveness kiểm tra database. |
+| 25 | Pod bị OOMKilled thì xem gì? | Lý do và exit 137 trong `describe`, biểu đồ RAM so với limit: tăng đều là rò rỉ, vọt lên là limit thấp. Chưa tăng limit khi chưa biết loại nào. |
+| 25 | PDB không bảo vệ khỏi cái gì? | Node chết, `kubectl delete pod`, và rolling update. Một replica với `minAvailable: 1` thì chặn luôn bảo trì. |
+| 25 | Bốn service có cần Kubernetes? | Thường chưa. Không ai trực cluster và không cần operator hay mesh thì Azure Container Apps là đủ. |

@@ -1,0 +1,100 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop
+  labels:
+    pod-security.kubernetes.io/enforce: restricted       # refuses pods that run as root, and more
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ordering, namespace: shop }
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  # A new pod must stay ready for this long before the next old one goes. A pod that is ready for one second proves nothing.
+  # Not shorter than preStop: a container that is being killed goes on for those seconds and may look ready.
+  minReadySeconds: 10
+  progressDeadlineSeconds: 120                           # then "kubectl rollout status" fails, and so does the pipeline
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }    # first one more, then one less
+  selector: { matchLabels: { app: ordering } }
+  template:
+    metadata: { labels: { app: ordering } }
+    spec:
+      # preStop (10) + the shutdown of the app (15) + reserve. After this the kernel kills whatever is still running.
+      terminationGracePeriodSeconds: 40
+      automountServiceAccountToken: false                # the service never talks to Kubernetes
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      topologySpreadConstraints:                         # not all on the node that is repaired tonight
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: { matchLabels: { app: ordering } }
+          matchLabelKeys: [pod-template-hash]            # counts only pods of the same release
+      containers:
+        - name: ordering
+          image: sf25-ordering:1
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            - { name: SHUTDOWNSECONDS, value: "15" }
+          resources:
+            requests: { cpu: 100m, memory: 160Mi }       # what the scheduler reserves
+            limits: { memory: 256Mi }                    # no CPU limit: it slows the pod down even when the node is idle
+          # "May I send customers?" Fails: no traffic, the pod stays.
+          readinessProbe:
+            httpGet: { path: /health/ready, port: http }
+            periodSeconds: 1
+            failureThreshold: 2
+          # "Is the process stuck?" Fails: restart. It never asks about the database or the price list.
+          livenessProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 10
+            failureThreshold: 3
+          lifecycle:
+            # The pod is removed from the load balancers while SIGTERM is on its way. Wait until everybody has heard it.
+            # "sleep" is done by the kubelet: the image has no shell and no sleep command.
+            preStop: { sleep: { seconds: 10 } }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+# Somebody empties a node for maintenance: never fewer than two of us.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: ordering, namespace: shop }
+spec:
+  minAvailable: 2
+  selector: { matchLabels: { app: ordering } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: ordering, namespace: shop }
+spec:
+  selector: { app: ordering }
+  ports: [{ name: http, port: 80, targetPort: http }]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: ordering, namespace: shop }
+spec:
+  parentRefs: [{ name: shop, namespace: envoy-gateway-system }]
+  rules:
+    - matches:
+        - { path: { type: PathPrefix, value: /orders } }
+        - { path: { type: PathPrefix, value: /release } }
+      backendRefs: [{ name: ordering, port: 80 }]
+---
+# Envoy may still know a pod that is gone. "connect-failure" means that the order never left Envoy, so trying another pod is safe
+# even for POST. Never add 5xx or "reset" here: then the order may have been taken already (Lab 05).
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata: { name: ordering, namespace: shop }
+spec:
+  targetRefs: [{ group: gateway.networking.k8s.io, kind: HTTPRoute, name: ordering }]
+  timeout: { tcp: { connectTimeout: 1s } }
+  retry:
+    numRetries: 3
+    retryOn: { triggers: [connect-failure] }

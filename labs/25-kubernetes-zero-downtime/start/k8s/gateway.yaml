@@ -1,0 +1,38 @@
+# The way in. The platform team owns this file, the route in ordering.yaml belongs to the team of the service.
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata: { name: envoy }
+spec: { controllerName: gateway.envoyproxy.io/gatewayclass-controller }
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata: { name: shop, namespace: envoy-gateway-system }
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyDeployment:
+        replicas: 2
+        pod:
+          topologySpreadConstraints:         # one Envoy per node
+            - maxSkew: 1
+              topologyKey: kubernetes.io/hostname
+              whenUnsatisfiable: ScheduleAnyway
+              labelSelector: { matchLabels: { app.kubernetes.io/component: proxy } }
+      envoyService:
+        type: NodePort                       # in the cloud: LoadBalancer
+        externalTrafficPolicy: Cluster       # every node forwards, also one without an Envoy pod
+        patch:
+          type: StrategicMerge
+          value: { spec: { ports: [{ port: 80, nodePort: 30080 }] } }
+      envoyPDB: { minAvailable: 1 }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: { name: shop, namespace: envoy-gateway-system }
+spec:
+  gatewayClassName: envoy
+  infrastructure:
+    parametersRef: { group: gateway.envoyproxy.io, kind: EnvoyProxy, name: shop }
+  listeners:
+    - { name: http, protocol: HTTP, port: 80, allowedRoutes: { namespaces: { from: All } } }

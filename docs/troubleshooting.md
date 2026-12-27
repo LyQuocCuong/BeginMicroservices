@@ -147,3 +147,11 @@
 | Redis chết, vài request đầu ổn, sau đó lại lỗi 500 | Circuit breaker mở và ném `BrokenCircuitException`, không phải `RedisException` | Bắt cả `ExecutionRejectedException` của Polly | `system/` |
 | Hai project cùng sinh một kiểu gRPC, test báo CS0433 | Cả hai build cùng một file `.proto` | `Aliases` trên `ProjectReference`, rồi `extern alias` | `system/` |
 | Client Kafka chạy trên Windows báo `Connect to ipv6#[::1] failed` và chậm từng đợt 2 giây | `localhost` ra `::1` trước, mà Docker chỉ mở cổng ở IPv4 | Dùng `127.0.0.1` ở cả bootstrap server lẫn `ADVERTISED_LISTENERS` | `system/` |
+| Mỗi lần deploy có `connection refused` vài giây | Endpoint được gỡ song song với SIGTERM | `preStop: { sleep: { seconds: 10 } }` | 25 |
+| Mỗi lần deploy có `connection reset` hoặc 503 `connection termination` | Process thoát khi đơn đang làm dở | `ShutdownTimeout` dài hơn request chậm nhất, grace period lớn hơn tổng | 25 |
+| Pod khởi động lại mãi, app không có lỗi gì | Liveness hỏi điều kiện sẵn sàng, app nạp chậm hơn probe | Liveness chỉ hỏi process; nạp chậm thì startup probe | 25 |
+| Khách nhận lỗi từ pod chưa sẵn sàng dù có readiness probe | Envoy panic mode | PDB, đủ replica; xem `lb_healthy_panic` | 25 |
+| Exit 137 mà không thấy `OOMKilled` | SIGKILL: hết RAM hoặc hết grace period | `dmesg` trên node, biểu đồ RAM | 25 |
+| `kubectl` không nối được cluster kind sau khi khởi động lại máy | Windows giữ chỗ dải cổng động | Ghim `networking.apiServerPort` ở cổng thấp | 25 |
+| `WebApplicationFactory.UseKestrel(0)` vẫn nghe cổng 5000 | Số 0 không được hiểu là cổng ngẫu nhiên | `UseKestrel(o => o.Listen(IPAddress.Loopback, 0))` | 25 |
+| Script đo báo 0 lỗi dù đợt deploy không hề chạy | Script không kiểm mã thoát của `kubectl` | Kiểm mã thoát mọi lệnh, cluster không tới được thì dừng | 25 |

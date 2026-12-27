@@ -57,4 +57,4 @@ Site `henryit.atlassian.net`, cloudId `92c1001b-bcfa-49c1-ba09-80f0d1ce60ac`. **
 - Windows 11, PowerShell 5.1. SDK 10.0.400 và 11.0.101 → pin **.NET 10 LTS** bằng `global.json`. Node 24, Python 3.15, Azure CLI.
 - Docker 29.9 qua **Rancher Desktop** (~23 GB RAM). Rancher có thể tắt khi app Claude thoát → mở lại
   `%LOCALAPPDATA%\Programs\Rancher Desktop\Rancher Desktop.exe`.
-- kubectl 1.36, Helm 4.3. Chưa cài `k6` (lab dùng image `grafana/k6:2.4.0`) và `kind`.
+- kubectl 1.36, Helm 4.3. Chưa cài `k6` (lab dùng image `grafana/k6:2.4.0`). `kind` nằm ở `.tools/`, tải bằng `scripts/get-kind.ps1`.

@@ -1,6 +1,6 @@
 # PROGRESS — đọc file này trước
 
-> Cập nhật: **2026-12-27** · Đang ở: **Module 0–4 xong (Lab 00–23, `system/`, Confluence), Lab 24 xong. Kế tiếp: Lab 25**
+> Cập nhật: **2026-12-27** · Đang ở: **Module 0–4 xong (Lab 00–23, `system/`, Confluence), Lab 24–25 xong. Kế tiếp: Lab 26**
 
 ## Việc còn mở
 
@@ -8,7 +8,7 @@
 - [x] Remote: `https://github.com/LyQuocCuong/BeginMicroservices` (riêng tư), đã push `develop` ngày 2026-12-24.
 - [ ] Thời lượng ghi trong README của Lab 04, 07, 08, 10, 12, 13, 14 dài hơn bảng SPEC §7 (cộng lại khoảng 7,5 giờ). Chỉnh SPEC sau khi có người làm thử.
 - Sub-agent: **không dùng nữa** theo yêu cầu của người học ngày 2026-12-26. Coordinator làm một mình.
-- [ ] Soạn Lab 25–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
+- [ ] Soạn Lab 26–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
 
 ## Trạng thái lab
 
@@ -41,7 +41,7 @@
 | 22 | Load & capacity | TECH-236 | ✅ xong |
 | 23 | Chẩn đoán production | TECH-237 | ✅ xong |
 | 24 | Container image | TECH-238 | ✅ xong |
-| 25 | Kubernetes không downtime | TECH-239 | — |
+| 25 | Kubernetes không downtime | TECH-239 | ✅ xong |
 | 26 | GitOps | TECH-240 | — |
 | 27 | Chuỗi cung ứng | TECH-241 | — |
 | 28 | Config & secret | TECH-242 | — |
@@ -96,6 +96,7 @@
 | Lab 22 | 33/33 xanh | 29 đỏ, 4 xanh |
 | Lab 23 | 16/16 xanh | 8 đỏ, 8 xanh |
 | Lab 24 | 20/20 xanh (cần Docker, 33 giây khi cache ấm) | 15 đỏ, 5 xanh |
+| Lab 25 | 13/13 xanh (không cần cluster); `lab.ps1 rollout` và `drain` mất 0 đơn | 13 đỏ |
 
 ## Quyết định đã chốt
 
@@ -144,6 +145,10 @@
 - `system/` Module 4: sáu container quan sát trong AppHost, tắt được bằng `Observability=false`. Lời hứa checkout đo ở **Gateway** (Lab 21 đo ở Ordering), lời hứa xác nhận đo ở Ordering. Luật viết tay, chung cho mọi SLO theo nhãn `slo`, không sinh từ C#. Từ Lab 22 chỉ lấy cách tính pool (25 mỗi pool) và luật "không gọi ra ngoài trong transaction"; từ Lab 23 lấy các ticket nguyên nhân và runbook. Không đưa k6, `dotnet-monitor`, Pyroscope vào.
 - Lab 24: `src/` là "repo riêng của team Catalog" với `Directory.*.props` riêng, để build context không phải là cả repo. Test gọi thẳng `docker` CLI (Testcontainers không truyền được build secret) và kiểm **image thật**. Không có test đếm CVE.
 - Lab 24, chuẩn cho `system/` cuối Module 5: publish bằng SDK (`-t:PublishContainer`, `ContainerFamily=noble-chiseled-extra`). Đã thử cả 9 service: publish được, 219 MB cho cả chín trên một node. **Chưa chạy thử** 9 image đó (Kafka, Temporal trên chiseled).
+- Lab 25: chạy **một** service Ordering, không phải cả `system/` như SPEC cũ; đưa `system/` lên cluster để cuối Module 5. Cluster kind riêng tên `sf25`, kubeconfig riêng `labs/25-…/.kubeconfig` (git bỏ qua), `kind` nằm ở `.tools/` (tải bằng `scripts/get-kind.ps1`, có kiểm checksum). Lab 26 trở đi có thể dùng lại cluster và `lab.ps1` này.
+- Lab 25: cổng API của kind phải ghim ở cổng thấp (22501). Cổng ngẫu nhiên hỏng sau khi khởi động lại vì Windows giữ chỗ dải cổng động. **Chưa tạo lại cluster từ đầu với cổng đã ghim**; cluster hiện có trên máy được tạo trước khi ghim.
+- Lab 25: Envoy vào panic mode khi dưới 50% pod khoẻ và gửi khách tới pod chưa sẵn sàng. `minReadySeconds` không được ngắn hơn `preStop`. Pod hết RAM hiện lý do `Error`/137 chứ không phải `OOMKilled` trên kind, nguyên nhân chưa kiểm chứng.
+- Mã ticket của Lab 23, 24 là `SF-4230`, `SF-4240`, lệch quy ước số cuối 1. Từ Lab 25 theo lại quy ước.
 - Trivy: từng bị cài mã độc (0.69.4–0.69.6, 03/2026). Lab ghim 0.77.0 theo digest, quét không mạng, không Docker socket.
 - `system/` lỗi có sẵn, tìm ra và sửa ở Module 4: đổi giá trả 500 khi circuit breaker của Redis đang mở (Lab 13 không bị); tổng các pool vượt `max_connections`; client Kafka mất 2 giây mỗi lần nối vì `localhost` ra `::1` trước (nay dùng `127.0.0.1`).
 - `system/` một phiên chạy bị chậm gấp ba (p50 khoảng 100 ms, mọi truy vấn PostgreSQL 9 ms, 2026-12-27), không lặp lại sau đó, chưa rõ nguyên nhân. Xem Số đo trong `system/README.md`.

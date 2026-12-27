@@ -162,3 +162,8 @@
 | 23 | "Connection pool exhausted": làm gì? | Chưa tăng pool. Hỏi database các kết nối đó `active`, `idle in transaction` hay `idle`. `idle` mà app báo đang dùng là rò rỉ. |
 | 23 | Chọn counters, stack, trace, gcdump hay dump? | Theo câu hỏi, rẻ trước đắt sau: cái gì cạn, thread ở đâu, thời gian đi đâu, object nào nhiều, ai giữ nó. |
 | 23 | Lấy dump trên production có rủi ro gì? | Process dừng, disk đầy, và dump chứa token, mật khẩu, dữ liệu khách. Lấy ở một replica đã rút khỏi load balancer, lưu có phân quyền. |
+| 24 | Vì sao không nên chạy root trong container? | Chung kernel với máy chủ; thoát container hoặc mount nhầm là root thật. Dù không thoát, root sửa được app và cài thêm công cụ. `USER` bằng số, `runAsNonRoot`, filesystem chỉ đọc. |
+| 24 | Chiseled hay Alpine? | Cỡ ngang nhau. Alpine: musl, có shell. Chiseled: glibc, không shell, ít gói hơn. Cần văn hoá hay múi giờ thì dùng `-extra`. |
+| 24 | Native AOT đánh đổi gì? | Khởi động nhanh, ít RAM. Mất reflection, build lâu, mỗi bản tải lại cả file, máy quét image không thấy runtime. |
+| 24 | Máy quét báo 40 lỗ hổng, làm gì? | Lọc cái nghiêm trọng đã có bản vá, build lại với image nền mới, rồi giảm số gói. Báo 0 thì hỏi: máy quét có thấy hết không? |
+| 24 | Container mất đúng 10 giây mới tắt? | SIGTERM không tới app vì process số 1 là `sh`. Dùng exec form. Exit 137 là bị giết. |

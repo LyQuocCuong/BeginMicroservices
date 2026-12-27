@@ -1,0 +1,7 @@
+# Everything is out, and only what the build needs is let in. A new folder with secrets or dumps cannot slip into the image.
+*
+!src
+**/bin
+**/obj
+**/appsettings.*.local.json
+**/.env*

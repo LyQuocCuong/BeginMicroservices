@@ -152,7 +152,7 @@ BeginMicroservices/
 | 22 | Load test & capacity | k6 | ⭐ | 3 |
 | 23 | Điều tra p99 chậm, memory leak | dotnet-counters/stack/dump/trace, dotnet-monitor | 🔥 | 4 |
 | | **Module 5 — Kubernetes & delivery** | | | |
-| 24 | Container image chuẩn production | Docker, chiseled, Trivy | ⭐ | 2 |
+| 24 | Container image chuẩn production | Docker, chiseled, Trivy | ⭐ | 3 |
 | 25 | Deploy không rớt request | Kubernetes, Gateway API | ⭐ | 3.5 |
 | 26 | GitOps | Helm, Argo CD | ⭐ | 3 |
 | 27 | CI/CD & chuỗi cung ứng | GitHub Actions, SBOM, Cosign, Kyverno | 🔹 | 3 |
@@ -413,11 +413,11 @@ flowchart LR
 
 ### Module 5 — Kubernetes & delivery
 
-**Lab 24 — `24-container-images`: "Image 900 MB, chạy root, 140 lỗ hổng"**
+**Lab 24 — `24-container-images`: "Image gần 1 GB, chạy root, 390 lỗ hổng"**
 - **T:** Báo cáo quét image chặn việc lên production.
 - **L:** Multi-stage, layer cache, image chiseled, non-root, `dotnet publish` ra container; quét lỗ hổng; Native AOT đánh đổi gì.
-- **Làm:** tối ưu image của `system/`; bảng kích thước, thời gian build, thời gian khởi động, số CVE.
-- **B&F:** bản AOT chạy được nhưng một đoạn dùng reflection hỏng lúc runtime.
+- **Làm:** tối ưu image của một Catalog nhỏ; bảng kích thước, thời gian build, thời gian khởi động, số CVE; publish 9 service của `system/` bằng SDK để đo.
+- **B&F:** bản AOT xanh mọi kiểm tra nhưng bán nguyên giá, vì reflection bị cắt; máy quét báo 0 lỗ hổng cho runtime cũ nằm trong file AOT.
 - **⚖️** Debian / Alpine / chiseled / AOT.
 - **🎤** Vì sao không nên chạy root trong container?
 - **📚** [.NET container images](https://learn.microsoft.com/en-us/dotnet/core/docker/container-images)

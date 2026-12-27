@@ -222,3 +222,11 @@
 | Dump / gcdump | Ảnh chụp toàn bộ bộ nhớ / chỉ đồ thị object trên heap | 23 |
 | Continuous profiling | Lấy mẫu CPU và bộ nhớ liên tục trên production, xem lại được quá khứ | 23 |
 | Blameless postmortem | Bản ghi sự cố tìm lỗ hổng của hệ thống, không tìm người có lỗi | 23 |
+| Multi-stage build | Dockerfile có nhiều `FROM`: build ở stage này, chỉ chép kết quả sang stage cuối | 24 |
+| Chiseled / distroless | Image chỉ còn phần app cần để chạy: không shell, không trình quản lý gói | 24 |
+| Exec form | Viết `ENTRYPOINT ["dotnet", "x.dll"]` để app là process số 1 và tự nhận SIGTERM | 24 |
+| Secret mount | Đưa bí mật vào đúng một lệnh `RUN`, không để lại trong layer hay history | 24 |
+| Digest | Mã băm của image. Không đổi được, khác với tag | 24 |
+| Native AOT | Biên dịch sẵn ra mã máy, không JIT. Khởi động nhanh, mất phần lớn reflection | 24 |
+| Trimming | Cắt code mà trình biên dịch không thấy ai dùng | 24 |
+| ICU / tzdata | Dữ liệu ngôn ngữ và múi giờ. Image `-extra` mới có | 24 |

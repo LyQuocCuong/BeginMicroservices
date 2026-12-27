@@ -134,6 +134,13 @@
 | Mọi request lỗi sau đúng 5 giây, `used` bằng `max` | Rò rỉ kết nối, hoặc ai đó giữ quá lâu | So với `pg_stat_activity`, rồi `await using` | 23 |
 | `gen2` GC vài chục lần mỗi giây, LOH lớn | Chép mảng lớn trong mỗi request | Không chép; giữ dữ liệu có giới hạn | 23 |
 | CSV của `dotnet-counters` báo `thread.count` chỉ bằng 4 | Đó là thay đổi mỗi giây, không phải tổng | Xem cột `/ 1 sec`, hoặc đếm thread bằng `dotnet-stack` | 23 |
+| `Unable to find fallback package folder 'C:\...'` khi build image | `obj/` của Windows bị chép vào container | `.dockerignore` | 24 |
+| `CultureNotFoundException` hoặc `TimeZoneNotFoundException`, chỉ trong container | Image không có ICU, tzdata | Tag có `-extra` | 24 |
+| Bản AOT sai kết quả mà không báo lỗi | Trimming cắt class chỉ được gọi bằng tên | Bảng tên → hàm tạo; `IL2xxx` là lỗi build | 24 |
+| Máy quét báo 0 lỗ hổng cho image AOT | Không có `*.deps.json` nên không thấy gói .NET nào | NuGet audit lúc build | 24 |
+| `docker stop` mất 10 giây, exit 137 | `CMD` dạng shell | Exec form | 24 |
+| `NU1900` với feed của công ty | NuGet hỏi danh sách lỗ hổng ở mọi feed | `<auditSources>` chỉ gồm nuget.org | 24 |
+| Trivy quét chậm trên Windows | Đọc file `.tar` qua bind mount | `docker cp` file vào container rồi mới quét | 24 |
 | Alert không bao giờ kêu, dù `promtool` nói hợp lệ và test của luật xanh | Luật nhắc tới một metric không tồn tại (thư viện đặt tên hơi khác, ví dụ `wolverine_dead_letter_queue_Messages_total`) | Test hỏi Prometheus thật: mọi metric trong luật có series nào không | `system/` |
 | Đặt `MaxPoolSize` mặc định mà pool vẫn là 100 | `NpgsqlConnectionStringBuilder.ContainsKey` trả `true` cho mọi từ khoá hợp lệ, kể cả khi không ai ghi | `connection.Keys.Contains("Maximum Pool Size")` | `system/` |
 | Hai pool của một service cộng chung làm một trong metric | Npgsql đặt tên pool theo connection string | Cho mỗi pool một `Application Name` | `system/` |

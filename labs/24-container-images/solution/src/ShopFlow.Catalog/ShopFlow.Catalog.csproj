@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <!-- Shows the AOT and trimming warnings on every build, not only in the log of the AOT publish. -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- Endpoints and JSON without reflection, in the normal build too: both images run the same code. -->
+    <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+    <!-- The names of cultures and time zones come from the image. Without them the app must fail, not show wrong text. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- IL2xxx = trimming, IL3xxx = AOT. Each one is code that may do something else in the AOT image. -->
+    <WarningsAsErrors>$(WarningsAsErrors);IL2026;IL2055;IL2057;IL2067;IL2070;IL2072;IL2075;IL3050</WarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
+  </ItemGroup>
+</Project>

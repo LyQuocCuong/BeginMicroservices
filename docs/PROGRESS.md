@@ -1,6 +1,6 @@
 # PROGRESS — đọc file này trước
 
-> Cập nhật: **2026-12-28** · Đang ở: **Module 0–4 xong (Lab 00–23, `system/`, Confluence), Lab 24–26 xong. Kế tiếp: Lab 27**
+> Cập nhật: **2026-12-28** · Đang ở: **Module 0–4 xong (Lab 00–23, `system/`, Confluence), Lab 24–27 xong. Kế tiếp: Lab 28**
 
 ## Việc còn mở
 
@@ -8,7 +8,7 @@
 - [x] Remote: `https://github.com/LyQuocCuong/BeginMicroservices` (riêng tư), đã push `develop` ngày 2026-12-24.
 - [ ] Thời lượng ghi trong README của Lab 04, 07, 08, 10, 12, 13, 14 dài hơn bảng SPEC §7 (cộng lại khoảng 7,5 giờ). Chỉnh SPEC sau khi có người làm thử.
 - Sub-agent: **không dùng nữa** theo yêu cầu của người học ngày 2026-12-26. Coordinator làm một mình.
-- [ ] Soạn Lab 27–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
+- [ ] Soạn Lab 28–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
 
 ## Trạng thái lab
 
@@ -43,7 +43,7 @@
 | 24 | Container image | TECH-238 | ✅ xong |
 | 25 | Kubernetes không downtime | TECH-239 | ✅ xong |
 | 26 | GitOps | TECH-240 | ✅ xong |
-| 27 | Chuỗi cung ứng | TECH-241 | — |
+| 27 | Chuỗi cung ứng | TECH-241 | ✅ xong |
 | 28 | Config & secret | TECH-242 | — |
 | 29 | KEDA | TECH-243 | — |
 | 30 | Progressive delivery | TECH-244 | — |
@@ -98,6 +98,7 @@
 | Lab 24 | 20/20 xanh (cần Docker, 33 giây khi cache ấm) | 15 đỏ, 5 xanh |
 | Lab 25 | 13/13 xanh (không cần cluster); `lab.ps1 rollout` và `drain` mất 0 đơn | 13 đỏ |
 | Lab 26 (cần Docker, `helm`) | 20/20 xanh; 9 đợt release/rollback trên cluster, 0/20.259 khách lỗi | 6 đỏ, 12 xanh |
+| Lab 27 (không cần Docker; `actionlint` cho workflow) | 28/28 xanh; năm cách đưa image lạ vào cluster đều bị chặn | 19 đỏ, 9 xanh |
 
 ## Quyết định đã chốt
 
@@ -153,6 +154,9 @@
 - Lab 26: cluster kind riêng `sf26` (1 node, API ở 22600), Argo CD 3.6.7 cài từ `install.yaml` ghim phiên bản, Git server là `git daemon` trong cluster (dùng luôn image Argo CD). Repo deploy là bản clone `labs/26-gitops/.deploy-repo/` (git bỏ qua). Không cần `argocd` CLI.
 - Lab 26: đổi cột `phone` → `contact` đi theo expand (2.0), migrate (3.0), contract (4.0). Không viết migration "down". Mật khẩu database do `lab.ps1` tạo, chờ Lab 28.
 - Lab 26: self-heal không thấy biến môi trường, label hay ConfigMap thêm bằng tay; và chờ lâu dần giữa các lần kéo về (2 giây, nhân 3, tối đa 300).
+- Lab 27: cluster kind riêng `sf27` (API 22700), registry `sf27-registry` (22701), Kyverno 1.20.0 (chart 3.10.0), Cosign 3.1.7 và Trivy 0.77.0 chạy bằng image ghim digest. `lab.ps1` đóng vai pipeline trên máy; `.github/workflows/release.yaml` làm cùng các bước nhưng **chưa chạy thật trên GitHub**, chỉ kiểm bằng `actionlint` và test. Monorepo, khoá ký và kết quả nằm trong `.lab/` (git bỏ qua).
+- Lab 27: ký bằng khoá, không ghi log công khai, vì keyless đưa tên repo riêng tư lên Rekor (ADR-028). Mức SLSA thật là Build L1.
+- Lab 27: tắt êm Kyverno (scale 0) thì nó tự gỡ webhook và cluster nhận mọi image, dù `failurePolicy: Fail`. Mất liên lạc thì ngược lại: chặn hết.
 - Mã ticket của Lab 23, 24 là `SF-4230`, `SF-4240`, lệch quy ước số cuối 1. Từ Lab 25 theo lại quy ước.
 - Trivy: từng bị cài mã độc (0.69.4–0.69.6, 03/2026). Lab ghim 0.77.0 theo digest, quét không mạng, không Docker socket.
 - `system/` lỗi có sẵn, tìm ra và sửa ở Module 4: đổi giá trả 500 khi circuit breaker của Redis đang mở (Lab 13 không bị); tổng các pool vượt `max_connections`; client Kafka mất 2 giây mỗi lần nối vì `localhost` ra `::1` trước (nay dùng `127.0.0.1`).

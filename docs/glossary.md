@@ -248,3 +248,10 @@
 | Sync wave, `PreSync` | Thứ tự trong một lần đồng bộ / bước chạy trước khi áp dụng manifest, hợp cho migration | 26 |
 | Expand / contract (parallel change) | Tách thay đổi phá vỡ thành thêm mới, chuyển dần, rồi xoá cũ | 26 |
 | Advisory lock | Khoá PostgreSQL do ứng dụng tự đặt nghĩa; loại theo session phải tự nhả | 26 |
+| Supply chain (phần mềm) | Mọi thứ nằm giữa mã nguồn và pod đang chạy: thư viện, pipeline, action, registry | 27 |
+| Digest | Hash của image (`sha256:…`). Khác tag, không ai dời được | 27 |
+| Provenance / attestation | Lời khai đã ký về việc image build từ commit nào, ở đâu / dạng chung của mọi lời khai đã ký | 27 |
+| SBOM | Danh sách thành phần bên trong một phần mềm | 27 |
+| SLSA | Thang đo độ tin cậy của quá trình build: L1 có provenance, L2 nền tảng build ký, L3 bước build không chạm được khoá | 27 |
+| Keyless signing (Fulcio, Rekor) | Ký bằng khoá sống vài phút, gắn với danh tính OIDC, ghi vào log công khai | 27 |
+| Admission policy | Luật được hỏi trước khi API server nhận một object, vd Kyverno | 27 |

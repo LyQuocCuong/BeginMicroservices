@@ -442,10 +442,10 @@ flowchart LR
 
 **Lab 27 — `27-supply-chain` 🔹: "Image nào đang chạy, build từ commit nào, ai build?"** · ôn Entra 20
 - **T:** Khách doanh nghiệp yêu cầu bằng chứng nguồn gốc phần mềm.
-- **L:** Pipeline monorepo chỉ build phần thay đổi; SBOM, ký image, provenance, SLSA; chính sách chặn ở cluster.
-- **Làm:** GitHub Actions build → quét → ký Cosign → cập nhật repo GitOps; Kyverno từ chối image chưa ký.
-- **B&F:** deploy image tự build trên máy dev → bị chặn; dùng tag `latest` → không biết đang chạy bản nào.
-- **⚖️** monorepo / nhiều repo.
+- **L:** Pipeline monorepo chỉ build phần bị ảnh hưởng; SBOM, ký image, provenance, SLSA; bảo vệ chính pipeline; chính sách chặn ở cluster.
+- **Làm:** pipeline build → quét → ký Cosign → deploy theo digest (chạy trên máy bằng `lab.ps1`, bản GitHub Actions kiểm bằng `actionlint`); Kyverno từ chối image không có chữ ký của pipeline hoặc không từ `main`; truy từ pod ra commit.
+- **B&F:** năm cách đưa image lạ vào cluster; tag `latest` → hai pod cùng tag chạy hai bản; sửa thư viện chung mà không build gì; Kyverno biến mất.
+- **⚖️** monorepo / nhiều repo; ký bằng khoá / keyless.
 - **🎤** Thiết kế CI/CD cho 20 service?
 - **📚** [SLSA](https://slsa.dev/) · [Sigstore](https://docs.sigstore.dev/)
 

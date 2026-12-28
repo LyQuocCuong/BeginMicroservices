@@ -1,0 +1,2 @@
+# The registry of this lab speaks HTTP. containerd has to be told.
+[host."http://registry.localhost:5000"]

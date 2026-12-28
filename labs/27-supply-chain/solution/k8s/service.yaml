@@ -1,0 +1,20 @@
+# __SERVICE__ and __IMAGE__ are filled in by lab.ps1. In real life this is the chart of Lab 26.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: __SERVICE__, namespace: shop, labels: { app: __SERVICE__ } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: __SERVICE__ } }
+  template:
+    metadata: { labels: { app: __SERVICE__ } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: __SERVICE__
+          image: __IMAGE__
+          ports: [{ name: http, containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 1 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 256Mi } }

@@ -1,0 +1,89 @@
+# The same steps as lab.ps1, for GitHub Actions. To use it, move it to the root of a repository: GitHub does not look into subfolders.
+name: release
+on:
+  push:
+    branches: [main]
+
+permissions: {}                                # nothing, unless a job says otherwise
+
+concurrency:                                   # one release at a time, and none is cut off halfway
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  affected:
+    runs-on: ubuntu-24.04
+    permissions: { contents: read }
+    outputs:
+      services: ${{ steps.affected.outputs.services }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }        # the whole history: the last release may be far back
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { repository: shopflow/deploy, path: deploy, ssh-key: "${{ secrets.DEPLOY_READ_KEY }}", persist-credentials: false }
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { dotnet-version: 10.0.x }
+      - run: dotnet test
+      - id: affected
+        run: |
+          services=$(dotnet run --project src/ShopFlow.Pipeline -- affected . deploy/services)
+          echo "services=$services" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: affected
+    if: needs.affected.outputs.services != '[]'
+    strategy:
+      fail-fast: false                         # one broken service does not hold up the others
+      matrix:
+        service: ${{ fromJSON(needs.affected.outputs.services) }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write                          # push the image
+      id-token: write                          # log in to the key vault without a stored password
+    env:
+      IMAGE: ghcr.io/shopflow/${{ matrix.service }}
+      SERVICE: ${{ matrix.service }}
+      KEY: azurekms://shopflow.vault.azure.net/pipeline
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ github.token }}" }
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          build-args: |
+            SERVICE=${{ matrix.service }}
+            COMMIT=${{ github.sha }}
+      - name: Scan, and list what is inside
+        env: { DIGEST: "${{ steps.build.outputs.digest }}", TRIVY_USERNAME: "${{ github.actor }}", TRIVY_PASSWORD: "${{ github.token }}" }
+        run: |
+          trivy() { docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD -v "$PWD:/work" -w /work ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 "$@"; }
+          trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "$IMAGE@$DIGEST"
+          trivy image --format cyclonedx --output sbom.json "$IMAGE@$DIGEST"
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with: { client-id: "${{ vars.AZURE_CLIENT_ID }}", tenant-id: "${{ vars.AZURE_TENANT_ID }}", subscription-id: "${{ vars.AZURE_SUBSCRIPTION_ID }}" }
+      - name: Sign
+        env: { DIGEST: "${{ steps.build.outputs.digest }}", RUN: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" }
+        run: |
+          cosign signing-config create --output-file offline.json          # no public log: the repository is private
+          dotnet run --project src/ShopFlow.Pipeline -- provenance . "$SERVICE" "https://github.com/$GITHUB_WORKFLOW_REF" "$RUN" > provenance.json
+          cosign sign --key "$KEY" --signing-config offline.json "$IMAGE@$DIGEST"
+          cosign attest --key "$KEY" --signing-config offline.json --type cyclonedx --predicate sbom.json "$IMAGE@$DIGEST"
+          cosign attest --key "$KEY" --signing-config offline.json --type slsaprovenance1 --predicate provenance.json "$IMAGE@$DIGEST"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { repository: shopflow/deploy, path: deploy, ssh-key: "${{ secrets.DEPLOY_WRITE_KEY }}" }
+      - name: Tell the deploy repository (Lab 26)
+        env: { DIGEST: "${{ steps.build.outputs.digest }}" }
+        working-directory: deploy
+        run: |
+          printf '{"image":"%s@%s","commit":"%s"}\n' "$IMAGE" "$DIGEST" "$GITHUB_SHA" > "services/$SERVICE.json"
+          git config user.name pipeline && git config user.email pipeline@shopflow.example
+          git add . && git commit -m "Release $SERVICE $GITHUB_SHA"
+          for _ in 1 2 3 4 5; do git push && exit 0; git pull --rebase; done; exit 1

@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup><ProjectReference Include="..\ShopFlow.Contracts\ShopFlow.Contracts.csproj" /></ItemGroup>
+  <ItemGroup><PackageReference Include="Humanizer.Core" /></ItemGroup>
+</Project>

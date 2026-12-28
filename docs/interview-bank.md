@@ -179,3 +179,9 @@
 | 26 | Chạy migration ở đâu? | Job trước đợt deploy, cùng image. Hỏng thì deploy dừng, pod cũ vẫn chạy. Không chạy lúc app khởi động. |
 | 26 | HPA và Argo CD giành nhau `replicas`? | Mỗi field một chủ: bỏ `replicas` khỏi Git hoặc `ignoreDifferences`. |
 | 26 | Đưa staging lên production thế nào? | Chép tag, không build lại. Mỗi môi trường một thư mục, không phải một nhánh. |
+| 27 | Thiết kế CI/CD cho 20 service? | Một workflow chung, build service bị ảnh hưởng theo đồ thị phụ thuộc, so với bản đang chạy. Build một lần, quét, ký, commit digest vào repo deploy. Dưới 10 phút, vì chậm thì người ta đi vòng. |
+| 27 | Làm sao biết pod đang chạy code nào? | `imageID` → digest → provenance đã ký → commit. Tag và label ai push được image cũng ghi được. |
+| 27 | Chữ ký, SBOM, provenance khác nhau thế nào? | Ai bảo chứng / bên trong có gì / build từ đâu. Không cái nào nói phần mềm an toàn. |
+| 27 | Keyless signing là gì? | Khoá sống vài phút, Fulcio gắn nó với danh tính OIDC, Rekor ghi công khai. Phải kiểm đúng danh tính, vì ai cũng ký được. Repo riêng tư thì lộ tên. |
+| 27 | Vì sao ghim GitHub Action theo SHA? | Tag dời được; vụ tj-actions (2025) và Trivy (2026) đều dời tag cũ sang mã độc. |
+| 27 | Admission controller sập thì sao? | Đóng: an toàn nhưng không thay được pod chết. Mở: ngược lại. Chạy ba bản, loại trừ namespace hệ thống, và thử thật cả hai kiểu sập. |

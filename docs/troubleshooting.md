@@ -164,3 +164,8 @@
 | `git push` tới `git://` đứng mãi trên Windows | Git for Windows với sideband | `git config sendpack.sideband false` | 26 |
 | Cluster kind mới lên mà kube-proxy báo `too many open files`, pod nào cũng kẹt | Hai cluster kind chạy cùng lúc, hết `fs.inotify.max_user_instances` (128) | Dừng cluster kia | 26 |
 | Hàm PowerShell nhận script block chạy sai lệnh | Block thấy tham số của hàm trùng tên biến của mình | Đặt tên tham số khác hẳn | 26 |
+| Image lạ vẫn chạy dù policy là `Deny` | `glob` chỉ khớp registry của mình, hoặc chỉ kiểm `containers` | `glob: "*"`, kiểm cả init và ephemeral container | 27 |
+| Cluster nhận mọi image sau khi scale Kyverno về 0 | Tắt êm thì Kyverno tự gỡ webhook, `failurePolicy` hết tác dụng | 3 bản, alert khi webhook biến mất, giới hạn quyền ở namespace `kyverno` | 27 |
+| Kyverno đã chạy lại mà Deployment vẫn `0/2` sau 10 phút | ReplicaSet chờ lùi dần giữa các lần thử | `kubectl rollout restart` | 27 |
+| `cosign` đòi HTTPS với registry local | Tên không phải `localhost` | Đặt tên đuôi `.localhost` | 27 |
+| Sửa thư viện chung, pipeline xanh mà không build gì | Chỉ nhìn thư mục của service, hoặc so với `HEAD~1` | Đi theo `ProjectReference`, so với commit đang chạy | 27 |

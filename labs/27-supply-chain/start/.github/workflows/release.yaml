@@ -1,0 +1,84 @@
+# The same steps as lab.ps1, for GitHub Actions. To use it, move it to the root of a repository: GitHub does not look into subfolders.
+name: release
+# TODO Lab 27 (3): this file can write to production. Who else can, by way of this file? The tests name the holes.
+on:
+  push:
+    branches: [main]
+
+permissions: write-all
+
+concurrency:                                   # one release at a time, and none is cut off halfway
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  affected:
+    runs-on: ubuntu-24.04
+    outputs:
+      services: ${{ steps.affected.outputs.services }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with: { repository: shopflow/deploy, path: deploy, ssh-key: "${{ secrets.DEPLOY_READ_KEY }}", persist-credentials: false }
+      - uses: actions/setup-dotnet@v6
+        with: { dotnet-version: 10.0.x }
+      - run: dotnet test
+      - id: affected
+        run: |
+          services=$(dotnet run --project src/ShopFlow.Pipeline -- affected . deploy/services)
+          echo "services=$services" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: affected
+    if: needs.affected.outputs.services != '[]'
+    strategy:
+      fail-fast: false                         # one broken service does not hold up the others
+      matrix:
+        service: ${{ fromJSON(needs.affected.outputs.services) }}
+    runs-on: ubuntu-24.04
+    env:
+      IMAGE: ghcr.io/shopflow/${{ matrix.service }}
+      SERVICE: ${{ matrix.service }}
+      KEY: azurekms://shopflow.vault.azure.net/pipeline
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ github.token }}" }
+      - id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          build-args: |
+            SERVICE=${{ matrix.service }}
+            COMMIT=${{ github.sha }}
+      - name: Scan, and list what is inside
+        env: { DIGEST: "${{ steps.build.outputs.digest }}", TRIVY_USERNAME: "${{ github.actor }}", TRIVY_PASSWORD: "${{ github.token }}" }
+        run: |
+          trivy() { docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD -v "$PWD:/work" -w /work ghcr.io/aquasecurity/trivy:latest "$@"; }
+          trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "$IMAGE@$DIGEST"
+          trivy image --format cyclonedx --output sbom.json "$IMAGE@$DIGEST"
+      - uses: sigstore/cosign-installer@v4
+      - uses: azure/login@v3
+        with: { client-id: "${{ vars.AZURE_CLIENT_ID }}", tenant-id: "${{ vars.AZURE_TENANT_ID }}", subscription-id: "${{ vars.AZURE_SUBSCRIPTION_ID }}" }
+      - name: Sign
+        env: { DIGEST: "${{ steps.build.outputs.digest }}", RUN: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" }
+        run: |
+          cosign signing-config create --output-file offline.json          # no public log: the repository is private
+          dotnet run --project src/ShopFlow.Pipeline -- provenance . "$SERVICE" "https://github.com/$GITHUB_WORKFLOW_REF" "$RUN" > provenance.json
+          cosign sign --key "$KEY" --signing-config offline.json "$IMAGE:$GITHUB_SHA"
+          cosign attest --key "$KEY" --signing-config offline.json --type cyclonedx --predicate sbom.json "$IMAGE:$GITHUB_SHA"
+          cosign attest --key "$KEY" --signing-config offline.json --type slsaprovenance1 --predicate provenance.json "$IMAGE:$GITHUB_SHA"
+      - uses: actions/checkout@v7
+        with: { repository: shopflow/deploy, path: deploy, ssh-key: "${{ secrets.DEPLOY_WRITE_KEY }}" }
+      - name: Tell the deploy repository (Lab 26)
+        env: { DIGEST: "${{ steps.build.outputs.digest }}" }
+        working-directory: deploy
+        run: |
+          printf '{"image":"%s@%s","commit":"%s"}\n' "$IMAGE" "$DIGEST" "$GITHUB_SHA" > "services/$SERVICE.json"
+          git config user.name pipeline && git config user.email pipeline@shopflow.example
+          git add . && git commit -m "Release $SERVICE: ${{ github.event.head_commit.message }}"
+          for _ in 1 2 3 4 5; do git push && exit 0; git pull --rebase; done; exit 1

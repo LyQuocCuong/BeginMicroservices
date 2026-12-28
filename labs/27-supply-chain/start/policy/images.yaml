@@ -1,0 +1,28 @@
+# What may run in a namespace with the label "images: signed". lab.ps1 fills in the public key.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata: { name: shop-images }
+spec:
+  # TODO Lab 27 (4): ".\lab.ps1 forge ..." gets in five times. Close one hole after the other.
+  validationActions: [Audit]
+  failurePolicy: Fail                          # Kyverno does not answer: no new pod. The running ones stay.
+  matchConstraints:
+    namespaceSelector: { matchLabels: { images: signed } }
+    resourceRules:
+      - { apiGroups: [""], apiVersions: [v1], operations: [CREATE, UPDATE], resources: [pods] }
+  matchImageReferences: [{ glob: "registry.localhost:5000/*" }]
+  validationConfigurations: { mutateDigest: true, verifyDigest: true, required: true }
+  attestors:
+    - name: pipeline
+      cosign:
+        key:
+          data: |
+            __PUBLIC_KEY__
+        # Signed with a key and not entered in the public log, because this is a private repository. See the ADR.
+        ctlog: { insecureIgnoreTlog: true, insecureIgnoreSCT: true }
+  attestations:
+    - name: provenance
+      intoto: { type: "https://slsa.dev/provenance/v1" }
+  validations:
+    - message: The image was not signed by the pipeline.
+      expression: images.containers.all(i, verifyImageSignatures(i, [attestors.pipeline]) > 0)

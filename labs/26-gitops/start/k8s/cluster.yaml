@@ -1,0 +1,14 @@
+# One node is enough here: this lab is about who changes the cluster, not about nodes.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: sf26
+networking:
+  apiServerAddress: 127.0.0.1
+  apiServerPort: 22600                 # a fixed low port, see Lab 25
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - { containerPort: 30001, hostPort: 22601, listenAddress: 127.0.0.1 }   # Git
+      - { containerPort: 30002, hostPort: 22602, listenAddress: 127.0.0.1 }   # Argo CD
+      - { containerPort: 30003, hostPort: 22603, listenAddress: 127.0.0.1 }   # ordering, staging
+      - { containerPort: 30004, hostPort: 22604, listenAddress: 127.0.0.1 }   # ordering, production

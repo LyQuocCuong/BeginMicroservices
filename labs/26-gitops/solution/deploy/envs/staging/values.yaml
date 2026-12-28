@@ -1,0 +1,2 @@
+# For all services of this environment.
+env: { ASPNETCORE_ENVIRONMENT: Staging, Logging__LogLevel__Default: Information }

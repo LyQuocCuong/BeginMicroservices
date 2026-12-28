@@ -1,0 +1,36 @@
+# One Application for every folder envs/<environment>/<service> that has a version.yaml.
+# A new service needs a folder, and no change here.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata: { name: services, namespace: argocd }
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: git://git-server.git/deploy.git
+        revision: main
+        files: [{ path: "envs/*/*/version.yaml" }]
+  template:
+    metadata: { name: "{{ .path.basename }}-{{ index .path.segments 1 }}" }
+    spec:
+      project: shop
+      source:
+        repoURL: git://git-server.git/deploy.git
+        targetRevision: main
+        path: charts/service
+        helm:
+          releaseName: "{{ .path.basename }}"
+          valueFiles:                                    # the later file wins
+            - "/envs/{{ index .path.segments 1 }}/values.yaml"
+            - "/{{ .path.path }}/values.yaml"
+            - "/{{ .path.path }}/version.yaml"
+          valuesObject: { name: "{{ .path.basename }}" }
+      destination: { server: "https://kubernetes.default.svc", namespace: "{{ index .path.segments 1 }}" }
+      syncPolicy:
+        # TODO Lab 26 (1): somebody changes production by hand, and somebody else deletes a file in Git. Nothing happens in either case.
+        automated: {}
+        retry:
+          limit: 5
+          refresh: true                                  # a newer commit replaces the one that keeps failing
+          backoff: { duration: 5s, factor: 2, maxDuration: 1m }

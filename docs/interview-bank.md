@@ -173,3 +173,9 @@
 | 25 | Pod bị OOMKilled thì xem gì? | Lý do và exit 137 trong `describe`, biểu đồ RAM so với limit: tăng đều là rò rỉ, vọt lên là limit thấp. Chưa tăng limit khi chưa biết loại nào. |
 | 25 | PDB không bảo vệ khỏi cái gì? | Node chết, `kubectl delete pod`, và rolling update. Một replica với `minAvailable: 1` thì chặn luôn bảo trì. |
 | 25 | Bốn service có cần Kubernetes? | Thường chưa. Không ai trực cluster và không cần operator hay mesh thì Azure Container Apps là đủ. |
+| 26 | Rollback code thì dễ, rollback database thì sao? | Không rollback database. Mỗi release chạy được với schema ngay trước và ngay sau; thay đổi phá vỡ tách thành expand, migrate, contract. Dữ liệu hỏng là chuyện của backup. |
+| 26 | GitOps khác CI/CD thường ở đâu? | Khai báo trong Git, agent tự kéo về và liên tục so với thực tế. Pipeline kết thúc bằng một commit, không giữ quyền vào cluster. |
+| 26 | Vì sao tách repo code và repo deploy? | Tránh pipeline tự kích hoạt, quyền khác nhau, lịch sử đọc như nhật ký vận hành. |
+| 26 | Chạy migration ở đâu? | Job trước đợt deploy, cùng image. Hỏng thì deploy dừng, pod cũ vẫn chạy. Không chạy lúc app khởi động. |
+| 26 | HPA và Argo CD giành nhau `replicas`? | Mỗi field một chủ: bỏ `replicas` khỏi Git hoặc `ignoreDifferences`. |
+| 26 | Đưa staging lên production thế nào? | Chép tag, không build lại. Mỗi môi trường một thư mục, không phải một nhánh. |

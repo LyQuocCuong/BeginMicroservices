@@ -1,0 +1,14 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata: { name: databases, namespace: argocd }
+spec:
+  goTemplate: true
+  generators:
+    - list: { elements: [{ env: staging }, { env: production }] }
+  template:
+    metadata: { name: "database-{{ .env }}" }
+    spec:
+      project: shop
+      source: { repoURL: "git://git-server.git/deploy.git", targetRevision: main, path: databases }
+      destination: { server: "https://kubernetes.default.svc", namespace: "{{ .env }}" }
+      syncPolicy: { automated: { prune: true, selfHeal: true } }

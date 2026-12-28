@@ -241,3 +241,10 @@
 | Gateway API | Chuẩn thay cho Ingress: GatewayClass, Gateway, HTTPRoute | 25 |
 | Panic mode (Envoy) | Dưới 50% pod khoẻ thì Envoy bỏ qua sức khoẻ và gửi cho mọi pod | 25 |
 | OOMKilled | Container bị kernel giết vì vượt limit RAM, exit 137 | 25 |
+| Drift | Cluster không còn giống những gì đã khai báo, thường vì có người sửa tay | 26 |
+| GitOps | Trạng thái mong muốn nằm trong Git; một agent trong cluster tự kéo về và liên tục so sánh | 26 |
+| Self-heal / prune | Kéo thay đổi bằng tay về như Git / xoá thứ không còn trong Git | 26 |
+| App of apps, ApplicationSet | Một Application chứa các Application khác / khuôn sinh Application từ danh sách hay thư mục | 26 |
+| Sync wave, `PreSync` | Thứ tự trong một lần đồng bộ / bước chạy trước khi áp dụng manifest, hợp cho migration | 26 |
+| Expand / contract (parallel change) | Tách thay đổi phá vỡ thành thêm mới, chuyển dần, rồi xoá cũ | 26 |
+| Advisory lock | Khoá PostgreSQL do ứng dụng tự đặt nghĩa; loại theo session phải tự nhả | 26 |

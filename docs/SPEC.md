@@ -434,8 +434,8 @@ flowchart LR
 **Lab 26 — `26-gitops`: "Ai đó sửa tay trên production, không ai biết"** · ôn Entra 19
 - **T:** Staging và production lệch nhau.
 - **L:** Helm chart dùng chung cho nhiều service; GitOps, đồng bộ, drift, self-heal; app-of-apps; migration database trong pipeline.
-- **Làm:** một chart cho mọi service; Argo CD quản hai môi trường; rollback bằng git revert.
-- **B&F:** sửa tay bằng `kubectl edit` → bị kéo về; migration chạy sau khi pod mới lên → lỗi; sửa bằng expand/contract.
+- **Làm:** một chart cho mọi service (Ordering, Catalog); Argo CD quản hai môi trường; đổi tên một cột dưới tải với **0 lỗi**; rollback bằng git revert.
+- **B&F:** sửa tay → bị kéo về, trừ thứ không khai báo trong Git; migration chạy sau, rồi chạy trước → vẫn lỗi; rollback sau khi đổi tên cột; migration hỏng; prune xoá ổ đĩa. Sửa bằng expand/contract.
 - **⚖️** Helm / Kustomize / `aspire deploy`; pull / push.
 - **🎤** Rollback code thì dễ, rollback database thì sao?
 - **📚** [Argo CD](https://argo-cd.readthedocs.io/en/stable/) · [Helm](https://helm.sh/docs/)

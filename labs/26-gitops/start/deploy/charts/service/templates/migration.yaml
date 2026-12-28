@@ -1,0 +1,23 @@
+{{- if .Values.database.secretName }}
+# TODO Lab 26 (2): "First the new version, then its database changes." What do the new pods do in the meantime?
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Values.name }}-migrate
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    # A Job cannot be changed. Keep the last one, so that its log can be read, and delete it only when the next one starts.
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 3                  # the migration gives up after 3 s without the lock (Migrator.cs), then it is tried again
+  activeDeadlineSeconds: 120
+  template:
+    metadata: { labels: { job: {{ .Values.name }}-migrate } }
+    spec:
+      restartPolicy: Never
+      {{- include "service.podSecurity" . | nindent 6 }}
+      containers:
+        - name: migrate
+          args: [migrate]
+          {{- include "service.container" . | nindent 10 }}
+{{- end }}

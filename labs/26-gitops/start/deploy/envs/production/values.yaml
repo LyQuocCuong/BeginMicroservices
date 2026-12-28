@@ -1,0 +1,2 @@
+# For all services of this environment.
+env: { ASPNETCORE_ENVIRONMENT: Production, Logging__LogLevel__Default: Warning }

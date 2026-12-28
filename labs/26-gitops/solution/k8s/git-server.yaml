@@ -1,0 +1,38 @@
+# Plays GitHub. It lets everybody push, which is fine only because the port is open on your own machine alone.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: git-server, namespace: git }
+spec:
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: git-server } }
+  template:
+    metadata: { labels: { app: git-server } }
+    spec:
+      securityContext: { fsGroup: 999 }
+      containers:
+        - name: git
+          image: quay.io/argoproj/argocd:v3.6.7           # has git in it, so there is nothing more to download
+          command: [sh, -c]
+          args:
+            - |
+              [ -d /repos/deploy.git ] || git init --bare --initial-branch=main /repos/deploy.git
+              exec git daemon --reuseaddr --export-all --enable=receive-pack --base-path=/repos /repos
+          ports: [{ containerPort: 9418 }]
+          readinessProbe: { tcpSocket: { port: 9418 }, periodSeconds: 2 }
+          volumeMounts: [{ name: repos, mountPath: /repos }]
+      volumes:
+        - name: repos
+          persistentVolumeClaim: { claimName: repos }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: repos, namespace: git }
+spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 100Mi } } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: git-server, namespace: git }
+spec:
+  type: NodePort
+  selector: { app: git-server }
+  ports: [{ port: 9418, nodePort: 30001 }]

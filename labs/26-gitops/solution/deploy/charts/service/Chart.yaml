@@ -1,0 +1,4 @@
+apiVersion: v2
+name: service
+description: How ShopFlow runs a service. One chart for all of them.
+version: 1.0.0

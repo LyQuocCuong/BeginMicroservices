@@ -1,0 +1,14 @@
+# What applications of the shop may do: this one repository, these two namespaces, nothing cluster-wide.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: shop
+  namespace: argocd
+  # Before the ApplicationSets (wave 0). They refuse a project that does not exist yet, and try again only after three minutes.
+  annotations: { argocd.argoproj.io/sync-wave: "-1" }
+spec:
+  sourceRepos: ["git://git-server.git/deploy.git"]
+  destinations:
+    - { server: "https://kubernetes.default.svc", namespace: staging }
+    - { server: "https://kubernetes.default.svc", namespace: production }
+  clusterResourceWhitelist: []

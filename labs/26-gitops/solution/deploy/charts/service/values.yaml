@@ -1,0 +1,15 @@
+# What every service gets unless envs/ says otherwise. The numbers are explained in Lab 25.
+name: ""                     # comes from the ApplicationSet
+image:
+  repository: ""             # default: shopflow/<name>
+  tag: ""                    # from version.yaml, written by the pipeline
+replicas: 1
+env: {}                      # plain settings, no secrets
+database:
+  secretName: ""             # a Secret with the key "connection"; empty: no database and no migration
+resources:
+  requests: { cpu: 50m, memory: 96Mi }
+  limits: { memory: 256Mi }
+preStopSeconds: 5
+shutdownSeconds: 10
+nodePort: null               # only for this lab: the way in from your machine

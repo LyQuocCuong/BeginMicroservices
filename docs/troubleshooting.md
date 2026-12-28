@@ -156,3 +156,11 @@
 | `WebApplicationFactory.UseKestrel(0)` vẫn nghe cổng 5000 | Số 0 không được hiểu là cổng ngẫu nhiên | `UseKestrel(o => o.Listen(IPAddress.Loopback, 0))` | 25 |
 | Script đo báo 0 lỗi dù đợt deploy không hề chạy | Script không kiểm mã thoát của `kubectl` | Kiểm mã thoát mọi lệnh, cluster không tới được thì dừng | 25 |
 | Script PowerShell 5.1 dừng với `NativeCommandError` dù lệnh thành công | `2>$null` trên lệnh ngoài, cộng `ErrorActionPreference = Stop` | Bỏ chuyển hướng stderr, kiểm `$LASTEXITCODE` | 25 |
+| `git revert` xong, pod xanh mà mọi đơn đều lỗi | Schema không lùi theo code | Expand/contract; mỗi release chạy được với schema của bản kế bên | 26 |
+| `application references project … does not exist`, 3 phút sau mới có app | ApplicationSet tạo trước AppProject | `sync-wave: "-1"` cho AppProject | 26 |
+| Sửa tay mà Argo CD vẫn `Synced` | Field không khai báo trong Git thì không được so | Thu quyền ghi; orphaned resources monitoring | 26 |
+| Job migration báo `field is immutable` | Job không sửa được | Hook với `BeforeHookCreation` | 26 |
+| Lần chạy migration thứ hai đứng 30 giây rồi timeout | Khoá advisory theo session, pool giữ session mở | `pg_advisory_unlock` trong `finally` | 26 |
+| `git push` tới `git://` đứng mãi trên Windows | Git for Windows với sideband | `git config sendpack.sideband false` | 26 |
+| Cluster kind mới lên mà kube-proxy báo `too many open files`, pod nào cũng kẹt | Hai cluster kind chạy cùng lúc, hết `fs.inotify.max_user_instances` (128) | Dừng cluster kia | 26 |
+| Hàm PowerShell nhận script block chạy sai lệnh | Block thấy tham số của hàm trùng tên biến của mình | Đặt tên tham số khác hẳn | 26 |

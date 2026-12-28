@@ -1,6 +1,6 @@
 # PROGRESS — đọc file này trước
 
-> Cập nhật: **2026-12-27** · Đang ở: **Module 0–4 xong (Lab 00–23, `system/`, Confluence), Lab 24–25 xong. Kế tiếp: Lab 26**
+> Cập nhật: **2026-12-28** · Đang ở: **Module 0–4 xong (Lab 00–23, `system/`, Confluence), Lab 24–26 xong. Kế tiếp: Lab 27**
 
 ## Việc còn mở
 
@@ -8,7 +8,7 @@
 - [x] Remote: `https://github.com/LyQuocCuong/BeginMicroservices` (riêng tư), đã push `develop` ngày 2026-12-24.
 - [ ] Thời lượng ghi trong README của Lab 04, 07, 08, 10, 12, 13, 14 dài hơn bảng SPEC §7 (cộng lại khoảng 7,5 giờ). Chỉnh SPEC sau khi có người làm thử.
 - Sub-agent: **không dùng nữa** theo yêu cầu của người học ngày 2026-12-26. Coordinator làm một mình.
-- [ ] Soạn Lab 26–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
+- [ ] Soạn Lab 27–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
 
 ## Trạng thái lab
 
@@ -42,7 +42,7 @@
 | 23 | Chẩn đoán production | TECH-237 | ✅ xong |
 | 24 | Container image | TECH-238 | ✅ xong |
 | 25 | Kubernetes không downtime | TECH-239 | ✅ xong |
-| 26 | GitOps | TECH-240 | — |
+| 26 | GitOps | TECH-240 | ✅ xong |
 | 27 | Chuỗi cung ứng | TECH-241 | — |
 | 28 | Config & secret | TECH-242 | — |
 | 29 | KEDA | TECH-243 | — |
@@ -97,6 +97,7 @@
 | Lab 23 | 16/16 xanh | 8 đỏ, 8 xanh |
 | Lab 24 | 20/20 xanh (cần Docker, 33 giây khi cache ấm) | 15 đỏ, 5 xanh |
 | Lab 25 | 13/13 xanh (không cần cluster); `lab.ps1 rollout` và `drain` mất 0 đơn | 13 đỏ |
+| Lab 26 (cần Docker, `helm`) | 20/20 xanh; 9 đợt release/rollback trên cluster, 0/20.259 khách lỗi | 6 đỏ, 12 xanh |
 
 ## Quyết định đã chốt
 
@@ -149,6 +150,9 @@
 - Lab 25: cổng API của kind phải ghim ở cổng thấp (22501). Cổng ngẫu nhiên hỏng sau khi khởi động lại vì Windows giữ chỗ dải cổng động. Đã xoá và tạo lại cluster từ đầu với cổng này (2026-12-27, 76 giây khi image có sẵn), rồi dừng và bật lại: dùng tiếp được.
 - Script PowerShell 5.1: `2>$null` trên lệnh ngoài cộng `ErrorActionPreference = Stop` làm script chết khi lệnh in ra stderr, dù lệnh thành công. `lab.ps1 up` từng hỏng vì vậy trên máy chưa có cluster nào. Script mới phải thử từ trạng thái trống.
 - Lab 25: Envoy vào panic mode khi dưới 50% pod khoẻ và gửi khách tới pod chưa sẵn sàng. `minReadySeconds` không được ngắn hơn `preStop`. Pod hết RAM hiện lý do `Error`/137 chứ không phải `OOMKilled` trên kind, nguyên nhân chưa kiểm chứng.
+- Lab 26: cluster kind riêng `sf26` (1 node, API ở 22600), Argo CD 3.6.7 cài từ `install.yaml` ghim phiên bản, Git server là `git daemon` trong cluster (dùng luôn image Argo CD). Repo deploy là bản clone `labs/26-gitops/.deploy-repo/` (git bỏ qua). Không cần `argocd` CLI.
+- Lab 26: đổi cột `phone` → `contact` đi theo expand (2.0), migrate (3.0), contract (4.0). Không viết migration "down". Mật khẩu database do `lab.ps1` tạo, chờ Lab 28.
+- Lab 26: self-heal không thấy biến môi trường, label hay ConfigMap thêm bằng tay; và chờ lâu dần giữa các lần kéo về (2 giây, nhân 3, tối đa 300).
 - Mã ticket của Lab 23, 24 là `SF-4230`, `SF-4240`, lệch quy ước số cuối 1. Từ Lab 25 theo lại quy ước.
 - Trivy: từng bị cài mã độc (0.69.4–0.69.6, 03/2026). Lab ghim 0.77.0 theo digest, quét không mạng, không Docker socket.
 - `system/` lỗi có sẵn, tìm ra và sửa ở Module 4: đổi giá trả 500 khi circuit breaker của Redis đang mở (Lab 13 không bị); tổng các pool vượt `max_connections`; client Kafka mất 2 giây mỗi lần nối vì `localhost` ra `::1` trước (nay dùng `127.0.0.1`).

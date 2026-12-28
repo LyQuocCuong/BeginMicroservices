@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><AssemblyName>app</AssemblyName></PropertyGroup>   <!-- one Dockerfile for all services -->
+  <ItemGroup><ProjectReference Include="..\ShopFlow.Database\ShopFlow.Database.csproj" /></ItemGroup>
+</Project>

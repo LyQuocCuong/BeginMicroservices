@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: ordering, namespace: shop }
+---
+# Configuration: no secret, the same for a long time, changed with a release.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: ordering, namespace: shop }
+data:
+  Database__Address: Host=postgres;Database=shop;Maximum Pool Size=20
+  Logging__LogLevel__Microsoft.AspNetCore: Warning
+---
+# TODO Lab 28 (4): this password is in Git, in a file per service. Let External Secrets fetch an account from OpenBao instead:
+#   a VaultDynamicSecret "ordering-database" that reads /database/creds/ordering with the service account of Ordering, and
+#   an ExternalSecret that turns it into the Secret "ordering-database" again and again. How often? Look at default_ttl in openbao/configure.sh.
+apiVersion: v1
+kind: Secret
+metadata: { name: ordering-shared, namespace: shop }
+stringData: { account.json: '{"username":"shop","password":"Summer2019!"}' }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ordering, namespace: shop }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: ordering } }
+  template:
+    metadata: { labels: { app: ordering } }
+    spec:
+      serviceAccountName: ordering
+      automountServiceAccountToken: false
+      containers:
+        - name: ordering
+          image: sf28-ordering:local
+          imagePullPolicy: Never
+          envFrom: [{ configMapRef: { name: ordering } }]
+          env: [{ name: Database__AccountFile, value: /secrets/database/account.json }]
+          ports: [{ name: http, containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /health/ready, port: http }, periodSeconds: 2 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          # A folder, no "subPath" and no environment variable: only a mounted folder follows the Secret.
+          volumeMounts: [{ name: database, mountPath: /secrets/database, readOnly: true }]
+          resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 256Mi } }
+      volumes: [{ name: database, secret: { secretName: ordering-shared } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: ordering, namespace: shop }
+spec:
+  type: NodePort
+  selector: { app: ordering }
+  ports: [{ port: 80, targetPort: http, nodePort: 30001 }]

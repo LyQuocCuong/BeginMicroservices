@@ -450,11 +450,11 @@ flowchart LR
 - **📚** [SLSA](https://slsa.dev/) · [Sigstore](https://docs.sigstore.dev/)
 
 **Lab 28 — `28-config-secrets` 🔹: "Password database lộ, đổi mất 3 ngày"** · ôn Entra 21
-- **T:** 8 service dùng chung một password, nằm trong 11 file.
+- **T:** 8 service dùng chung một password superuser, nằm trong 11 file.
 - **L:** Kubernetes Secret không phải mã hoá; secret động; xoay secret không restart; tách config khỏi secret.
-- **Làm:** OpenBao + External Secrets; mỗi service một tài khoản database ngắn hạn; xoay dưới tải.
-- **B&F:** xoay password trong khi connection pool giữ kết nối cũ → lỗi ngắt quãng; sửa bằng hai credential gối nhau.
-- **⚖️** Key Vault / OpenBao / Sealed Secrets.
+- **Làm:** OpenBao + External Secrets; mỗi service (Ordering, Catalog) một tài khoản database sống 2 phút; app đổi pool khi đang chạy, **0 lỗi** dưới tải.
+- **B&F:** đổi password bằng tay → 20 giây không lỗi rồi vỡ khi đông khách; refresh dài hơn TTL; lộ secret: thu hồi trước hay cấp mới trước; OpenBao bị khoá.
+- **⚖️** Key Vault / OpenBao / Sealed Secrets; một tài khoản / hai luân phiên / mới mỗi lần / managed identity.
 - **🎤** Lộ secret lúc 2 giờ sáng: làm gì trước?
 - **📚** [External Secrets](https://external-secrets.io/latest/) · [OpenBao](https://openbao.org/docs/)
 

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Testcontainers.PostgreSQL" />
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+  <ItemGroup><ProjectReference Include="..\..\src\ShopFlow.Database\ShopFlow.Database.csproj" /></ItemGroup>
+</Project>

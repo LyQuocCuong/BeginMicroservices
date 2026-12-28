@@ -169,3 +169,9 @@
 | Kyverno đã chạy lại mà Deployment vẫn `0/2` sau 10 phút | ReplicaSet chờ lùi dần giữa các lần thử | `kubectl rollout restart` | 27 |
 | `cosign` đòi HTTPS với registry local | Tên không phải `localhost` | Đặt tên đuôi `.localhost` | 27 |
 | Sửa thư viện chung, pipeline xanh mà không build gì | Chỉ nhìn thư mục của service, hoặc so với `HEAD~1` | Đi theo `ProjectReference`, so với commit đang chạy | 27 |
+| Đổi password database, mọi thứ xanh, vài giờ sau lỗi `28P01` lúc có lúc không | Pool còn kết nối cũ, chỉ kết nối mới mới bị hỏi password | Hai tài khoản gối nhau, đổi cả pool; kiểm bằng kết nối mới | 28 |
+| `57P01 terminating connection due to administrator command` hàng loạt | Tài khoản hết hạn trước khi có cái mới | TTL > 2 × refresh + thời gian lan truyền | 28 |
+| Vừa cấp tài khoản mới xong thì chính nó bị thu hồi | `bao lease revoke -prefix` trúng cả lease mới | Ghi danh sách lease trước, thu hồi đúng danh sách | 28 |
+| Kho secret chạy lại mà `ExternalSecret` vẫn lỗi | External Secrets thử lại thưa dần | Annotate `force-sync` | 28 |
+| Secret đã đổi mà pod vẫn thấy giá trị cũ | Biến môi trường, hoặc mount `subPath` | Mount cả thư mục, app đọc lại file | 28 |
+| `Ambiguous project name 'app'` khi publish | `-p:AssemblyName` áp lên cả project được tham chiếu | Đặt `AssemblyName` trong csproj của service | 28 |

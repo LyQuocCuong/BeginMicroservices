@@ -185,3 +185,9 @@
 | 27 | Keyless signing là gì? | Khoá sống vài phút, Fulcio gắn nó với danh tính OIDC, Rekor ghi công khai. Phải kiểm đúng danh tính, vì ai cũng ký được. Repo riêng tư thì lộ tên. |
 | 27 | Vì sao ghim GitHub Action theo SHA? | Tag dời được; vụ tj-actions (2025) và Trivy (2026) đều dời tag cũ sang mã độc. |
 | 27 | Admission controller sập thì sao? | Đóng: an toàn nhưng không thay được pod chết. Mở: ngược lại. Chạy ba bản, loại trừ namespace hệ thống, và thử thật cả hai kiểu sập. |
+| 28 | Lộ secret lúc 2 giờ sáng: làm gì trước? | Vô hiệu hoá nó. Cấp mới, chờ service chuyển, thu hồi cũ và ngắt phiên đang mở; đang bị lấy dữ liệu thì thu hồi ngay. Rồi audit log, rồi mới tới nguyên nhân. |
+| 28 | Kubernetes Secret có an toàn không? | Mặc định chỉ là base64 trong etcd, ai tạo được pod trong namespace cũng đọc được. Cần encryption at rest, RBAC, secret sống ngắn. |
+| 28 | Xoay password không downtime thế nào? | Có lúc hai credential cùng đúng. App đọc lại khi đang chạy, thử trước, đổi cả pool, đóng pool cũ sau một khoảng chờ. |
+| 28 | Đổi password xong mọi thứ vẫn xanh. Xong chưa? | Chưa. Kết nối cũ không bị hỏi lại. Kiểm bằng kết nối mới và xem ai còn dùng tài khoản cũ. |
+| 28 | Secret động: giá phải trả? | Kho secret thành phụ thuộc sống còn; TTL là thời gian nó được phép hỏng. |
+| 28 | Secret đầu tiên để vào kho secret ở đâu? | Không có. Nền tảng chứng nhận danh tính: service account token, hoặc managed identity. |

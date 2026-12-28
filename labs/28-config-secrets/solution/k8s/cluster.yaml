@@ -1,0 +1,14 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: sf28
+networking:
+  apiServerAddress: 127.0.0.1
+  apiServerPort: 22800                 # a fixed low port, see Lab 25
+nodes:
+  - role: control-plane
+    kubeadmConfigPatches:
+      # How often the kubelet looks after its pods, and with that after the files of mounted Secrets. The default is a minute.
+      - |
+        kind: KubeletConfiguration
+        apiVersion: kubelet.config.k8s.io/v1beta1
+        syncFrequency: 10s

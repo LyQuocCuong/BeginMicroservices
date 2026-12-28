@@ -255,3 +255,8 @@
 | SLSA | Thang đo độ tin cậy của quá trình build: L1 có provenance, L2 nền tảng build ký, L3 bước build không chạm được khoá | 27 |
 | Keyless signing (Fulcio, Rekor) | Ký bằng khoá sống vài phút, gắn với danh tính OIDC, ghi vào log công khai | 27 |
 | Admission policy | Luật được hỏi trước khi API server nhận một object, vd Kyverno | 27 |
+| Secret động (dynamic secret) | Tài khoản được tạo khi có người xin và tự hết hạn, thay vì một password dùng mãi | 28 |
+| Lease, TTL | Hợp đồng thuê của một secret trong OpenBao / thời gian nó còn sống; hết hạn hoặc bị thu hồi thì secret bị xoá | 28 |
+| Seal / unseal | Kho secret luôn khởi động ở trạng thái khoá, phải có khoá mới đọc được dữ liệu của chính nó | 28 |
+| External Secrets | Operator chép secret từ kho bên ngoài vào Kubernetes Secret, lặp lại theo chu kỳ | 28 |
+| Encryption at rest | Mã hoá dữ liệu trên đĩa, vd Secret trong etcd; mặc định Kubernetes không bật | 28 |

@@ -175,3 +175,9 @@
 | Kho secret chạy lại mà `ExternalSecret` vẫn lỗi | External Secrets thử lại thưa dần | Annotate `force-sync` | 28 |
 | Secret đã đổi mà pod vẫn thấy giá trị cũ | Biến môi trường, hoặc mount `subPath` | Mount cả thư mục, app đọc lại file | 28 |
 | `Ambiguous project name 'app'` khi publish | `-p:AssemblyName` áp lên cả project được tham chiếu | Đặt `AssemblyName` trong csproj của service | 28 |
+| HPA báo `<unknown>/70%` và không làm gì | Container không có CPU request, hoặc metrics-server chưa có số liệu | Thêm request; `kubectl top pod` | 29 |
+| KEDA báo `lookup kafka … no such host` dù bootstrap đúng | Kafka quảng bá tên chỉ dùng được trong namespace của nó | `advertised.listeners` dùng `kafka.<namespace>` | 29 |
+| Có việc chờ mà không có pod nào | KEDA không đọc được nguồn, "không biết" bị hiểu là "không có việc" | `fallback`, và alert khi ScaledObject không `Ready` | 29 |
+| Database hết chỗ, `psql` của admin cũng không vào được | Service đăng nhập bằng superuser nên ăn cả kết nối dự trữ | Mỗi service một tài khoản thường | 29 |
+| Mọi cluster kind cũ tự bật lại sau khi mở Rancher Desktop | Container của kind có restart policy | `docker stop` các cluster `sf…` không dùng | 29 |
+| Đợt sóng tới mà HPA không tăng pod, báo `did not receive metrics for targeted pods` | Pod quá tải trả lời probe chậm, thành "chưa sẵn sàng", HPA bỏ qua CPU của nó | Từ chối sớm phần vượt sức, probe kiên nhẫn hơn | 29 |

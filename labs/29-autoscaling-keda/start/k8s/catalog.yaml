@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: catalog, namespace: shop }
+spec:
+  replicas: 2                          # TODO Lab 29 (4): the same question as in shipping.yaml
+  selector: { matchLabels: { app: catalog } }
+  template:
+    metadata: { labels: { app: catalog } }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: catalog
+          image: sf29-catalog:local
+          imagePullPolicy: Never
+          ports: [{ name: http, containerPort: 8080 }]
+          # TODO Lab 29 (5): the default gives a pod 1 second for its answer. What does the HPA do with the CPU of a pod that is "not ready"?
+          readinessProbe: { httpGet: { path: /health/ready, port: http }, periodSeconds: 2 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          # TODO Lab 29 (4): "kubectl get hpa -n shop" says "cpu: <unknown>/70%". 70% of what?
+          #   Give it a request of 250m, and in this lab also a limit of 500m: then a pod is small enough for a wave on a laptop.
+          resources: { limits: { memory: 256Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: catalog, namespace: shop }
+spec:
+  type: NodePort
+  selector: { app: catalog }
+  ports: [{ port: 80, targetPort: http, nodePort: 30001 }]
+---
+# A search costs CPU, so here the CPU tells the truth.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: catalog, namespace: shop }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: catalog }
+  minReplicas: 2
+  maxReplicas: 8
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } } }]

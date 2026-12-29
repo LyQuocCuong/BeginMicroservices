@@ -191,3 +191,9 @@
 | 28 | Đổi password xong mọi thứ vẫn xanh. Xong chưa? | Chưa. Kết nối cũ không bị hỏi lại. Kiểm bằng kết nối mới và xem ai còn dùng tài khoản cũ. |
 | 28 | Secret động: giá phải trả? | Kho secret thành phụ thuộc sống còn; TTL là thời gian nó được phép hỏng. |
 | 28 | Secret đầu tiên để vào kho secret ở đâu? | Không có. Nền tảng chứng nhận danh tính: service account token, hoặc managed identity. |
+| 29 | Vì sao autoscale không cứu được đợt tăng tải trong 10 giây? | Đo, tính, xếp pod, khởi động: mỗi bước vài giây tới 15 giây. Mười giây đầu do pod đang chạy sẵn gánh: dự phòng, hàng đợi, từ chối sớm, chuẩn bị trước theo lịch. |
+| 29 | Consumer CPU 20% mà lag tăng. Làm gì? | Nó đang chờ. Tăng song song trong pod trước, rồi co giãn theo lag, và kiểm tra thứ đứng sau trước khi nâng trần. |
+| 29 | 50 pod có nhanh gấp 4 lần 12 pod không? | Chỉ khi nút thắt là pod. Trần là số partition và số kết nối database; vượt qua thì không nhanh hơn mà service khác mất chỗ. |
+| 29 | Chọn `lagThreshold` thế nào? | Tốc độ đo được của một pod × thời gian chờ chấp nhận được. |
+| 29 | Khi nào không nên scale về 0? | Khi có người đang đợi trước màn hình, hoặc khi autoscaler mù mà không có `fallback`. |
+| 29 | Dùng HPA và KEDA cho cùng một Deployment? | Không. KEDA đã tạo một HPA; khai nhiều trigger trong một ScaledObject, số lớn nhất thắng. |

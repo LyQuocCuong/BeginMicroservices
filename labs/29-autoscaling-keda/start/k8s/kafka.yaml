@@ -1,0 +1,42 @@
+# The topic. lab.ps1 creates it with these numbers. With an operator such as Strimzi this would be a KafkaTopic.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: orders-topic, namespace: shop }
+data: { name: orders, partitions: "12" }
+---
+# One broker, for the lab. Lab 09 shows what three of them are for.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: kafka, namespace: shop }
+spec:
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: kafka } }
+  template:
+    metadata: { labels: { app: kafka } }
+    spec:
+      enableServiceLinks: false        # the Service "kafka" would create a variable KAFKA_PORT, and the image takes that for configuration
+      containers:
+        - name: kafka
+          image: apache/kafka:4.4.0
+          env:
+            - { name: KAFKA_NODE_ID, value: "1" }
+            - { name: KAFKA_PROCESS_ROLES, value: "broker,controller" }
+            - { name: KAFKA_LISTENERS, value: "PLAINTEXT://:9092,CONTROLLER://:9093" }
+            # Kafka answers every client with this address. KEDA lives in another namespace, and there "kafka" alone does not exist.
+            - { name: KAFKA_ADVERTISED_LISTENERS, value: "PLAINTEXT://kafka.shop:9092" }
+            - { name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP, value: "PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT" }
+            - { name: KAFKA_CONTROLLER_LISTENER_NAMES, value: CONTROLLER }
+            - { name: KAFKA_CONTROLLER_QUORUM_VOTERS, value: "1@localhost:9093" }
+            - { name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR, value: "1" }
+            - { name: KAFKA_AUTO_CREATE_TOPICS_ENABLE, value: "false" }
+            - { name: KAFKA_HEAP_OPTS, value: "-Xms512m -Xmx1g" }
+          ports: [{ containerPort: 9092 }]
+          readinessProbe: { tcpSocket: { port: 9092 }, periodSeconds: 2 }
+          resources: { requests: { cpu: 500m, memory: 1Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: kafka, namespace: shop }
+spec:
+  selector: { app: kafka }
+  ports: [{ port: 9092 }]

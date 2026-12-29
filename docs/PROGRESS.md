@@ -1,6 +1,6 @@
 # PROGRESS — đọc file này trước
 
-> Cập nhật: **2026-12-28** · Đang ở: **Module 0–4 xong (Lab 00–23, `system/`, Confluence), Lab 24–28 xong. Kế tiếp: Lab 29**
+> Cập nhật: **2026-12-29** · Đang ở: **Module 0–4 xong (Lab 00–23, `system/`, Confluence), Lab 24–29 xong. Kế tiếp: Lab 30**
 
 ## Việc còn mở
 
@@ -8,7 +8,8 @@
 - [x] Remote: `https://github.com/LyQuocCuong/BeginMicroservices` (riêng tư), đã push `develop` ngày 2026-12-24.
 - [ ] Thời lượng ghi trong README của Lab 04, 07, 08, 10, 12, 13, 14 dài hơn bảng SPEC §7 (cộng lại khoảng 7,5 giờ). Chỉnh SPEC sau khi có người làm thử.
 - Sub-agent: **không dùng nữa** theo yêu cầu của người học ngày 2026-12-26. Coordinator làm một mình.
-- [ ] Soạn Lab 29–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
+- [ ] Đóng Module 5: ghép vào `system/` (image, chạy trên cluster, tài khoản database riêng) và trang Confluence Module 5.
+- [ ] Soạn Lab 30–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
 
 ## Trạng thái lab
 
@@ -45,7 +46,7 @@
 | 26 | GitOps | TECH-240 | ✅ xong |
 | 27 | Chuỗi cung ứng | TECH-241 | ✅ xong |
 | 28 | Config & secret | TECH-242 | ✅ xong |
-| 29 | KEDA | TECH-243 | — |
+| 29 | KEDA | TECH-243 | ✅ xong |
 | 30 | Progressive delivery | TECH-244 | — |
 | 31 | Service mesh | TECH-245 | — |
 | 32 | Chaos | TECH-246 | — |
@@ -100,6 +101,7 @@
 | Lab 26 (cần Docker, `helm`) | 20/20 xanh; 9 đợt release/rollback trên cluster, 0/20.259 khách lỗi | 6 đỏ, 12 xanh |
 | Lab 27 (không cần Docker; `actionlint` cho workflow) | 28/28 xanh; năm cách đưa image lạ vào cluster đều bị chặn | 19 đỏ, 9 xanh |
 | Lab 28 (cần Docker) | 28/28 xanh; tài khoản database đổi mỗi 30 giây, 0/9.002 request lỗi | 18 đỏ, 10 xanh |
+| Lab 29 (cần Docker) | 13/13 xanh; 400.000 đơn xả trong 257 giây với 12 pod, 0 đơn làm hai lần | 13 đỏ |
 
 ## Quyết định đã chốt
 
@@ -161,6 +163,10 @@
 - Lab 28: cluster kind riêng `sf28` (API 22800), OpenBao 2.7.4 (chart 0.30.9, một bản, không TLS), External Secrets 3.0.0, PostgreSQL 18.6. Khoá mở OpenBao nằm trong `.lab/` (git bỏ qua). Kubelet chỉnh `syncFrequency: 10s` cho lab nhanh hơn.
 - Lab 28: tài khoản database động, TTL 2 phút, làm mới 30 giây; app đổi cả connection pool khi đang chạy (`RotatingDatabase`). Chuẩn cho `system/` cuối Module 5, nơi các service còn dùng chung user `postgres` (Lab 03).
 - Lab 28: `VALID UNTIL` chỉ được PostgreSQL hỏi lúc mở kết nối, nên OpenBao hỏng thì lỗi bị giấu tới khi pool cần kết nối mới. OpenBao mở lại thì External Secrets thử lại thưa dần (139 giây mới xong), phải thúc bằng annotation `force-sync`.
+- Lab 29: cluster kind riêng `sf29` (API 22900), KEDA 2.21.2, metrics-server 0.9.0 (chart 3.14.0), Kafka 4.4.0 một broker, PostgreSQL giới hạn 2 CPU và 100 kết nối. `lab.ps1 crowd` tạm đổi sang 60 partition và 50 pod rồi trả lại.
+- Lab 29: consumer co giãn theo lag trong một ngân sách kết nối (số pod × pool ≤ nửa `max_connections`), ADR-030. Đo thật: 50 pod **không nhanh hơn** 12 pod (258 và 257 giây) mà làm service khác mất kết nối; chỉ với consumer cũ thì mới chậm hơn hẳn.
+- Lab 29: HPA bỏ qua CPU của pod chưa `Ready`, nên pod quá tải làm HPA mù. API phải từ chối sớm (rate limiter) và probe phải kiên nhẫn.
+- Cluster kind của các lab tự bật lại khi Docker khởi động. Dừng chúng trước khi `up` lab khác (guard trong `lab.ps1` có báo).
 - Mã ticket của Lab 23, 24 là `SF-4230`, `SF-4240`, lệch quy ước số cuối 1. Từ Lab 25 theo lại quy ước.
 - Trivy: từng bị cài mã độc (0.69.4–0.69.6, 03/2026). Lab ghim 0.77.0 theo digest, quét không mạng, không Docker socket.
 - `system/` lỗi có sẵn, tìm ra và sửa ở Module 4: đổi giá trả 500 khi circuit breaker của Redis đang mở (Lab 13 không bị); tổng các pool vượt `max_connections`; client Kafka mất 2 giây mỗi lần nối vì `localhost` ra `::1` trước (nay dùng `127.0.0.1`).

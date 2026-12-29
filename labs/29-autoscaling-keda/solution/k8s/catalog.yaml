@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: catalog, namespace: shop }
+spec:
+  selector: { matchLabels: { app: catalog } }
+  template:
+    metadata: { labels: { app: catalog } }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: catalog
+          image: sf29-catalog:local
+          imagePullPolicy: Never
+          ports: [{ name: http, containerPort: 8080 }]
+          # Patient on purpose. With the default (1 second, 3 times) a pod in a wave counts as "not ready": its customers go to the others,
+          # and the HPA ignores its CPU. So the autoscaler goes blind exactly when it is needed.
+          readinessProbe: { httpGet: { path: /health/ready, port: http }, periodSeconds: 2, timeoutSeconds: 5, failureThreshold: 6 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          # "70%" of the autoscaler below means 70% of this request. Without a request there is no percentage, and no scaling.
+          # The limit makes a pod small, so that a laptop is big enough for a wave.
+          resources: { requests: { cpu: 250m, memory: 64Mi }, limits: { cpu: 500m, memory: 256Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: catalog, namespace: shop }
+spec:
+  type: NodePort
+  selector: { app: catalog }
+  ports: [{ port: 80, targetPort: http, nodePort: 30001 }]
+---
+# A search costs CPU, so here the CPU tells the truth.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: catalog, namespace: shop }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: catalog }
+  minReplicas: 2                       # what has to carry the first 40 seconds of every peak
+  maxReplicas: 8
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } } }]
+  behavior: { scaleDown: { stabilizationWindowSeconds: 60 } }     # 300 by default, and better in real life. A lab does not want to wait.

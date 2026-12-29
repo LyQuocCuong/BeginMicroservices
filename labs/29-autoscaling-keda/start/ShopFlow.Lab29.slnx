@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/ShopFlow.Catalog/ShopFlow.Catalog.csproj" />
+  <Project Path="src/ShopFlow.Shipping/ShopFlow.Shipping.csproj" />
+  <Project Path="tests/ShopFlow.Lab29.Tests/ShopFlow.Lab29.Tests.csproj" />
+</Solution>

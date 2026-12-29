@@ -461,11 +461,11 @@ flowchart LR
 **Lab 29 — `29-autoscaling-keda`: "CPU 20% nhưng 400.000 message đang chờ"** · ôn Rabbit 16
 - **T:** HPA theo CPU không thấy lag. Đêm thì tốn tiền cho pod rảnh.
 - **L:** HPA, scale theo Kafka lag và độ dài queue, scale về 0; giới hạn bởi số partition; thời gian phản ứng; nút thắt phía sau.
-- **Làm:** KEDA cho consumer, HPA cho API; đo thời gian xả 400.000 message.
-- **B&F:** scale lên 50 consumer → rebalance liên tục và cạn connection PostgreSQL; hệ thống chậm hơn trước.
+- **Làm:** KEDA cho consumer (theo lag, 0 → 12 pod, `fallback`), HPA cho API kèm từ chối sớm; đo thời gian xả 400.000 message và đợt sóng 10/60 giây.
+- **B&F:** scale lên 50 consumer → cạn connection PostgreSQL, service khác mất chỗ mà không nhanh hơn 12 pod; với consumer cũ thì rebalance liên tục và hàng đợi gần như đứng yên. KEDA mù vì tên Kafka quảng bá. HPA mù vì pod quá tải thành "chưa sẵn sàng".
 - **⚖️** CPU / lag / theo lịch / dự phòng sẵn.
 - **🎤** Vì sao autoscale không cứu được đợt tăng tải trong 10 giây?
-- **📚** [KEDA](https://keda.sh/docs/latest/)
+- **📚** [KEDA](https://keda.sh/docs/latest/) · [HPA](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)
 
 ### Module 6 — Vận hành nâng cao
 

@@ -260,3 +260,8 @@
 | Seal / unseal | Kho secret luôn khởi động ở trạng thái khoá, phải có khoá mới đọc được dữ liệu của chính nó | 28 |
 | External Secrets | Operator chép secret từ kho bên ngoài vào Kubernetes Secret, lặp lại theo chu kỳ | 28 |
 | Encryption at rest | Mã hoá dữ liệu trên đĩa, vd Secret trong etcd; mặc định Kubernetes không bật | 28 |
+| HPA (HorizontalPodAutoscaler) | Bộ phận của Kubernetes đổi số pod theo metric: số pod × giá trị đo ÷ mục tiêu, làm tròn lên | 29 |
+| KEDA, ScaledObject | Đưa số việc đang chờ (Kafka, RabbitMQ, lịch…) cho HPA, và tự lo khoảng 0 ↔ 1 pod | 29 |
+| Scale to zero | Không có việc thì không có pod nào; việc đầu tiên phải chờ pod khởi động | 29 |
+| Stabilization window | Khoảng thời gian HPA nhìn lại và lấy số pod lớn nhất, để không giảm rồi lại tăng | 29 |
+| Ngân sách kết nối | Số pod tối đa × cỡ connection pool, phải nhỏ hơn phần `max_connections` dành cho service đó | 29 |

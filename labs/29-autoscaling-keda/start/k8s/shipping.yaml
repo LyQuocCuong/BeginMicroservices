@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: shipping, namespace: shop }
+spec:
+  replicas: 1                          # TODO Lab 29 (1): every "kubectl apply" sets the number of pods back to this. Whose number is it?
+  selector: { matchLabels: { app: shipping } }
+  template:
+    metadata: { labels: { app: shipping } }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: shipping
+          image: sf29-shipping:local
+          imagePullPolicy: Never
+          env:
+            - { name: PASSWORD, valueFrom: { secretKeyRef: { name: shipping-database, key: password } } }
+            # TODO Lab 29 (2): how many connections may one pod open? Think of all pods together, and of k8s/postgres.yaml.
+            - { name: Shipping__Database, value: "Host=postgres;Database=shop;Username=shipping;Password=$(PASSWORD)" }
+            - { name: Shipping__Parallelism, value: "4" }
+            - { name: Shipping__CarrierTime, value: "00:00:00.020" }
+          resources: { requests: { cpu: "1", memory: 96Mi }, limits: { memory: 256Mi } }
+---
+# TODO Lab 29 (1): 400,000 orders are waiting, and the CPU is at 20%, because this service waits for the carrier most of the time.
+#   Replace this by a ScaledObject of KEDA that looks at what is waiting in Kafka:
+#   - from 0 pods to one pod per partition (k8s/kafka.yaml), and not more
+#   - lagThreshold: about a minute of work for one pod. Measure first how much a pod ships per second (.\lab.ps1 backlog).
+#   - offsetResetPolicy: the same as in the consumer
+#   - fallback: what should happen if KEDA cannot reach Kafka?
+#   And look at the CPU request above. A pod really needs a quarter of that.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: shipping, namespace: shop }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: shipping }
+  minReplicas: 1
+  maxReplicas: 50
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } } }]

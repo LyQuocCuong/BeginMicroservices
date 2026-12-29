@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: shipping, namespace: shop }
+spec:
+  # No "replicas" here: that number belongs to the autoscaler. With it, every "kubectl apply" would throw the pods away.
+  selector: { matchLabels: { app: shipping } }
+  template:
+    metadata: { labels: { app: shipping } }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: shipping
+          image: sf29-shipping:local
+          imagePullPolicy: Never
+          env:
+            - { name: PASSWORD, valueFrom: { secretKeyRef: { name: shipping-database, key: password } } }
+            # 12 pods with 4 connections each: 48 of the 100 that the database has.
+            - { name: Shipping__Database, value: "Host=postgres;Database=shop;Username=shipping;Password=$(PASSWORD);Maximum Pool Size=4" }
+            - { name: Shipping__Parallelism, value: "4" }
+            - { name: Shipping__CarrierTime, value: "00:00:00.020" }
+          resources: { requests: { cpu: 250m, memory: 96Mi }, limits: { memory: 256Mi } }
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata: { name: shipping, namespace: shop }
+spec:
+  scaleTargetRef: { name: shipping }
+  minReplicaCount: 0                   # nothing to do, nothing to pay
+  maxReplicaCount: 12                  # one pod per partition. A 13th would have nothing to read.
+  pollingInterval: 5                   # how often KEDA looks while there are no pods
+  cooldownPeriod: 60                   # the last pod goes after a quiet minute
+  # KEDA cannot reach Kafka? Then it knows nothing, and "nothing" must not mean "no pods".
+  # "currentReplicasIfHigher": and it must not send 9 of 12 pods home in the middle of the work either.
+  fallback: { failureThreshold: 3, replicas: 3, behavior: currentReplicasIfHigher }
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka.shop:9092
+        consumerGroup: shipping
+        topic: orders
+        # One pod ships about 170 orders per second. So this says: "nobody should have more than a minute of work in front of him."
+        lagThreshold: "10000"
+        offsetResetPolicy: earliest    # has to say the same as the consumer, or KEDA does not see the first orders of a new group
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        # Up in one step: every step is a rebalance. Down slowly: a lag that jumps should not make the pods jump.
+        scaleUp: { stabilizationWindowSeconds: 0, policies: [{ type: Pods, value: 12, periodSeconds: 15 }] }
+        scaleDown: { stabilizationWindowSeconds: 60 }

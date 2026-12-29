@@ -1,0 +1,17 @@
+# TODO Lab 30 (2): Two services, "checkout-stable" and "checkout-canary", both with this selector, and a route with both of them.
+# Argo Rollouts will change the weights during a release. Which weights do you write down here? Think of somebody who applies this file
+# in the middle of a release.
+apiVersion: v1
+kind: Service
+metadata: { name: checkout, namespace: shop }
+spec: { selector: { app: checkout }, ports: [{ name: http, port: 80, targetPort: http }] }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: checkout, namespace: shop }
+spec:
+  parentRefs: [{ name: shop, namespace: envoy-gateway-system }]
+  rules:
+    - matches: [{ path: { type: PathPrefix, value: / } }]
+      backendRefs:
+        - { name: checkout, port: 80 }

@@ -1,0 +1,50 @@
+# Two questions about the canary. Argo Rollouts asks Prometheus, and the answers decide what happens to the release.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata: { name: is-the-canary-healthy, namespace: shop }
+spec:
+  args: [{ name: canary }, { name: stable }]           # the pod-template-hash of the new and of the old pods
+  metrics:
+    # 1. Does it answer? 1% errors use up the error budget of 99.9% ten times too fast (Lab 21).
+    - name: errors
+      initialDelay: 60s
+      interval: 10s
+      count: 3
+      failureLimit: 1
+      successCondition: len(result) > 0 && result[0] < 0.01
+      failureCondition: len(result) > 0 && result[0] >= 0.01
+      provider:
+        prometheus:
+          address: http://prometheus.shop:9090
+          query: |
+            (sum(rate(http_server_request_duration_seconds_count{http_route="/checkout",pod_hash="{{args.canary}}",http_response_status_code=~"5.."}[1m])) or vector(0))
+            /
+            sum(rate(http_server_request_duration_seconds_count{http_route="/checkout",pod_hash="{{args.canary}}"}[1m]))
+    # 2. Do customers still get what they came for? Compared with the old pods in the same minute, not with a fixed number:
+    #    on payday, at night and when a bank is down, a fixed number would blame the release.
+    #    The last line: with fewer than 300 payments a minute the numbers jump by chance, so there is no answer at all. Then neither
+    #    condition is true, the result is "Inconclusive", and the release stops and waits for a human.
+    - name: payments
+      initialDelay: 60s
+      interval: 10s
+      count: 3
+      failureLimit: 1
+      successCondition: len(result) > 0 && result[0] >= 0.96
+      failureCondition: len(result) > 0 && result[0] < 0.96
+      provider:
+        prometheus:
+          address: http://prometheus.shop:9090
+          query: |
+            (
+              sum(rate(checkout_payments_total{outcome="paid",pod_hash="{{args.canary}}"}[1m]))
+              /
+              sum(rate(checkout_payments_total{pod_hash="{{args.canary}}"}[1m]))
+            )
+            /
+            (
+              sum(rate(checkout_payments_total{outcome="paid",pod_hash="{{args.stable}}"}[1m]))
+              /
+              sum(rate(checkout_payments_total{pod_hash="{{args.stable}}"}[1m]))
+            )
+            and
+            sum(increase(checkout_payments_total{pod_hash="{{args.canary}}"}[1m])) >= 300

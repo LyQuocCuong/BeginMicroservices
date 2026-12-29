@@ -197,3 +197,9 @@
 | 29 | Chọn `lagThreshold` thế nào? | Tốc độ đo được của một pod × thời gian chờ chấp nhận được. |
 | 29 | Khi nào không nên scale về 0? | Khi có người đang đợi trước màn hình, hoặc khi autoscaler mù mà không có `fallback`. |
 | 29 | Dùng HPA và KEDA cho cùng một Deployment? | Không. KEDA đã tạo một HPA; khai nhiều trigger trong một ScaledObject, số lớn nhất thắng. |
+| 30 | Deploy và release khác nhau thế nào? | Code tới máy chủ, và hành vi tới khách. Tách bằng trọng số ở gateway (theo request, cả image) hoặc cờ (theo khách, từng tính năng). |
+| 30 | Canary xanh mà doanh thu giảm. Vì sao? | Nó chỉ hỏi về HTTP. Thêm metric nghiệp vụ, so bản mới với bản cũ trong cùng một phút. |
+| 30 | Đêm ít khách, canary còn ý nghĩa không? | Không đủ mẫu thì trả lời "chưa biết" và dừng lại, không coi "không thấy gì" là "tốt". |
+| 30 | Canary hay blue/green? | Blue/green khi hai bản không chạy chung được, là worker, hoặc chưa có metric tốt. Canary khi lỗi chỉ lộ ra với khách thật và đủ khách để đo. |
+| 30 | Canary cho consumer Kafka? | Không có gateway: chia theo pod và partition, theo cờ cho từng key, hoặc chạy bóng không ghi. Cần idempotent và metric theo bản phát hành. |
+| 30 | Feature flag có giá gì? | Hai nhánh code, hai lần kiểm, một hệ thống phải sống. Cờ nào cũng có chủ, ngày gỡ, và mặc định là hành vi cũ. |

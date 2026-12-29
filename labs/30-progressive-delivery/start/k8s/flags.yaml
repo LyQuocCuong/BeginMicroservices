@@ -1,0 +1,17 @@
+# Changing this file is not a deployment: no build, no new pod. It deserves a review all the same.
+apiVersion: core.openfeature.dev/v1beta1
+kind: FeatureFlag
+metadata: { name: checkout, namespace: shop }
+spec:
+  flagSpec:
+    flags:
+      new-card-check:
+        state: ENABLED
+        variants: { "on": true, "off": false }
+        defaultVariant: "off"
+        # TODO Lab 30 (5): Say in "metadata" who owns this flag and until when it has to be removed ("owner", "remove_by").
+        # And a customer who has the new check at 10% has to keep it at 50%. The order below does not guarantee that.
+        targeting:
+          fractional:
+            - ["off", 100]
+            - ["on", 0]

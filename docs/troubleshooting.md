@@ -181,3 +181,7 @@
 | Database hết chỗ, `psql` của admin cũng không vào được | Service đăng nhập bằng superuser nên ăn cả kết nối dự trữ | Mỗi service một tài khoản thường | 29 |
 | Mọi cluster kind cũ tự bật lại sau khi mở Rancher Desktop | Container của kind có restart policy | `docker stop` các cluster `sf…` không dùng | 29 |
 | Đợt sóng tới mà HPA không tăng pod, báo `did not receive metrics for targeted pods` | Pod quá tải trả lời probe chậm, thành "chưa sẵn sàng", HPA bỏ qua CPU của nó | Từ chối sớm phần vượt sức, probe kiên nhẫn hơn | 29 |
+| Pod chết ngay, log `invalid port value … "tcp://10.96…"` | Service tên `flagd` làm Kubernetes đưa biến `FLAGD_PORT` vào mọi pod, trùng cấu hình của app | `enableServiceLinks: false` | 30 |
+| Header tự thêm bị mất ở câu trả lời 500 | `UseExceptionHandler` xoá mọi header trước khi viết lỗi | Đặt header trong `Response.OnStarting` | 30 |
+| Đang canary mà trọng số bị đổi | Có người (hoặc Argo CD) áp lại HTTPRoute | Ghi 100/0 trong file; Argo CD `ignoreDifferences` cho `backendRefs` | 30 |
+| Phép chấm canary không phân biệt được bản cũ và mới | Prometheus nhận OTLP bỏ resource attribute vào `target_info` | `promote_resource_attributes` | 30 |

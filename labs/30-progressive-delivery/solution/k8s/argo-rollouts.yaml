@@ -1,0 +1,16 @@
+# Values of the Helm chart. Argo Rollouts asks a plugin to split the traffic, and the plugin writes the weights into our HTTPRoute.
+# The usual setup downloads the plugin from GitHub every time the controller starts. This way it comes as an image, like everything else.
+controller:
+  replicas: 1
+  initContainers:
+    - name: copy-plugin
+      image: ghcr.io/argoproj-labs/rollouts-plugin-trafficrouter-gatewayapi:v0.18.0
+      command: [/bin/sh, -c, "cp /bin/rollouts-plugin-trafficrouter-gatewayapi /plugins"]
+      volumeMounts: [{ name: plugins, mountPath: /plugins }]
+  trafficRouterPlugins:
+    - { name: argoproj-labs/gatewayAPI, location: "file:///plugins/rollouts-plugin-trafficrouter-gatewayapi" }
+  volumes: [{ name: plugins, emptyDir: {} }]
+  volumeMounts: [{ name: plugins, mountPath: /plugins }]
+dashboard:                             # it has no login. Never expose it in a real cluster: it has a Promote button.
+  enabled: true
+  service: { type: NodePort, nodePort: 30100 }

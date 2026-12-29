@@ -1,6 +1,6 @@
 # PROGRESS — đọc file này trước
 
-> Cập nhật: **2026-12-29** · Đang ở: **Module 0–4 xong (Lab 00–23, `system/`, Confluence), Lab 24–29 xong. Kế tiếp: Lab 30**
+> Cập nhật: **2026-12-29** · Đang ở: **Module 0–4 xong (Lab 00–23, `system/`, Confluence), Lab 24–30 xong. Kế tiếp: Lab 31**
 
 ## Việc còn mở
 
@@ -9,7 +9,7 @@
 - [ ] Thời lượng ghi trong README của Lab 04, 07, 08, 10, 12, 13, 14 dài hơn bảng SPEC §7 (cộng lại khoảng 7,5 giờ). Chỉnh SPEC sau khi có người làm thử.
 - Sub-agent: **không dùng nữa** theo yêu cầu của người học ngày 2026-12-26. Coordinator làm một mình.
 - [ ] Đóng Module 5: ghép vào `system/` (image, chạy trên cluster, tài khoản database riêng) và trang Confluence Module 5.
-- [ ] Soạn Lab 30–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
+- [ ] Soạn Lab 31–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
 
 ## Trạng thái lab
 
@@ -47,7 +47,7 @@
 | 27 | Chuỗi cung ứng | TECH-241 | ✅ xong |
 | 28 | Config & secret | TECH-242 | ✅ xong |
 | 29 | KEDA | TECH-243 | ✅ xong |
-| 30 | Progressive delivery | TECH-244 | — |
+| 30 | Progressive delivery | TECH-244 | ✅ xong |
 | 31 | Service mesh | TECH-245 | — |
 | 32 | Chaos | TECH-246 | — |
 | 33 | Disaster recovery | TECH-247 | — |
@@ -102,6 +102,7 @@
 | Lab 27 (không cần Docker; `actionlint` cho workflow) | 28/28 xanh; năm cách đưa image lạ vào cluster đều bị chặn | 19 đỏ, 9 xanh |
 | Lab 28 (cần Docker) | 28/28 xanh; tài khoản database đổi mỗi 30 giây, 0/9.002 request lỗi | 18 đỏ, 10 xanh |
 | Lab 29 (cần Docker) | 13/13 xanh; 400.000 đơn xả trong 257 giây với 12 pod, 0 đơn làm hai lần | 13 đỏ |
+| Lab 30 (cần Docker) | 14/14 xanh; bản lỗi nghiệp vụ tự dừng ở 5% khách, cờ tắt trong 0,3 giây | 8 đỏ, 6 xanh |
 
 ## Quyết định đã chốt
 
@@ -166,6 +167,9 @@
 - Lab 29: cluster kind riêng `sf29` (API 22900), KEDA 2.21.2, metrics-server 0.9.0 (chart 3.14.0), Kafka 4.4.0 một broker, PostgreSQL giới hạn 2 CPU và 100 kết nối. `lab.ps1 crowd` tạm đổi sang 60 partition và 50 pod rồi trả lại.
 - Lab 29: consumer co giãn theo lag trong một ngân sách kết nối (số pod × pool ≤ nửa `max_connections`), ADR-030. Đo thật: 50 pod **không nhanh hơn** 12 pod (258 và 257 giây) mà làm service khác mất kết nối; chỉ với consumer cũ thì mới chậm hơn hẳn.
 - Lab 29: HPA bỏ qua CPU của pod chưa `Ready`, nên pod quá tải làm HPA mù. API phải từ chối sớm (rate limiter) và probe phải kiên nhẫn.
+- Lab 30: cluster kind riêng `sf30` (API 23000, shop 5400, Prometheus 5401, dashboard Argo Rollouts 5402). Argo Rollouts 1.11.0 (chart 2.44.2), plugin Gateway API 0.18.0 nạp bằng init container, Envoy Gateway 1.10.1, flagd 0.20.0, OpenFeature 2.14.2, `OpenFeature.Providers.Flagd` 0.8.3.
+- Lab 30: "bản phát hành" là cấu hình (`Release__*`), không phải image mới, nên không phải build. Phép chấm so bản mới với bản cũ cùng phút, đủ 300 lượt mới trả lời, không thì `Inconclusive` (ADR-031).
+- Lab 30: cờ đọc bằng CRD `FeatureFlag` rút gọn (tự viết trong `flagd.yaml`) và resolver IN_PROCESS: đổi cờ tới mọi pod trong 0,3 giây, flagd chết thì pod đang chạy vẫn giữ luật cũ.
 - Cluster kind của các lab tự bật lại khi Docker khởi động. Dừng chúng trước khi `up` lab khác (guard trong `lab.ps1` có báo).
 - Mã ticket của Lab 23, 24 là `SF-4230`, `SF-4240`, lệch quy ước số cuối 1. Từ Lab 25 theo lại quy ước.
 - Trivy: từng bị cài mã độc (0.69.4–0.69.6, 03/2026). Lab ghim 0.77.0 theo digest, quét không mạng, không Docker socket.

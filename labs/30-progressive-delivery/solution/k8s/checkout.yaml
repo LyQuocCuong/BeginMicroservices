@@ -1,0 +1,51 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout                          # takes the place of the Deployment
+metadata: { name: checkout, namespace: shop }
+spec:
+  replicas: 4
+  revisionHistoryLimit: 5
+  rollbackWindow: { revisions: 3 }     # going back to one of the last three releases needs no canary. It has proved itself already.
+  selector: { matchLabels: { app: checkout } }
+  strategy:
+    canary:
+      stableService: checkout-stable
+      canaryService: checkout-canary
+      trafficRouting:
+        plugins:
+          argoproj-labs/gatewayAPI: { httpRoute: checkout, namespace: shop }
+      steps:
+        - setWeight: 5
+        - analysis: &healthy
+            templates: [{ templateName: is-the-canary-healthy }]
+            args:
+              - { name: canary, valueFrom: { podTemplateHashValue: Latest } }
+              - { name: stable, valueFrom: { podTemplateHashValue: Stable } }
+        - setWeight: 25
+        - analysis: *healthy
+        # After the last step everybody gets it.
+  template:
+    metadata: { labels: { app: checkout } }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false        # see flagd.yaml
+      containers:
+        - name: checkout
+          image: sf30-checkout:1
+          imagePullPolicy: Never
+          env:
+            - { name: Release__Name, value: "1" }
+            - { name: Release__ReplacesCardCheck, value: "false" }
+            - { name: Release__Crashes, value: "false" }
+            - { name: Flagd__Host, value: flagd.shop }
+            - { name: Prometheus__Url, value: "http://prometheus.shop:9090" }
+            # Argo Rollouts puts this label on every pod. It is how a metric says whether it comes from the canary.
+            - { name: POD_HASH, valueFrom: { fieldRef: { fieldPath: "metadata.labels['rollouts-pod-template-hash']" } } }
+            - { name: OTEL_RESOURCE_ATTRIBUTES, value: "release=$(Release__Name),pod_hash=$(POD_HASH)" }
+          ports: [{ name: http, containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 2 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          resources: { requests: { cpu: 100m, memory: 96Mi }, limits: { memory: 256Mi } }
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }

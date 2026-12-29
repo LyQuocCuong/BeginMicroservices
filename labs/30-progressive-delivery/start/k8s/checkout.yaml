@@ -1,0 +1,37 @@
+# TODO Lab 30 (2): Make this a Rollout (argoproj.io/v1alpha1) with a canary: 5% of the customers, then 25%, then all.
+# It needs both services of route.yaml, and the plugin "argoproj-labs/gatewayAPI" with the name and the namespace of the HTTPRoute.
+# TODO Lab 30 (3): After every step, run the AnalysisTemplate of analysis.yaml. Give it the hash of the new pods ("Latest") and of the
+# old ones ("Stable") with podTemplateHashValue.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: checkout, namespace: shop }
+spec:
+  replicas: 4
+  revisionHistoryLimit: 5
+  selector: { matchLabels: { app: checkout } }
+  template:
+    metadata: { labels: { app: checkout } }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false        # see flagd.yaml
+      containers:
+        - name: checkout
+          image: sf30-checkout:1
+          imagePullPolicy: Never
+          env:
+            - { name: Release__Name, value: "1" }
+            - { name: Release__ReplacesCardCheck, value: "false" }
+            - { name: Release__Crashes, value: "false" }
+            - { name: Flagd__Host, value: flagd.shop }
+            - { name: Prometheus__Url, value: "http://prometheus.shop:9090" }
+            # The hash of the pod template says which release a metric comes from. In a Rollout the label is 'rollouts-pod-template-hash'.
+            - { name: POD_HASH, valueFrom: { fieldRef: { fieldPath: "metadata.labels['pod-template-hash']" } } }
+            - { name: OTEL_RESOURCE_ATTRIBUTES, value: "release=$(Release__Name),pod_hash=$(POD_HASH)" }
+          ports: [{ name: http, containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 2 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          resources: { requests: { cpu: 100m, memory: 96Mi }, limits: { memory: 256Mi } }
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }

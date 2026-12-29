@@ -1,0 +1,57 @@
+# flagd hands the flags to the services. It watches this object in Kubernetes, so a change arrives at once.
+# With a ConfigMap as a file it would take up to a minute or more, until the kubelet brings the new file.
+# The definition below is the short form. The real one belongs to the OpenFeature Operator and also checks the flags for mistakes.
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata: { name: featureflags.core.openfeature.dev }
+spec:
+  group: core.openfeature.dev
+  scope: Namespaced
+  names: { kind: FeatureFlag, listKind: FeatureFlagList, plural: featureflags, singular: featureflag }
+  versions:
+    - name: v1beta1
+      served: true
+      storage: true
+      schema: { openAPIV3Schema: { type: object, properties: { spec: { type: object, x-kubernetes-preserve-unknown-fields: true } } } }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: flagd, namespace: shop }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: flagd, namespace: shop }
+rules: [{ apiGroups: [core.openfeature.dev], resources: [featureflags], verbs: [get, list, watch] }]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: flagd, namespace: shop }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: flagd }
+subjects: [{ kind: ServiceAccount, name: flagd, namespace: shop }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: flagd, namespace: shop }
+spec:
+  selector: { matchLabels: { app: flagd } }
+  template:
+    metadata: { labels: { app: flagd } }
+    spec:
+      serviceAccountName: flagd
+      # Kubernetes tells every pod about the service "flagd" with a variable FLAGD_PORT=tcp://10.96... . flagd reads the same variable as
+      # its own setting, and dies. So: no such variables here.
+      enableServiceLinks: false
+      containers:
+        - name: flagd
+          image: ghcr.io/open-feature/flagd:v0.20.0
+          args: [start, --uri, core.openfeature.dev/shop/checkout]
+          ports: [{ name: sync, containerPort: 8015 }, { name: management, containerPort: 8014 }]
+          readinessProbe: { httpGet: { path: /readyz, port: management }, periodSeconds: 2 }
+          resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 128Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: flagd, namespace: shop }
+spec:
+  selector: { app: flagd }
+  ports: [{ name: sync, port: 8015, targetPort: sync }]

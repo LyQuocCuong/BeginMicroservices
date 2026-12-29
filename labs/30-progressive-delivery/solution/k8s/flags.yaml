@@ -1,0 +1,19 @@
+# Changing this file is not a deployment: no build, no new pod. It deserves a review all the same.
+apiVersion: core.openfeature.dev/v1beta1
+kind: FeatureFlag
+metadata: { name: checkout, namespace: shop }
+spec:
+  flagSpec:
+    flags:
+      new-card-check:
+        state: ENABLED
+        variants: { "on": true, "off": false }
+        defaultVariant: "off"
+        # A flag of this kind has to die: once everybody has the new check, the flag and the old check are dead weight.
+        metadata: { kind: release, owner: team-checkout, remove_by: "2027-02-01" }
+        targeting:
+          # The hash of flag name + customer decides, so a customer always gets the same answer.
+          # Keep "on" first and the sum at 100. Then more percent only adds customers, and nobody is moved back and forth.
+          fractional:
+            - ["on", 0]
+            - ["off", 100]

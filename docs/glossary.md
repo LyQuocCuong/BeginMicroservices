@@ -265,3 +265,10 @@
 | Scale to zero | Không có việc thì không có pod nào; việc đầu tiên phải chờ pod khởi động | 29 |
 | Stabilization window | Khoảng thời gian HPA nhìn lại và lấy số pod lớn nhất, để không giảm rồi lại tăng | 29 |
 | Ngân sách kết nối | Số pod tối đa × cỡ connection pool, phải nhỏ hơn phần `max_connections` dành cho service đó | 29 |
+| Deploy / release | Deploy đưa code tới máy chủ; release đưa hành vi mới tới khách. Tách ra thì cái đầu nhàm chán, cái sau tắt được ngay | 30 |
+| Canary | Cho một phần nhỏ khách dùng bản mới, đo, rồi mới tăng dần | 30 |
+| Blue/green | Hai bản cùng chạy, chỉ một bản có khách; thử xong thì chuyển hết một lần | 30 |
+| Phép chấm (AnalysisRun) | Argo Rollouts hỏi Prometheus rồi quyết định: đi tiếp, quay về, hoặc `Inconclusive` là dừng chờ người | 30 |
+| Feature flag, kill switch | Một câu `if` đổi được khi đang chạy; kill switch là cờ để tắt một phần hệ thống lúc có sự cố | 30 |
+| Targeting key, fractional | Băm tên cờ cùng mã khách để chia nhóm; cùng một khách luôn nhận một câu trả lời, không cần lưu | 30 |
+| Nợ cờ (flag debt) | Cờ đã quyết xong mà không gỡ: hai nhánh code phải nuôi mãi | 30 |

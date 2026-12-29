@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><AssemblyName>app</AssemblyName></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="OpenFeature" />
+    <PackageReference Include="OpenFeature.Providers.Flagd" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+  </ItemGroup>
+</Project>

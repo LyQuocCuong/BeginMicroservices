@@ -472,8 +472,8 @@ flowchart LR
 **Lab 30 — `30-progressive-delivery`: "Bản lỗi tới 100% khách trong 2 phút"**
 - **T:** Release thứ Ba làm tỉ lệ thanh toán giảm 8%; phát hiện sau 40 phút.
 - **L:** Tách deploy khỏi release; blue/green, canary, phân tích tự động; feature flag, kill switch, nợ flag; version cũ và mới chạy song song.
-- **Làm:** Argo Rollouts canary 5 → 25 → 100%, tự rollback theo SLO của Lab 21; flag qua OpenFeature + flagd.
-- **B&F:** bản lỗi chỉ hỏng **nghiệp vụ** (HTTP vẫn 200) → canary xem HTTP không bắt được; thêm metric nghiệp vụ.
+- **Làm:** Argo Rollouts canary 5 → 25 → 100%, chia khách bằng HTTPRoute của Envoy Gateway; tự rollback theo lỗi 5xx và theo tỉ lệ thanh toán so với bản cũ cùng phút; flag qua OpenFeature + flagd.
+- **B&F:** bản lỗi chỉ hỏng **nghiệp vụ** (HTTP vẫn 200) → canary xem HTTP không bắt được; thêm metric nghiệp vụ. Đêm ít khách → `Inconclusive`. `kubectl apply` HTTPRoute giữa chừng. flagd chết.
 - **⚖️** rolling / blue-green / canary / flag.
 - **🎤** Canary cho consumer Kafka làm thế nào?
 - **📚** [Argo Rollouts](https://argo-rollouts.readthedocs.io/en/stable/) · [OpenFeature](https://openfeature.dev/docs/reference/intro)

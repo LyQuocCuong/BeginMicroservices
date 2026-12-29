@@ -1,0 +1,27 @@
+# Questions about the canary. Argo Rollouts asks Prometheus, and the answers decide what happens to the release.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata: { name: is-the-canary-healthy, namespace: shop }
+spec:
+  args: [{ name: canary }, { name: stable }]           # the pod-template-hash of the new and of the old pods
+  metrics:
+    # Does it answer? 1% errors use up the error budget of 99.9% ten times too fast (Lab 21).
+    - name: errors
+      initialDelay: 60s
+      interval: 10s
+      count: 3
+      failureLimit: 1
+      successCondition: len(result) > 0 && result[0] < 0.01
+      failureCondition: len(result) > 0 && result[0] >= 0.01
+      provider:
+        prometheus:
+          address: http://prometheus.shop:9090
+          query: |
+            (sum(rate(http_server_request_duration_seconds_count{http_route="/checkout",pod_hash="{{args.canary}}",http_response_status_code=~"5.."}[1m])) or vector(0))
+            /
+            sum(rate(http_server_request_duration_seconds_count{http_route="/checkout",pod_hash="{{args.canary}}"}[1m]))
+    # TODO Lab 30 (4): This only finds releases that crash. Add a metric "payments": the paid part of all payments of the new pods, divided
+    # by the paid part of the old pods in the same minute. Less than 0.96 is a failure. In Prometheus the counter is called
+    # checkout_payments_total, with the label "outcome".
+    # With fewer than 300 payments a minute the numbers jump by chance. Then the query must give no answer ("... and ... >= 300"), and the
+    # analysis has to say neither "good" nor "bad". Find out what "Inconclusive" means, and what Argo Rollouts does then.

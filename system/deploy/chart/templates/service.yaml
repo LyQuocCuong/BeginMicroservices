@@ -1,0 +1,86 @@
+{{- /* The standard of a ShopFlow service on Kubernetes, once for all of them (Labs 24, 25, 28). */ -}}
+{{- range $name, $service := .Values.services }}
+---
+# Who the pod is. Nobody uses it yet: it has no rights and no token. Lab 31 gives it a certificate.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: {{ $name }}, namespace: {{ $.Release.Namespace }} }
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: {{ $name }}, namespace: {{ $.Release.Namespace }}, labels: { app: {{ $name }} } }
+spec:
+  replicas: {{ $.Values.replicas }}
+  revisionHistoryLimit: 3
+  minReadySeconds: {{ $.Values.preStopSeconds }}           # not shorter than preStop, see Lab 25
+  progressDeadlineSeconds: 180
+  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  selector: { matchLabels: { app: {{ $name }} } }
+  template:
+    metadata: { labels: { app: {{ $name }} } }
+    spec:
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false                            # no PAYMENT_PORT=tcp://... among our settings
+      terminationGracePeriodSeconds: {{ add $.Values.preStopSeconds $.Values.shutdownSeconds 5 }}
+      securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: { matchLabels: { app: {{ $name }} } }
+          matchLabelKeys: [pod-template-hash]
+      containers:
+        - name: {{ $name }}
+          image: {{ $.Values.registry }}sf55-{{ $name }}:{{ required (printf "services.%s.tag: which build?" $name) $service.tag }}
+          ports:
+            - { name: http, containerPort: 8080 }
+            {{- if $service.grpc }}
+            - { name: grpc, containerPort: 8081 }
+            {{- end }}
+          envFrom:
+            - secretRef: { name: {{ $name }} }
+          env:
+            {{- range $key, $value := merge (dict) ($service.config | default dict) $.Values.config }}
+            - { name: {{ $key }}, value: {{ $value | quote }} }
+            {{- end }}
+            {{- if $service.database }}
+            # The address is configuration, the account is a secret.
+            - { name: DATABASE_USERNAME, valueFrom: { secretKeyRef: { name: {{ $name }}, key: DATABASE_USERNAME } } }
+            - { name: DATABASE_PASSWORD, valueFrom: { secretKeyRef: { name: {{ $name }}, key: DATABASE_PASSWORD } } }
+            - name: ConnectionStrings__database
+              value: "{{ $.Values.database.address }};Database={{ $name }};Username=$(DATABASE_USERNAME);Password=$(DATABASE_PASSWORD);Maximum Pool Size={{ $.Values.database.poolSize }}"
+            {{- end }}
+            # Two pods of one service must not write into the same time series.
+            - { name: POD_NAME, valueFrom: { fieldRef: { fieldPath: metadata.name } } }
+            - { name: OTEL_SERVICE_NAME, value: {{ $name }} }
+            - { name: OTEL_RESOURCE_ATTRIBUTES, value: "service.instance.id=$(POD_NAME)" }
+          resources:
+            requests: { cpu: 50m, memory: 160Mi }
+            limits: { memory: {{ $service.memory }} }      # no CPU limit: it slows the pod down even when the node is idle
+          readinessProbe: { httpGet: { path: /health/ready, port: http }, periodSeconds: 2, failureThreshold: 2, timeoutSeconds: 2 }
+          livenessProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 10, timeoutSeconds: 5 }
+          lifecycle: { preStop: { sleep: { seconds: {{ $.Values.preStopSeconds }} } } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { sizeLimit: 64Mi } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: {{ $name }}, namespace: {{ $.Release.Namespace }} }
+spec:
+  selector: { app: {{ $name }} }
+  ports:
+    - { name: http, port: 80, targetPort: http }
+    {{- if $service.grpc }}
+    - { name: grpc, port: 8081, targetPort: grpc }
+    {{- end }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: {{ $name }}, namespace: {{ $.Release.Namespace }} }
+spec:
+  maxUnavailable: 1
+  selector: { matchLabels: { app: {{ $name }} } }
+{{- end }}

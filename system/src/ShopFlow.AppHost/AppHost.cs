@@ -7,7 +7,9 @@ using Microsoft.Extensions.Configuration;
 var builder = DistributedApplication.CreateBuilder(args);
 
 // One server on a laptop, one DATABASE per service: nobody has a connection string to somebody else's tables (Lab 02).
-var postgres = builder.AddPostgres("postgres").WithImageTag("17-alpine").WithArgs("-c", "max_connections=300");
+// The scripts create the databases, and an account for each that gets into no other one (Lab 28).
+var postgres = builder.AddPostgres("postgres").WithImageTag("17-alpine").WithArgs("-c", "max_connections=300")
+    .WithBindMount("../../database", "/docker-entrypoint-initdb.d", isReadOnly: true);
 var rabbitmq = builder.AddRabbitMQ("rabbitmq").WithImageTag("4.4").WithManagementPlugin();
 // Counters and cached pages: both can be thrown away, so nothing is written to disk and the memory has a limit.
 var redis = builder.AddRedis("redis").WithImageTag("8.8.6-alpine")
@@ -119,7 +121,11 @@ IResourceBuilder<ContainerResource> AddObservability()
 IResourceBuilder<DotnetProjectResource> WithDatabase(IResourceBuilder<DotnetProjectResource> service)
 {
     var database = postgres.AddDatabase($"{service.Resource.Name}-db", databaseName: service.Resource.Name);
-    return service.WithReference(database, connectionName: "database").WaitFor(database);
+    // Not WithReference: that would hand out the account of the administrator, which opens the databases of all the others too.
+    var name = service.Resource.Name;
+    var server = postgres.GetEndpoint("tcp");
+    return service.WaitFor(database).WithEnvironment("ConnectionStrings__database", ReferenceExpression.Create(
+        $"Host={server.Property(EndpointProperty.Host)};Port={server.Property(EndpointProperty.Port)};Database={name};Username={name}_a;Password={name}-dev-secret"));
 }
 
 // One broker is enough for a laptop. Production: three, and replication factor 3 (Lab 09). Aspire.Hosting.Kafka brings another image.

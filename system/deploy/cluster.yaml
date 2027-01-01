@@ -1,0 +1,24 @@
+# Three nodes. The first one carries Kubernetes and everything that would be a managed service in the cloud: databases, brokers, Keycloak,
+# the observability stores. The two workers carry our nine services, so a worker can be emptied without touching any data.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: sf55
+networking:
+  apiServerAddress: 127.0.0.1
+  apiServerPort: 5529                  # a fixed low port, see Lab 25
+nodes:
+  - role: control-plane
+    kubeadmConfigPatches:
+      # 13 images are waiting for this node on the first evening. One after the other is the default, and takes minutes.
+      - |
+        kind: KubeletConfiguration
+        apiVersion: kubelet.config.k8s.io/v1beta1
+        serializeImagePulls: false
+    extraPortMappings:
+      - { containerPort: 30080, hostPort: 5520, listenAddress: 127.0.0.1 }     # the shop
+      - { containerPort: 30081, hostPort: 5521, listenAddress: 127.0.0.1 }     # sign-in
+      - { containerPort: 30082, hostPort: 5522, listenAddress: 127.0.0.1 }     # Grafana
+      - { containerPort: 30083, hostPort: 5523, listenAddress: 127.0.0.1 }     # Prometheus
+      - { containerPort: 30084, hostPort: 5524, listenAddress: 127.0.0.1 }     # Alertmanager
+  - role: worker
+  - role: worker

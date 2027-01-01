@@ -27,6 +27,7 @@ public static class ServiceDefaultsExtensions
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
         builder.Services.AddHealthChecks();
+        builder.AddWarmUpRunner();
         builder.Services.AddProblemDetails();
         // A body we cannot read is the caller's mistake (400). In Development ASP.NET Core throws instead, and that became a 500.
         builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);

@@ -1,0 +1,4 @@
+apiVersion: v2
+name: shopflow
+description: The nine services of ShopFlow. What they stand on (databases, brokers, Keycloak) is in ../platform.yaml.
+version: 1.0.0

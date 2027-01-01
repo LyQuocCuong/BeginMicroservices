@@ -1,0 +1,290 @@
+# What the services stand on. In the cloud these would be managed services, and this file would not exist. Here each one is a single pod on the
+# first node, with a disk where something must survive a restart. The same images and settings as in AppHost.cs.
+# Their passwords are in the Secret "platform", which shop.ps1 makes up once.
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: postgres, namespace: platform }
+spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 1Gi } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: postgres, namespace: platform }
+spec:
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: postgres } }
+  template:
+    metadata: { labels: { app: postgres } }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      nodeSelector: { node-role.kubernetes.io/control-plane: "" }
+      tolerations: [{ key: node-role.kubernetes.io/control-plane, effect: NoSchedule }]
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          args: [-c, max_connections=300]
+          env:
+            - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: platform, key: postgres } } }
+            - { name: PGDATA, value: "/data/pgdata" }
+          ports: [{ containerPort: 5432 }]
+          readinessProbe: { exec: { command: [pg_isready, -h, 127.0.0.1, -U, postgres] }, periodSeconds: 3, timeoutSeconds: 3, failureThreshold: 3 }
+          resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 1Gi } }
+          volumeMounts:
+            - { name: init, mountPath: /docker-entrypoint-initdb.d }
+            - { name: data, mountPath: /data }
+      volumes:
+        - { name: init, configMap: { name: postgres-init } }
+        - { name: data, persistentVolumeClaim: { claimName: postgres } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: postgres, namespace: platform }
+spec:
+  selector: { app: postgres }
+  ports: [{ name: p5432, port: 5432 }]
+---
+# The node name is fixed: the folder of the data is called after it, and the name of a pod changes.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: rabbitmq, namespace: platform }
+spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 1Gi } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: rabbitmq, namespace: platform }
+spec:
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: rabbitmq } }
+  template:
+    metadata: { labels: { app: rabbitmq } }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      nodeSelector: { node-role.kubernetes.io/control-plane: "" }
+      tolerations: [{ key: node-role.kubernetes.io/control-plane, effect: NoSchedule }]
+      containers:
+        - name: rabbitmq
+          image: rabbitmq:4.4-management
+          env:
+            - { name: RABBITMQ_DEFAULT_USER, value: "shopflow" }
+            - { name: RABBITMQ_DEFAULT_PASS, valueFrom: { secretKeyRef: { name: platform, key: rabbitmq } } }
+            - { name: RABBITMQ_NODENAME, value: "rabbit@localhost" }
+          ports: [{ containerPort: 5672 }]
+          readinessProbe: { tcpSocket: { port: 5672 }, periodSeconds: 3, timeoutSeconds: 3, failureThreshold: 3 }
+          resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 512Mi } }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/rabbitmq }
+      volumes:
+        - { name: data, persistentVolumeClaim: { claimName: rabbitmq } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: rabbitmq, namespace: platform }
+spec:
+  selector: { app: rabbitmq }
+  ports: [{ name: p5672, port: 5672 }]
+---
+# Counters and cached pages only: nothing to keep.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: redis, namespace: platform }
+spec:
+  selector: { matchLabels: { app: redis } }
+  template:
+    metadata: { labels: { app: redis } }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      nodeSelector: { node-role.kubernetes.io/control-plane: "" }
+      tolerations: [{ key: node-role.kubernetes.io/control-plane, effect: NoSchedule }]
+      containers:
+        - name: redis
+          image: redis:8.8.6-alpine
+          args: [--save, "", --appendonly, "no", --maxmemory, 128mb, --maxmemory-policy, allkeys-lfu, --requirepass, $(PASSWORD)]
+          env:
+            - { name: PASSWORD, valueFrom: { secretKeyRef: { name: platform, key: redis } } }
+          ports: [{ containerPort: 6379 }]
+          readinessProbe: { tcpSocket: { port: 6379 }, periodSeconds: 3, timeoutSeconds: 3, failureThreshold: 3 }
+          resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 256Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: redis, namespace: platform }
+spec:
+  selector: { app: redis }
+  ports: [{ name: p6379, port: 6379 }]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: mongo, namespace: platform }
+spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 1Gi } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: mongo, namespace: platform }
+spec:
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: mongo } }
+  template:
+    metadata: { labels: { app: mongo } }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      nodeSelector: { node-role.kubernetes.io/control-plane: "" }
+      tolerations: [{ key: node-role.kubernetes.io/control-plane, effect: NoSchedule }]
+      containers:
+        - name: mongo
+          image: mongo:8.0.40
+          args: [--wiredTigerCacheSizeGB, "0.25"]
+          env:
+            - { name: MONGO_INITDB_ROOT_USERNAME, value: "shopflow" }
+            - { name: MONGO_INITDB_ROOT_PASSWORD, valueFrom: { secretKeyRef: { name: platform, key: mongo } } }
+          ports: [{ containerPort: 27017 }]
+          readinessProbe: { tcpSocket: { port: 27017 }, periodSeconds: 3, timeoutSeconds: 3, failureThreshold: 3 }
+          resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 768Mi } }
+          volumeMounts:
+            - { name: data, mountPath: /data/db }
+      volumes:
+        - { name: data, persistentVolumeClaim: { claimName: mongo } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: mongo, namespace: platform }
+spec:
+  selector: { app: mongo }
+  ports: [{ name: p27017, port: 27017 }]
+---
+# Every client is told this address after the first contact, so it must be one that works from the namespace of the services.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: kafka, namespace: platform }
+spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 1Gi } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: kafka, namespace: platform }
+spec:
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: kafka } }
+  template:
+    metadata: { labels: { app: kafka } }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      nodeSelector: { node-role.kubernetes.io/control-plane: "" }
+      tolerations: [{ key: node-role.kubernetes.io/control-plane, effect: NoSchedule }]
+      containers:
+        - name: kafka
+          image: apache/kafka:4.4.0
+          env:
+            - { name: KAFKA_HEAP_OPTS, value: "-Xms256m -Xmx384m" }
+            - { name: KAFKA_NODE_ID, value: "1" }
+            - { name: KAFKA_PROCESS_ROLES, value: "broker,controller" }
+            - { name: KAFKA_CONTROLLER_QUORUM_VOTERS, value: "1@localhost:9093" }
+            - { name: KAFKA_LISTENERS, value: "CLIENT://:9092,CONTROLLER://:9093" }
+            - { name: KAFKA_ADVERTISED_LISTENERS, value: "CLIENT://kafka.platform:9092" }
+            - { name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP, value: "CLIENT:PLAINTEXT,CONTROLLER:PLAINTEXT" }
+            - { name: KAFKA_INTER_BROKER_LISTENER_NAME, value: "CLIENT" }
+            - { name: KAFKA_CONTROLLER_LISTENER_NAMES, value: "CONTROLLER" }
+            - { name: KAFKA_LOG_DIRS, value: "/data/logs" }
+            - { name: KAFKA_AUTO_CREATE_TOPICS_ENABLE, value: "false" }
+            - { name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR, value: "1" }
+            - { name: KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR, value: "1" }
+            - { name: KAFKA_TRANSACTION_STATE_LOG_MIN_ISR, value: "1" }
+            - { name: KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR, value: "1" }
+            - { name: KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR, value: "1" }
+            - { name: KAFKA_GROUP_CONSUMER_MIN_SESSION_TIMEOUT_MS, value: "10000" }
+            - { name: KAFKA_GROUP_CONSUMER_SESSION_TIMEOUT_MS, value: "10000" }
+            - { name: KAFKA_GROUP_CONSUMER_MIN_HEARTBEAT_INTERVAL_MS, value: "2000" }
+            - { name: KAFKA_GROUP_CONSUMER_HEARTBEAT_INTERVAL_MS, value: "2000" }
+          ports: [{ containerPort: 9092 }]
+          readinessProbe: { tcpSocket: { port: 9092 }, periodSeconds: 3, timeoutSeconds: 3, failureThreshold: 3 }
+          resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 900Mi } }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+      volumes:
+        - { name: data, persistentVolumeClaim: { claimName: kafka } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: kafka, namespace: platform }
+spec:
+  selector: { app: kafka }
+  ports: [{ name: p9092, port: 9092 }]
+---
+# Still the server for developers, but with a file: an order that waits for a person survives a restart.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: temporal, namespace: platform }
+spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 1Gi } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: temporal, namespace: platform }
+spec:
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: temporal } }
+  template:
+    metadata: { labels: { app: temporal } }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      nodeSelector: { node-role.kubernetes.io/control-plane: "" }
+      tolerations: [{ key: node-role.kubernetes.io/control-plane, effect: NoSchedule }]
+      containers:
+        - name: temporal
+          image: temporalio/temporal:1.11.0
+          args: [server, start-dev, --ip, 0.0.0.0, --log-level, warn, --db-filename, /data/temporal.db]
+          ports: [{ containerPort: 7233 }, { containerPort: 8233 }]
+          readinessProbe: { tcpSocket: { port: 7233 }, periodSeconds: 3, timeoutSeconds: 3, failureThreshold: 3 }
+          resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 500Mi } }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+      volumes:
+        - { name: data, persistentVolumeClaim: { claimName: temporal } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: temporal, namespace: platform }
+spec:
+  selector: { app: temporal }
+  ports: [{ name: p7233, port: 7233 }, { name: p8233, port: 8233 }]
+---
+# Its database dies with the pod, and the realm is read again from the Secret.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: keycloak, namespace: platform }
+spec:
+  selector: { matchLabels: { app: keycloak } }
+  template:
+    metadata: { labels: { app: keycloak } }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      nodeSelector: { node-role.kubernetes.io/control-plane: "" }
+      tolerations: [{ key: node-role.kubernetes.io/control-plane, effect: NoSchedule }]
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.8.4
+          args: [start-dev, --import-realm]
+          env:
+            - { name: KC_BOOTSTRAP_ADMIN_USERNAME, value: "admin" }
+            - { name: KC_BOOTSTRAP_ADMIN_PASSWORD, valueFrom: { secretKeyRef: { name: platform, key: keycloak } } }
+            # The issuer in a token is the address that CUSTOMERS use. Not "localhost": Windows tries ::1 first, and every request then takes 2 s longer. Our services ask the same Keycloak at another address, inside the cluster.
+            - { name: KC_HOSTNAME, value: "http://127.0.0.1:5521" }
+            - { name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC, value: "true" }
+          ports: [{ containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /realms/shopflow, port: 8080 }, periodSeconds: 3, timeoutSeconds: 3, failureThreshold: 3 }
+          resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 1Gi } }
+          volumeMounts:
+            - { name: realm, mountPath: /opt/keycloak/data/import }
+      volumes:
+        - { name: realm, secret: { secretName: keycloak-realm } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: keycloak, namespace: platform }
+spec:
+  selector: { app: keycloak }
+  ports: [{ name: p8080, port: 8080 }]

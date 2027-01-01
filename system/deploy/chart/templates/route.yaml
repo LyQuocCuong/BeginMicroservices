@@ -1,0 +1,16 @@
+# The only way in. Everything else has no route, so nobody outside can reach it.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: shop, namespace: {{ .Release.Namespace }} }
+spec:
+  parentRefs: [{ name: shop, namespace: envoy-gateway-system, sectionName: shop }]
+  rules: [{ backendRefs: [{ name: gateway, port: 80 }] }]
+---
+# Only "connect-failure": then the order has never left Envoy, and another pod may have it. Never 5xx or "reset" (Lab 25).
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata: { name: shop, namespace: {{ .Release.Namespace }} }
+spec:
+  targetRefs: [{ group: gateway.networking.k8s.io, kind: HTTPRoute, name: shop }]
+  timeout: { tcp: { connectTimeout: 1s } }
+  retry: { numRetries: 3, retryOn: { triggers: [connect-failure] } }

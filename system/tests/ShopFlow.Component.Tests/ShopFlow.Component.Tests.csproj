@@ -21,6 +21,7 @@
     <Compile Include="..\Shared\ServiceHost.cs;..\Shared\TestIdentity.cs;..\Shared\Eventually.cs;..\Shared\Measurements.cs" LinkBase="Shared" />
     <None Include="..\..\keycloak\shopflow-realm.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\observability\**\*.y*ml" LinkBase="observability" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\database\*.sql" LinkBase="database" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Histories\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

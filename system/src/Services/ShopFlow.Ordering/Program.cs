@@ -43,6 +43,11 @@ builder.Services.AddGrpcClient<CatalogPrices.CatalogPricesClient>(grpc => grpc.A
 // Ordering knows that its calls can be repeated, so it is the one tier that retries. Inventory does not care who the customer is.
 builder.AddServiceClient<InventoryClient>("inventory", CallAs.Ourselves("stock.reserve"), call => call.Attempts = 3);
 
+// An order for a product that does not exist: it goes through our database and to Catalog, and ends there with "no".
+builder.AddWarmUp(async (services, ct) => await services.GetRequiredService<PlaceOrder>().HandleAsync(
+    "warm-up", Guid.NewGuid().ToString(), new([new("warm-up", 1)]), new DefaultHttpContext().Response, ct));
+builder.AddWarmUp((services, ct) => services.GetRequiredService<TokenClient>().AsMyselfAsync("stock.reserve", ct));
+
 var app = builder.Build();
 app.UseServiceDefaults();
 

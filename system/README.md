@@ -2,7 +2,7 @@
 
 Mỗi lab là một lát cắt độc lập. Phần đã học được ghép vào đây ở cuối mỗi module.
 
-Trạng thái hiện tại: **Module 4** (Lab 04–23).
+Trạng thái hiện tại: **Module 5** (Lab 04–29). Chạy được theo hai cách: bằng Aspire trên máy để viết code, và [trên Kubernetes](#chạy-trên-kubernetes) giống production.
 
 ```mermaid
 flowchart LR
@@ -158,6 +158,47 @@ Read model đang ở đâu so với Kafka (`lag` = số event chưa xử lý, `u
 Invoke-RestMethod http://localhost:5505/status -Headers (Get-Login nam back-office support.read) | ConvertTo-Json -Depth 4
 ```
 
+## Chạy trên Kubernetes
+
+Chín service, mỗi service hai pod, trên một cluster kind riêng tên `sf55` (1 node cho phần nền, 2 node cho service). Cần Docker, `helm` và `.tools/kind.exe`
+(tải bằng `scripts/get-kind.ps1`). Docker cần khoảng 12 GB RAM. Lần đầu mất chừng 5 phút. Tắt cluster của các lab trước khi chạy, script sẽ nhắc.
+
+```powershell
+.\system\shop.ps1 up
+```
+
+Cửa hàng ở cổng **5520**, đăng nhập 5521, **Grafana 5522**, Prometheus 5523, Alertmanager 5524. Dùng `127.0.0.1`, không dùng `localhost`: Windows thử `::1` trước, và mỗi lần
+mở kết nối mất thêm khoảng 2 giây. Đặt thử một đơn:
+
+```powershell
+.\system\shop.ps1 order
+```
+
+Ba lệnh dưới làm ba việc mà production phải chịu được, **trong lúc khách vẫn đặt 20 đơn mỗi giây**. Cuối mỗi lệnh là số đơn bị từ chối, và số đơn đã nhận mà chưa xong.
+
+| Lệnh | Việc | Lab |
+|---|---|---|
+| `shop.ps1 rollout` | Thay toàn bộ 18 pod | 25 |
+| `shop.ps1 drain` | Dọn sạch node đang chứa nhiều pod nhất, như khi bảo trì | 25 |
+| `shop.ps1 rotate ordering` | Đổi tài khoản database của một service, tài khoản cũ bị khoá | 28 |
+
+Sửa code rồi phát hành **một** service, tám service kia không biết gì:
+
+```powershell
+.\system\shop.ps1 deploy ordering
+```
+
+Bản mới không "ready" trong 5 phút thì Helm tự lùi về bản cũ. `shop.ps1 look` cho xem pod, image, và tài khoản database nào đang được dùng.
+`shop.ps1 down` xoá cluster này cùng dữ liệu của nó, không đụng thứ khác. Chỉ muốn tạm dừng:
+
+```powershell
+docker stop sf55-control-plane sf55-worker sf55-worker2
+```
+
+Trong [`deploy/`](deploy/): [`platform.yaml`](deploy/platform.yaml) (database, broker, Keycloak), [`observability.yaml`](deploy/observability.yaml), [`gateway.yaml`](deploy/gateway.yaml)
+(Envoy Gateway) và [`chart/`](deploy/chart/): **một** template chung cho cả chín service, [`values.yaml`](deploy/chart/values.yaml) chỉ ghi chỗ chúng khác nhau.
+Aspire và cluster dùng chung các file cấu hình Grafana, Prometheus, collector, realm và SQL tạo tài khoản, nên không có hai bản để lệch nhau.
+
 ## Nhìn vào bên trong
 
 Mở <http://localhost:5508>: dashboard **ShopFlow** đi từ trên xuống theo đúng thứ tự nên hỏi. Khách có đang khổ không? Service nào chậm hoặc lỗi? Cái gì sắp hỏng?
@@ -206,10 +247,10 @@ dotnet run --project system/tests/ShopFlow.Component.Tests
 dotnet run --project system/tests/ShopFlow.AppHost.Tests
 ```
 
-- `Platform.Tests` không cần Docker: chuẩn chung của mọi service, **mọi endpoint của mọi service đều đóng** trừ danh sách ghi rõ trong
+- `Platform.Tests` không cần Docker: chuẩn chung của mọi service, chart Kubernetes so với chuẩn đó (quyền của pod, probe, tổng connection), **mọi endpoint của mọi service đều đóng** trừ danh sách ghi rõ trong
   [`IdentityTests.cs`](tests/ShopFlow.Platform.Tests/IdentityTests.cs) (endpoint mới tự động bị kiểm tra), cách gọi hàng xóm, tắt êm, bản sao event so với hợp đồng, hợp đồng mới so với mọi bản
   đã công bố.
-- `Component.Tests` (khoảng 2 phút): từng service với kho dữ liệu thật. Hai bản Catalog cùng thấy giá mới, Redis chết, database kẹt; 200 đơn giành 100
+- `Component.Tests` (khoảng 2 phút): từng service với kho dữ liệu thật. Tài khoản của service này không vào được database của service kia; sáu pod cùng tạo bảng một lúc. Hai bản Catalog cùng thấy giá mới, Redis chết, database kẹt; 200 đơn giành 100
   điện thoại; event trùng, sai thứ tự, không đọc được; Kafka và MongoDB bị đóng băng. Đơn trả góp với Temporal thật: duyệt, từ chối, im lặng, restart giữa lúc
   chờ, Temporal đóng băng; và chạy lại hai lịch sử đã ghi. Realm được test
   như code: Keycloak thật đọc nó, test xin *mọi* scope cho từng service và so với danh sách được phép. Luật alert chạy trong Prometheus thật với thời gian giả
@@ -242,7 +283,14 @@ dotnet run --project system/tests/ShopFlow.AppHost.Tests
 - **Chỉ lời hứa bị phá mới gọi người dậy** (`severity: page`, [`slo.yml`](observability/rules/slo.yml)). Nguyên nhân thì thành ticket ([`causes.yml`](observability/rules/causes.yml)). Alert mới
   phải có mục trong [`runbook.md`](docs/runbook.md); thiếu thì test đỏ.
 - **Lời hứa mới:** một dòng budget trong `slo.yml`, một service gọi `AddSli` và `SliCounter.Count`.
-- **Mỗi pool tối đa 25 connection.** Tổng của mọi pool, mọi bản, phải vừa `max_connections` của PostgreSQL ([Lab 22](../labs/22-load-capacity/README.md)). Tăng thì tính lại.
+- **Mỗi pool tối đa 25 connection, trên cluster là 10.** Tổng của mọi pool, mọi pod, *kể cả pod dư ra lúc phát hành*, phải vừa `max_connections` của PostgreSQL
+  ([Lab 22](../labs/22-load-capacity/README.md), [Lab 29](../labs/29-autoscaling-keda/README.md)). [`DeployTests.cs`](tests/ShopFlow.Platform.Tests/DeployTests.cs) tính hộ và đỏ khi vượt.
+- **Mỗi service có tài khoản database riêng**, không mở được database của service khác ([`1-databases.sql`](database/1-databases.sql)). Mỗi service có hai tài khoản `_a` và `_b` cùng
+  quyền, lúc nào cũng chỉ một cái được đăng nhập: nhờ vậy mật khẩu đổi được khi đang bán hàng.
+- **"Ready" nghĩa là khách kế tiếp được phục vụ nhanh như mọi khách khác.** Service nằm trên đường đặt hàng thì gọi `AddWarmUp`
+  ([`WarmUp.cs`](src/ShopFlow.ServiceDefaults/WarmUp.cs)). Việc làm nóng không được thay đổi gì, và hàng xóm chết cũng không giữ ta lại: lâu nhất 10 giây.
+- **Đứng sau proxy thì chỉ tin `X-Forwarded-For` từ địa chỉ trong `TrustedProxies`**, và chỉ tin phần tử cuối. Tin hết thì khách tự khai được địa chỉ và thoát giới hạn số lần gọi.
+- Mật khẩu không nằm trong `values.yaml`, không nằm trên dòng lệnh. Mỗi service chỉ nhận Secret mang tên nó, trong đó chỉ có thứ nó cần.
 - **Không `.Result`, không `.Wait()`** trong code chạy trên thread pool. `OrderFeed` được phép vì nó có thread riêng ([Lab 23](../labs/23-production-diagnostics/README.md)).
 - Không giữ connection database trong lúc chờ service khác. Ghi dữ liệu và phát event trong một transaction bằng `Outbox`.
 - **Workflow chỉ quyết định, activity mới chạm ra ngoài.** Trong [`FulfilmentWorkflow.cs`](src/Services/ShopFlow.Fulfilment/FulfilmentWorkflow.cs) không có đồng hồ của
@@ -253,9 +301,29 @@ dotnet run --project system/tests/ShopFlow.AppHost.Tests
 - Cấu hình chỉ qua `appsettings` hoặc biến môi trường, ví dụ `Calls__inventory__AttemptTimeoutMs`, `CardProvider__DelayMs`, `RequestBudgetMs`.
 - `ShopFlow.ServiceDefaults` và `ShopFlow.Messaging` chỉ chứa phần kỹ thuật.
 - Service mới: `dotnet new shopflow-service` (xem [Lab 03](../labs/03-local-platform-aspire/README.md#bước-6-service-thứ-tư-trong-vài-phút)), rồi thêm vào solution, `AppHost.cs`,
-  `ServiceHosts.cs`, gọi `AddServiceAuthentication` và khai client trong realm. Có event thì thêm `AddServiceMessaging` và hợp đồng.
+  `ServiceHosts.cs`, gọi `AddServiceAuthentication` và khai client trong realm. Có event thì thêm `AddServiceMessaging` và hợp đồng. Có database thì thêm tên vào `1-databases.sql`.
+  Lên cluster: một mục trong `values.yaml` (quên thì `DeployTests` đỏ) và một dòng trong `$projects` của `shop.ps1`.
 
 ## Vì sao làm như vậy
+
+**Không đưa vào `system/`: Argo CD, ký image, OpenBao, KEDA** (Lab 26–29). Mỗi thứ trả lời một câu hỏi mà cửa hàng này chưa có:
+
+| Bỏ qua | Vì sao chưa cần | Đổi ý khi |
+|---|---|---|
+| Argo CD ([26](../labs/26-gitops/README.md)) | Một người, một cluster trên máy. Chart đã sẵn sàng cho nó: chỉ thiếu một repo deploy | Hơn một người phát hành, hoặc hơn một cluster |
+| Ký image và Kyverno ([27](../labs/27-supply-chain/README.md)) | Image build trên máy và nạp thẳng vào node, không qua registry nào để ai tráo được | Có registry và pipeline chung |
+| OpenBao, tài khoản sống 2 phút ([28](../labs/28-config-secrets/README.md)) | Wolverine giữ một data source suốt đời process, không đổi được tài khoản khi đang chạy. Hai tài khoản `_a`/`_b` và một lần thay pod cho cùng kết quả | Phải đổi mật khẩu mỗi ngày, hoặc mật khẩu có thể đã lộ mà không ai biết |
+| KEDA ([29](../labs/29-autoscaling-keda/README.md)) | Hai pod đã thừa sức, và số connection tới PostgreSQL là trần thật | Có giờ cao điểm mà hai pod không theo kịp |
+
+**Địa chỉ trong token là địa chỉ khách dùng** (`http://127.0.0.1:5521`), còn service lấy khoá qua tên trong cluster. Keycloak trả lời đúng cho cả hai nhờ `KC_HOSTNAME_BACKCHANNEL_DYNAMIC`.
+Cổng 5521 chỉ mở hai đường dẫn của trang đăng nhập; trang quản trị không ra khỏi cluster.
+
+**Hỏi giá được gọi lại cả khi Catalog báo `Internal`.** Khi một pod Catalog tắt, `HttpClient` có thể tự gửi lại một lời gọi trên kết nối mới, nhưng nội dung gRPC đã bị đọc hết ở lần
+đầu nên lần hai rỗng, và Catalog trả `Internal: Incomplete message`. Dựng lại riêng: 5 lời gọi rỗng trong 119 lần tắt êm. Trên cluster: đúng một khách nhận 503 mỗi lần thay pod. Hỏi
+giá không thay đổi gì nên hỏi lại là an toàn; với lời gọi *có* thay đổi thì không được làm vậy nếu thiếu khoá chống trùng.
+
+**Nhiều pod cùng tạo bảng thì phải xếp hàng.** `CREATE TABLE IF NOT EXISTS` không an toàn khi hai bên chạy cùng lúc: cả hai thấy "chưa có", một bên nhận lỗi trùng khoá. Mỗi pod lấy một
+advisory lock trước ([`ServiceDatabase.cs`](src/ShopFlow.ServiceDefaults/ServiceDatabase.cs)).
 
 **Lời hứa "đặt hàng" đo ở Gateway, không ở Ordering như [Lab 21](../labs/21-slo-alerting/README.md).** Ordering chết thì không đếm được gì, và theo số liệu của chính nó thì giờ vừa rồi
 rất đẹp. Gateway là chỗ cuối cùng còn thuộc về ta trên đường tới khách. Người bị giới hạn vì gọi quá nhiều (429 của chính Gateway) không được đếm, tốt cũng không mà xấu cũng không: nếu
@@ -331,6 +399,26 @@ team khác repo, hoặc dùng Avro/Protobuf trên topic.
 
 ## 📏 Số đo
 
+Đo 2027-01-01, Module 5, **trên cluster `sf55`** (kind 3 node trên một laptop 32 luồng CPU, Kubernetes 1.36.4, bản Release), 20 đơn mỗi giây qua Envoy. Mọi đơn đã nhận trong bảng này
+đều được xác nhận.
+
+| Việc làm trong lúc khách đặt hàng | Số đơn | Bị từ chối | p50 | p95 | Chậm nhất |
+|---|---|---|---|---|---|
+| Thay toàn bộ 18 pod (2 lần) | 4.002 | **0** | 14–16 ms | 20–48 ms | 142 / 560 ms |
+| Dọn node có 9 pod (2 lần) | 3.602 | **0** | 14 ms | 22–50 ms | 81 / 241 ms |
+| Dọn node có **cả 18** pod (2 lần) | 3.602 | **0** | 14 / 53 ms | 47 ms / 1,4 giây | 1,0 / 3,7 giây |
+| Đổi tài khoản database của Ordering, rồi của Payment | 3.002 | **0** | 14–15 ms | 35–44 ms | 441 / 89 ms |
+
+- **Dọn node có 18 pod là ca xấu nhất.** Pod cũ đi lần lượt từng cái, nhưng mọi pod mới khởi động gần như cùng lúc trên một node. Một trong hai lần, hơn 5% đơn chậm quá 1 giây: không mất đơn,
+  nhưng lời hứa "trong 1 giây" bị phá. Production nên có ba node và dọn từng node một.
+- **Trước khi có phần làm nóng**, cùng ca đó làm 7 trong 1.801 đơn bị từ chối: pod mới nhận khách khi còn đang biên dịch, lấy khoá của Keycloak và mở kết nối, hỏi giá mất hơn 0,8 giây rồi hết giờ.
+  Thay toàn bộ pod thì không mất đơn nào, nhưng đơn chậm nhất là 1,8 giây.
+- **Biên dịch sẵn (ReadyToRun) không đáng giá ở đây.** Image của Ordering từ 360 lên 451 MB, pod sẵn sàng sau 1–2 giây thay vì 2–3 giây. Mỗi dòng "2 lần" ở trên là một lần có và một lần không có nó: số đơn bị từ chối đều là 0. Không dùng.
+- **Dựng từ máy trống tới đơn đầu tiên: 4 phút 36 giây**, gồm build 9 image và tải image của phần nền vào node. Kubelet mặc định tải từng image một; cho tải song song và build trong lúc chờ
+  là hết phần lớn thời gian (trước đó khoảng 9 phút). Phát hành một service: 47 giây.
+- **RAM:** khoảng 12 GB sau một giờ đo, gồm 5,8 GB cho phần nền và Kubernetes, 5,9 GB cho 18 pod cùng hai node của chúng.
+- Phép đo dưới đây chạy bằng Aspire, không so trực tiếp được với bảng trên.
+
 Đo 2026-12-27 trên máy 32 luồng CPU, bản Debug, sau khoảng 500 đơn trả ngay và 100 đơn trả góp đã duyệt, không có phép đo khác chạy cùng lúc. RAM của process là
 working set, của container là `docker stats`. Một lần đo, dùng để ước lượng.
 
@@ -383,18 +471,22 @@ working set, của container là `docker stats`. Một lần đo, dùng để ư
 - **Alert chưa tới điện thoại của ai.** Alertmanager xếp đúng người nhận, nhưng chưa nối với PagerDuty, Slack hay Jira. Cũng chưa có dịch vụ bên ngoài nghe `Watchdog`.
 - **Lời hứa tính trên 30 ngày, nhưng số liệu mất khi tắt hệ thống.** Prometheus, Tempo và Loki không có volume. Luật vẫn đúng, chỉ là chưa bao giờ có đủ 30 ngày.
 - Token hỏng hàng loạt thì khách nhận 401, và lời hứa "đặt hàng" tính 401 là câu trả lời tốt. Chỉ thấy được khi biểu đồ số đơn tụt xuống; chưa có alert cho việc đó.
-- Chưa có continuous profiling (Lab 23 chỉ giới thiệu) và chưa có `dotnet-monitor` chạy cạnh service: tới Kubernetes ở Module 5 mới có chỗ để đặt.
+- Chưa có continuous profiling (Lab 23 chỉ giới thiệu).
+- **Phần nền trên cluster chỉ có một bản mỗi thứ** (PostgreSQL, RabbitMQ, Kafka, Redis, Keycloak…), cùng một node, không backup. `drain` chỉ thử hai node của service. Production: dịch vụ
+  có sẵn của cloud, hoặc operator.
+- **Traffic giữa các pod chưa mã hoá**, và pod nào cũng gọi được pod nào. Lab 31.
+- **Lời gọi gRPC dồn vào một pod Catalog.** Một kết nối HTTP/2 dùng chung cho mọi lời gọi, mà Service của Kubernetes chia theo *kết nối* chứ không theo lời gọi ([Lab 05](../labs/05-grpc-internal/README.md)).
+  Với tải này không sao. Lab 31 chữa bằng mesh.
 - **Hàng bị giữ mà không có đơn.** Ordering giữ hàng trước, lưu đơn sau. Lỗi ở giữa và khách không gửi lại request thì hàng bị giữ mãi. Workflow của Lab 15 *không* chữa
   được, vì nó chỉ bắt đầu khi đơn đã có. Thuốc đúng là lần giữ hàng tự hết hạn: Inventory đặt hạn cho mỗi lần giữ, đơn được lưu thì xác nhận, quá hạn thì trả hàng.
 - **Nhân viên duyệt được đơn trả góp của chính mình.** Fulfilment không biết ai là khách của đơn. Muốn chặn thì đưa mã khách vào input của workflow.
 - **Message không mang danh tính.** Ai ghi được vào RabbitMQ hay Kafka thì giả được event. Broker mới chỉ có một user chung.
 - Token của khách không thu hồi được trước khi hết hạn: 5 phút, cộng 5 phút lệch đồng hồ mà .NET cho phép. Keycloak chỉ có một bản, dữ liệu mất cùng container; mã người dùng ghi cố định trong realm để đơn cũ vẫn
-  tìm được chủ. Secret của từng service nằm trong file dev: Lab 28. Cổng 5507 mở cả trang quản trị.
+  tìm được chủ. Với Aspire, secret của từng service nằm trong file dev và cổng 5507 mở cả trang quản trị; trên cluster thì không.
 - Lời nhắc sau 1 ngày mới chỉ là một dòng cảnh báo trong log: chưa có danh sách đơn chờ duyệt, chưa có kênh nào tới nhân viên.
 - Trả góp mới có khoản trả trước (30%). Các kỳ sau chưa ai thu, và chưa có hoàn tiền.
-- Temporal ở đây là bản cho máy dev, trạng thái nằm trong RAM: container đó chết thì mọi đơn đang chờ mất người theo dõi và nằm mãi ở `Pending`. Production dùng
-  `temporalio/server` với PostgreSQL, như [`docker-compose.yml`](../labs/15-durable-workflow/docker-compose.yml) của Lab 15.
-- Mọi service dùng chung user `postgres`: Lab 28.
+- Temporal ở đây là bản cho máy dev. Với Aspire, trạng thái nằm trong RAM: container đó chết thì mọi đơn đang chờ mất người theo dõi và nằm mãi ở `Pending`. Trên cluster nó ghi ra
+  file, nhưng vẫn chỉ có một bản. Production dùng `temporalio/server` với PostgreSQL, như [`docker-compose.yml`](../labs/15-durable-workflow/docker-compose.yml) của Lab 15.
 - Handler của Wolverine được biên dịch lúc chạy (`TypeLoadMode.Dynamic`): đơn đầu tiên chậm và tốn RAM. Bản production nên sinh code lúc build (`Static`).
 - `customerId` nằm mãi trong Kafka. Nó không phải tên, nhưng vẫn nối được với một người. Phải xoá theo yêu cầu thì cần mã hoá theo khách
   ([Lab 12](../labs/12-cqrs-read-models/README.md)).

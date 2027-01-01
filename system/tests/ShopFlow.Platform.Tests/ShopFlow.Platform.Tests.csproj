@@ -10,7 +10,7 @@
     <ProjectReference Include="..\..\src\Services\ShopFlow.Inventory\ShopFlow.Inventory.csproj" />
     <ProjectReference Include="..\..\src\Services\ShopFlow.Notification\ShopFlow.Notification.csproj" />
     <ProjectReference Include="..\..\src\Services\ShopFlow.OrderHistory\ShopFlow.OrderHistory.csproj" />
-    <ProjectReference Include="..\..\src\Services\ShopFlow.Ordering\ShopFlow.Ordering.csproj" />
+    <ProjectReference Include="..\..\src\Services\ShopFlow.Ordering\ShopFlow.Ordering.csproj" Aliases="global,ordering" />
     <ProjectReference Include="..\..\src\Services\ShopFlow.Payment\ShopFlow.Payment.csproj" />
     <ProjectReference Include="..\..\src\Services\ShopFlow.Web.Bff\ShopFlow.Web.Bff.csproj" />
   </ItemGroup>

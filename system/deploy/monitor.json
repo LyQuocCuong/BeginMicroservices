@@ -1,0 +1,1 @@
+{"volumeMounts":[{"name":"tmp","mountPath":"/tmp"}],"securityContext":{"runAsNonRoot":true,"runAsUser":1654,"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"seccompProfile":{"type":"RuntimeDefault"}}}

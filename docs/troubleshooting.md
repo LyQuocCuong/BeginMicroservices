@@ -185,3 +185,9 @@
 | Header tự thêm bị mất ở câu trả lời 500 | `UseExceptionHandler` xoá mọi header trước khi viết lỗi | Đặt header trong `Response.OnStarting` | 30 |
 | Đang canary mà trọng số bị đổi | Có người (hoặc Argo CD) áp lại HTTPRoute | Ghi 100/0 trong file; Argo CD `ignoreDifferences` cho `backendRefs` | 30 |
 | Phép chấm canary không phân biệt được bản cũ và mới | Prometheus nhận OTLP bỏ resource attribute vào `target_info` | `promote_resource_attributes` | 30 |
+| Mỗi lần thay pod của một service gRPC, đúng một lời gọi lỗi `Internal: Incomplete message` | Kết nối HTTP/2 đóng đúng lúc gửi, `HttpClient` gửi lại trên kết nối mới nhưng nội dung gRPC đã bị đọc hết | Cho retry cả `Internal`, chỉ với lời gọi lặp lại được | `system/` |
+| Pod mới lên thì vài khách đầu nhận 503/504 vì quá giờ | "Ready" trước khi process biên dịch xong, lấy khoá xong, mở kết nối xong | Tự làm nóng trước khi báo ready, có giới hạn thời gian | `system/` |
+| `23505 duplicate key … pg_type_typname_nsp_index` khi nhiều pod cùng khởi động | `CREATE TABLE IF NOT EXISTS` không an toàn khi chạy song song | `pg_advisory_xact_lock` trong cùng transaction | `system/` |
+| Từ Windows, mỗi lần mở kết nối tới cluster chậm thêm 2 giây | `localhost` thử `::1` trước, kind chỉ mở cổng IPv4 | Dùng `127.0.0.1`, kể cả trong issuer của token | `system/` |
+| Biểu đồ của service có hai pod nhảy lên xuống liên tục | Hai pod gửi cùng `service.instance.id` nên ghi đè một chuỗi số liệu | Lấy tên pod làm `service.instance.id` | `system/` |
+| Sau gateway, mọi khách chung một giới hạn số lần gọi | App chỉ thấy địa chỉ của proxy | `UseForwardedHeaders` với danh sách proxy tin được, chỉ lấy phần tử cuối | `system/` |

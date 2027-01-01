@@ -1,6 +1,6 @@
 # PROGRESS — đọc file này trước
 
-> Cập nhật: **2026-12-29** · Đang ở: **Module 0–4 xong (Lab 00–23, `system/`, Confluence), Lab 24–30 xong. Kế tiếp: Lab 31**
+> Cập nhật: **2027-01-01** · Đang ở: **Module 0–5 xong (Lab 00–29, `system/` chạy được trên Kubernetes, Confluence), Lab 30 xong. Kế tiếp: Lab 31**
 
 ## Việc còn mở
 
@@ -8,7 +8,6 @@
 - [x] Remote: `https://github.com/LyQuocCuong/BeginMicroservices` (riêng tư), đã push `develop` ngày 2026-12-24.
 - [ ] Thời lượng ghi trong README của Lab 04, 07, 08, 10, 12, 13, 14 dài hơn bảng SPEC §7 (cộng lại khoảng 7,5 giờ). Chỉnh SPEC sau khi có người làm thử.
 - Sub-agent: **không dùng nữa** theo yêu cầu của người học ngày 2026-12-26. Coordinator làm một mình.
-- [ ] Đóng Module 5: ghép vào `system/` (image, chạy trên cluster, tài khoản database riêng) và trang Confluence Module 5.
 - [ ] Soạn Lab 31–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
 
 ## Trạng thái lab
@@ -84,6 +83,7 @@
 | `system/` sau Module 2 | 125/125 xanh (81 Platform, 25 Component, 19 AppHost, cần Docker, khoảng 4 phút) | |
 | `system/` sau Module 3 | 162/162 xanh (106 Platform, 34 Component, 22 AppHost, cần Docker, khoảng 4 phút) | |
 | `system/` sau Module 4 | 204/204 xanh (134 Platform, 44 Component, 26 AppHost, cần Docker, khoảng 6 phút) | |
+| `system/` sau Module 5 | 264/264 xanh (191 Platform, 47 Component, 26 AppHost, cần Docker, khoảng 6 phút); trên cluster: 14.208 đơn trong lúc thay pod, dọn node, đổi tài khoản, 0 đơn bị từ chối | |
 | Lab 11 | 37/37 xanh | 32 đỏ, 5 xanh |
 | Lab 14 | 33/33 xanh | 29 đỏ, 4 xanh |
 | Lab 13 | 38/38 xanh | 30 đỏ, 8 xanh |
@@ -116,7 +116,7 @@
 
 - Lab 01: lịch sử commit là **dữ liệu mô phỏng** (README ghi rõ); công cụ chạy được trên repo thật bằng `--git`.
 - Lab 02: tải đặt hàng sinh bằng lệnh `rehearse` (C#), không dùng k6; khoá chuyển phase là advisory lock (lý do và số đo trong ADR-003).
-- Lab 03: ba service trong `system/` dùng chung user `postgres`, mỗi service một database. Tài khoản riêng để Lab 28.
+- Lab 03: ba service trong `system/` dùng chung user `postgres`, mỗi service một database. Từ Module 5 mỗi service có tài khoản riêng.
 - Lab 04: cổng chặn breaking change dùng `oasdiff` (container), chưa chạy trong CI thật.
 - Lab 06: Ordering, Catalog, Shipping là một project chạy thành 3 process; database của Ordering là giả lập. Test đếm RAM 3 gateway từng đỏ một lần, chưa rõ nguyên nhân.
 - Lab 07: tài nguyên cạn là pool PostgreSQL (30), không phải thread; tải sinh bằng công cụ C# open-loop, không dùng k6.
@@ -126,7 +126,7 @@
 - Lab 10: dùng Apicurio 3.4.1 (SPEC ghi 3.3). File `ci/schema-check.yml` chưa chạy trên GitHub; lệnh bên trong đã thử đủ mã thoát 0, 1, 2.
 - Lab 12: năm service giả lập trong một host; topic giữ event vô thời hạn vì dựng lại read model cần đủ event. Client Elasticsearch 9.6.2 chạy với server 9.5.8, chưa được hỗ trợ chính thức.
 - `system/` Module 1: Idempotency-Key là cột unique trên dòng đơn (Lab 04 dùng bảng riêng); có thêm event `order.cancelled`; Payment retry bằng hàng đợi. Phần hạ tầng event nằm ở `ShopFlow.Messaging`.
-- `system/`: một lần khởi động AppHost không service nào sẵn sàng sau 81 giây, chưa rõ nguyên nhân; 4 lần chạy đủ sau đó bình thường. Rate limit của Gateway chưa đọc forwarded header, cần sửa khi đứng sau load balancer (Lab 25).
+- `system/`: một lần khởi động AppHost không service nào sẵn sàng sau 81 giây, chưa rõ nguyên nhân; 4 lần chạy đủ sau đó bình thường. (Rate limit của Gateway đọc forwarded header từ Module 5.)
 - Lab 11: dùng Debezium 3.8.0.Final. Đo được: database nóng do thiếu partial index, không phải do polling; README nói rõ khi nào không cần CDC. Failover slot và exactly-once của Connect chỉ dựa vào tài liệu, chưa thử.
 - Lab 14: tải bằng công cụ C# open model thay cho k6; thêm bản thứ năm (một câu `UPDATE` có điều kiện), là lựa chọn mặc định trong ADR-015. Chưa thử mất điện thật với AOF `everysec`; Redlock và failover chỉ bàn, không chạy.
 - Lab 13: thiết lập đo đã được chỉnh (PostgreSQL 1 CPU, gấp đôi dữ liệu) để thấy sự cố; lần đo đầu với 2 CPU cache-aside không sập. README, ADR đều ghi rõ. Chưa thử `dotnet-counters monitor` (chỉ chạy `collect`).
@@ -150,7 +150,7 @@
 - `system/` test Kafka đỏ một lần (đơn không vào lịch sử sau 120 giây, 2026-12-27). Tái hiện bằng cách đóng băng Kafka khoảng một phút nhiều lần, thấy hai nguyên nhân và đã sửa: proxy cổng của Aspire treo (nay `isProxied: false`), và lần chờ gửi lại dài nhất là 30 giây cộng jitter (nay 10 giây). Lần đỏ đầu tiên không có log chi tiết, nên việc nó do proxy là **suy ra**, chưa chứng minh.
 - `system/` Module 4: sáu container quan sát trong AppHost, tắt được bằng `Observability=false`. Lời hứa checkout đo ở **Gateway** (Lab 21 đo ở Ordering), lời hứa xác nhận đo ở Ordering. Luật viết tay, chung cho mọi SLO theo nhãn `slo`, không sinh từ C#. Từ Lab 22 chỉ lấy cách tính pool (25 mỗi pool) và luật "không gọi ra ngoài trong transaction"; từ Lab 23 lấy các ticket nguyên nhân và runbook. Không đưa k6, `dotnet-monitor`, Pyroscope vào.
 - Lab 24: `src/` là "repo riêng của team Catalog" với `Directory.*.props` riêng, để build context không phải là cả repo. Test gọi thẳng `docker` CLI (Testcontainers không truyền được build secret) và kiểm **image thật**. Không có test đếm CVE.
-- Lab 24, chuẩn cho `system/` cuối Module 5: publish bằng SDK (`-t:PublishContainer`, `ContainerFamily=noble-chiseled-extra`). Đã thử cả 9 service: publish được, 219 MB cho cả chín trên một node. **Chưa chạy thử** 9 image đó (Kafka, Temporal trên chiseled).
+- Lab 24, chuẩn cho `system/` cuối Module 5: publish bằng SDK (`-t:PublishContainer`, `ContainerFamily=noble-chiseled-extra`). Đã thử cả 9 service: publish được, 219 MB cho cả chín trên một node. Đã chạy thật ở Module 5, kể cả client Kafka và Temporal.
 - Lab 25: chạy **một** service Ordering, không phải cả `system/` như SPEC cũ; đưa `system/` lên cluster để cuối Module 5. Cluster kind riêng tên `sf25`, kubeconfig riêng `labs/25-…/.kubeconfig` (git bỏ qua), `kind` nằm ở `.tools/` (tải bằng `scripts/get-kind.ps1`, có kiểm checksum). Lab 26 trở đi có thể dùng lại cluster và `lab.ps1` này.
 - Lab 25: cổng API của kind phải ghim ở cổng thấp (22501). Cổng ngẫu nhiên hỏng sau khi khởi động lại vì Windows giữ chỗ dải cổng động. Đã xoá và tạo lại cluster từ đầu với cổng này (2026-12-27, 76 giây khi image có sẵn), rồi dừng và bật lại: dùng tiếp được.
 - Script PowerShell 5.1: `2>$null` trên lệnh ngoài cộng `ErrorActionPreference = Stop` làm script chết khi lệnh in ra stderr, dù lệnh thành công. `lab.ps1 up` từng hỏng vì vậy trên máy chưa có cluster nào. Script mới phải thử từ trạng thái trống.
@@ -175,6 +175,11 @@
 - Trivy: từng bị cài mã độc (0.69.4–0.69.6, 03/2026). Lab ghim 0.77.0 theo digest, quét không mạng, không Docker socket.
 - `system/` lỗi có sẵn, tìm ra và sửa ở Module 4: đổi giá trả 500 khi circuit breaker của Redis đang mở (Lab 13 không bị); tổng các pool vượt `max_connections`; client Kafka mất 2 giây mỗi lần nối vì `localhost` ra `::1` trước (nay dùng `127.0.0.1`).
 - `system/` một phiên chạy bị chậm gấp ba (p50 khoảng 100 ms, mọi truy vấn PostgreSQL 9 ms, 2026-12-27), không lặp lại sau đó, chưa rõ nguyên nhân. Xem Số đo trong `system/README.md`.
+- `system/` Module 5: cluster kind riêng `sf55` (3 node, `system/shop.ps1`, kubeconfig `system/.kubeconfig`), chart Helm một template cho chín service, phần nền là manifest thường. Aspire vẫn là cách chạy khi viết code. **Không** đưa Argo CD, ký image, OpenBao, KEDA vào; lý do và lúc nào đổi ý trong `system/README.md`.
+- `system/` Module 5: mỗi service hai tài khoản database `_a`/`_b` thay vì tài khoản động của Lab 28, vì Wolverine giữ một data source suốt đời process. `shop.ps1 rotate` đổi qua lại bằng một lần thay pod.
+- `system/` lỗi có sẵn, tìm ra và sửa ở Module 5: nhiều pod cùng tạo bảng thì đụng nhau (23505); pod mới báo ready khi chưa kịp làm nóng nên vài khách đầu nhận 503/504; mỗi lần thay pod Catalog có một lời gọi gRPC lỗi `Incomplete message` (dựng lại riêng được: 5 trong 119 lần tắt êm).
+- Từ Windows gọi vào cluster bằng `127.0.0.1`, không dùng `localhost` (chậm thêm 2 giây mỗi kết nối).
+- `system/` Module 5 chưa kiểm tra: mất node đột ngột (chỉ thử `drain`), mất phần nền (một bản mỗi thứ, không backup), cluster có CNI thi hành NetworkPolicy.
 - `system/` Module 4 chưa kiểm tra: deploy cuốn chiếu bản cũ và mới của Ordering cạnh nhau (đơn do bản cũ chốt không có `settled_at`), alert đi tới điện thoại thật, chạy đủ 30 ngày.
 - YamlDotNet ghim 18.1.2 trong `Directory.Packages.props` vì Aspire 17.0.2 kéo bản có lỗ hổng GHSA-r5w3-c3gf-w53h. Bỏ ghim khi Aspire nâng.
 
@@ -197,6 +202,7 @@ xUnit v3 4.0.4, Testcontainers 4.17.0, OpenTelemetry 1.22.0, image `postgres:17-
 | 02 | 5120–5129, PostgreSQL 5434 |
 | 03 | 5130–5139 |
 | `system/` | dashboard 5135; Gateway 5500, BFF 5501, Payment 5502, Notification 5503, Catalog gRPC 5504, OrderHistory 5505, Fulfilment 5506, Keycloak 5507, Grafana 5508, Prometheus 5509, Alertmanager 5510 |
+| `system/` trên cluster `sf55` | cửa hàng 5520, đăng nhập 5521, Grafana 5522, Prometheus 5523, Alertmanager 5524, API của cluster 5529 |
 | NN ≥ 04 | service `5100+NN*10` … `+9`, hạ tầng `20000+NN*100` … `+99` |
 
 ## Atlassian
@@ -212,3 +218,4 @@ xUnit v3 4.0.4, Testcontainers 4.17.0, OpenTelemetry 1.22.0, image `postgres:17-
 | 2 | Microservices Module 2 – Distributed Data | `224493640` |
 | 3 | Microservices Module 3 – Security & Testing | `224428145` |
 | 4 | Microservices Module 4 – Observability & Performance | `224591897` |
+| 5 | Microservices Module 5 – Kubernetes & Delivery | `224854019` |

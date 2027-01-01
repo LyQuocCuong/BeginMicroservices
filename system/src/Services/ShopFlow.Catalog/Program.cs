@@ -14,6 +14,8 @@ builder.Services.AddSingleton<PriceChanges>();
 builder.Services.AddHostedService(services => services.GetRequiredService<PriceChanges>());
 builder.Services.AddGrpc();
 
+builder.AddWarmUp((services, ct) => services.GetRequiredService<ProductStore>().ListAsync(["warm-up"], ct));
+
 var app = builder.Build();
 app.UseServiceDefaults();
 

@@ -1,0 +1,49 @@
+# What is the same for all services is in templates/service.yaml. Here is only what makes them different.
+# No secrets in this file: every service gets its own from the Secret with its name, which shop.ps1 creates.
+registry: ""
+replicas: 2                    # one can be replaced or lost while the other one works
+preStopSeconds: 10             # until every load balancer has heard that the pod is leaving (Lab 25)
+shutdownSeconds: 25            # HostOptions.ShutdownTimeout in ServiceDefaults.cs
+
+database:
+  address: Host=postgres.platform;Port=5432
+  # A service with events has two pools. All pools of all pods, also of the extra pod during a release, must fit on the server (Labs 22, 29).
+  # DeployTests.cs does the sum. More replicas: fewer connections each.
+  poolSize: 10
+
+# For every service.
+config:
+  Auth__Authority: http://keycloak.platform:8080/realms/shopflow
+  Auth__AllowHttp: "true"                                          # inside the cluster. mTLS between all pods: Lab 31
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://collector.platform:4317
+  OTEL_METRIC_EXPORT_INTERVAL: "5000"
+
+services:
+  gateway:
+    memory: 256Mi
+    config:
+      TrustedProxies: 10.244.0.0/16                                # the pods: Envoy is one of them
+      RateLimiting__Replicas: "2"
+  web-bff: { memory: 256Mi }
+  catalog:
+    memory: 256Mi
+    database: true
+    grpc: true
+    config:
+      Kestrel__Endpoints__Http__Url: http://+:8080
+      Kestrel__Endpoints__Grpc__Url: http://+:8081
+  inventory: { memory: 512Mi, database: true }
+  ordering:
+    memory: 512Mi
+    database: true
+    config:
+      ConnectionStrings__kafka: kafka.platform:9092
+      services__catalog__grpc__0: http://catalog:8081              # the name "_grpc.catalog" in Program.cs
+  payment: { memory: 512Mi, database: true }
+  notification: { memory: 512Mi, database: true }
+  fulfilment:
+    memory: 512Mi
+    config: { ConnectionStrings__temporal: temporal.platform:7233 }
+  order-history:
+    memory: 256Mi
+    config: { ConnectionStrings__kafka: kafka.platform:9092 }

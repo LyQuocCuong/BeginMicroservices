@@ -11,6 +11,8 @@ builder.AddServiceMessaging("inventory", messaging =>
     messaging.SubscribeTo<OrderCancelledHandler>("shopflow.orders", queue: "inventory.orders", "order.cancelled"));
 builder.Services.AddSingleton<StockStore>();
 
+builder.AddWarmUp((services, ct) => services.GetRequiredService<StockStore>().LevelsAsync(["warm-up"], ct));
+
 var app = builder.Build();
 app.UseServiceDefaults();
 

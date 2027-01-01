@@ -8,6 +8,7 @@ using Yarp.ReverseProxy.Transforms;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.AddClientRateLimiting();
+builder.AddTrustedProxies();
 builder.Services.AddSingleton<ClientDirectory>();
 builder.Services.AddSli(CheckoutSli.Slo);
 builder.Services.AddReverseProxy()
@@ -15,7 +16,10 @@ builder.Services.AddReverseProxy()
     .AddServiceDiscoveryDestinationResolver()   // "http://ordering" in appsettings.json → wherever ordering runs
     .AddTransforms(context => context.AddRequestTransform(ClientIdentity.ForwardAsync));
 
+builder.AddWarmUpRequest("/api/products/warm-up");   // through the limiter, Redis and YARP to a neighbour: 404
+
 var app = builder.Build();
+app.UseForwardedHeaders();    // before everything that asks for the address of the caller
 app.UseServiceDefaults();     // no "ready" check for Redis: without it the gateway still works, with local limits
 app.UseClientIdentity();      // first who, then how often: the limiter counts per client
 app.UseRateLimiter();

@@ -22,7 +22,10 @@ public sealed class PriceClient(CatalogPrices.CatalogPricesClient catalog)
                 RetryPolicy = new RetryPolicy
                 {
                     MaxAttempts = 3, InitialBackoff = TimeSpan.FromMilliseconds(50), MaxBackoff = TimeSpan.FromMilliseconds(200),
-                    BackoffMultiplier = 2, RetryableStatusCodes = { StatusCode.Unavailable },
+                    BackoffMultiplier = 2,
+                    // Internal: when a pod of Catalog leaves, HttpClient may send a call again on a new connection, but without its content.
+                    // Catalog answers "Incomplete message". Asking for a price changes nothing, so it may be asked again.
+                    RetryableStatusCodes = { StatusCode.Unavailable, StatusCode.Internal },
                 },
             },
         },

@@ -30,7 +30,8 @@ public sealed class ServiceStandardTests
     {
         using var host = ServiceHosts.Start(service);
 
-        (await host.Client.GetAsync("/health/ready", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        // Not at once: the warm-up asks the neighbours too, and has to give up first (WarmUp.cs).
+        await Eventually.HoldsAsync(async () => (await host.Client.GetAsync("/health/ready", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK), Ct, seconds: 15);
     }
 
     /// <summary>It has no database, but until its queue exists the orders that are placed would never reach it.</summary>

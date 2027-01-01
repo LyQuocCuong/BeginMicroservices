@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using ShopFlow.Tests;
 
 namespace ShopFlow.Platform.Tests;
@@ -110,6 +111,9 @@ public sealed class IdentityTests
         using var ordering = ServiceHost.For<Ordering.OrderStore>(null, ("Auth:Authority", TestIdentity.Issuer));
         (await ordering.Client.GetAsync($"/orders/{Guid.NewGuid()}", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
 
+        // Nobody is sent to a pod that is still warming up, and until then it is busy asking for the keys itself.
+        var health = ordering.Services.GetRequiredService<HealthCheckService>();
+        await Eventually.HoldsAsync(async () => (await health.CheckHealthAsync(check => check.Name == "warm-up", Ct)).Status.ShouldBe(HealthStatus.Healthy), Ct, seconds: 15);
         var answer = await ordering.SignIn("orders.read").Client.GetAsync($"/orders/{Guid.NewGuid()}", Ct);
 
         answer.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);

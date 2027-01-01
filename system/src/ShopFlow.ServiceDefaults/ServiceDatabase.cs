@@ -49,6 +49,8 @@ internal sealed class SchemaState
 /// <summary>
 /// Creates the tables in the background and keeps trying. A service whose database is late starts, stays alive and
 /// reports "not ready"; it does not crash in a loop. (Real migrations in a pipeline: Lab 26.)
+/// All pods of a service start together, and CREATE TABLE IF NOT EXISTS fails when two of them look at the same moment. So they queue up
+/// for a lock, which PostgreSQL takes back by itself at the end of the command.
 /// </summary>
 internal sealed class SchemaInitializer(NpgsqlDataSource db, SchemaState state, string schemaSql, ILogger<SchemaInitializer> logger)
     : BackgroundService
@@ -59,7 +61,7 @@ internal sealed class SchemaInitializer(NpgsqlDataSource db, SchemaState state, 
         {
             try
             {
-                await using var command = db.CreateCommand(schemaSql);
+                await using var command = db.CreateCommand($"SELECT pg_advisory_xact_lock(4101); {schemaSql}");
                 await command.ExecuteNonQueryAsync(stoppingToken);
                 state.Ready = true;
                 logger.LogInformation("Database schema is ready");

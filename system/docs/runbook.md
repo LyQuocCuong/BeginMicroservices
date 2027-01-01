@@ -2,9 +2,13 @@
 
 Mỗi alert một mục, tên mục là tên alert. Luật nằm ở [`observability/rules/`](../observability/rules/). `page` gọi người dậy, `ticket` chờ tới sáng.
 Grafana: <http://localhost:5508>, Prometheus: <http://localhost:5509/alerts>, Alertmanager: <http://localhost:5510>.
+Trên cluster: <http://127.0.0.1:5522>, <http://127.0.0.1:5523/alerts>, <http://127.0.0.1:5524>.
 
 **Trước khi restart bất cứ thứ gì: giữ lại bằng chứng.** Restart làm hết triệu chứng và xoá luôn nguyên nhân ([Lab 23](../../labs/23-production-diagnostics/README.md)).
-Service chạy như process trên máy, tìm mã process bằng `dotnet-stack ps`:
+
+### Trên máy (Aspire)
+
+Service chạy như process, tìm mã process bằng `dotnet-stack ps`:
 
 ```powershell
 dotnet-stack report -p <pid> > stack.txt
@@ -13,6 +17,43 @@ dotnet-stack report -p <pid> > stack.txt
 ```powershell
 dotnet-gcdump collect -p <pid>
 ```
+
+### Trên Kubernetes
+
+Image không có shell, không có công cụ nào. Gắn tạm một container `dotnet-monitor` vào pod **đang chạy**: service không restart, khách không thấy gì. Chạy ở gốc repo, sau khi trỏ `kubectl` đúng cluster:
+
+```powershell
+$env:KUBECONFIG = "$PWD\system\.kubeconfig"
+```
+
+```powershell
+$pod = kubectl get pods -n shop -l app=ordering -o jsonpath='{.items[0].metadata.name}'
+```
+
+```powershell
+kubectl debug -n shop $pod --image=mcr.microsoft.com/dotnet/monitor:10 --target=ordering --container=monitor --profile=restricted --custom=system\deploy\monitor.json -- dotnet-monitor collect --no-auth --urls http://localhost:52323
+```
+
+Mở đường vào trong một cửa sổ PowerShell khác (đặt lại `KUBECONFIG` và `$pod` ở đó):
+
+```powershell
+kubectl port-forward -n shop $pod 52323:52323
+```
+
+Rồi lấy heap, và 30 giây trace (mở bằng PerfView hoặc Visual Studio):
+
+```powershell
+Invoke-WebRequest http://127.0.0.1:52323/gcdump -OutFile ordering.gcdump
+```
+
+```powershell
+Invoke-WebRequest 'http://127.0.0.1:52323/trace?durationSeconds=30' -OutFile ordering.nettrace
+```
+
+- Hai container thấy nhau nhờ chung volume `/tmp` (nơi .NET mở cổng chẩn đoán) và chung không gian process (`--target`). [`monitor.json`](../deploy/monitor.json) làm việc đó, và giữ đúng luật `restricted`.
+- `--no-auth` chấp nhận được vì nó chỉ nghe trong pod: muốn tới phải có quyền `port-forward`. **Dump chứa dữ liệu của khách**, giữ như giữ database.
+- Container tạm không gỡ được. Nó mất khi pod được thay, nên lấy xong thì xoá pod đó.
+- Muốn giữ cả pod để xem tiếp mà không cho khách vào: `kubectl label pod -n shop $pod app-`. Deployment tạo ngay pod khác thay chỗ.
 
 ## SloBurnsBudget
 

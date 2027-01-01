@@ -30,7 +30,8 @@ public static class ServiceAuthentication
         {
             options.Authority = authority;
             options.Audience = name;
-            options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
+            // In the cluster Keycloak is asked inside the network, without TLS. That has to be said aloud, it must not happen by accident.
+            options.RequireHttpsMetadata = !builder.Environment.IsDevelopment() && !builder.Configuration.GetValue("Auth:AllowHttp", false);
             options.BackchannelTimeout = TimeSpan.FromSeconds(2);   // the default is a minute, and customers wait meanwhile
             options.MapInboundClaims = false;                       // keep the names of the token: "sub", not a long URI
             options.TokenValidationParameters.RoleClaimType = "roles";

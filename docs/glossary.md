@@ -272,3 +272,9 @@
 | Feature flag, kill switch | Một câu `if` đổi được khi đang chạy; kill switch là cờ để tắt một phần hệ thống lúc có sự cố | 30 |
 | Targeting key, fractional | Băm tên cờ cùng mã khách để chia nhóm; cùng một khách luôn nhận một câu trả lời, không cần lưu | 30 |
 | Nợ cờ (flag debt) | Cờ đã quyết xong mà không gỡ: hai nhánh code phải nuôi mãi | 30 |
+| Service mesh | Lớp proxy giữa các service, lo mã hoá, danh tính, luật gọi và số liệu thay cho code | 31 |
+| mTLS | TLS mà cả hai đầu đều có chứng chỉ, nên server cũng biết client là ai | 31 |
+| Sidecar, ambient | Hai kiểu đặt proxy: một Envoy trong mỗi pod, hoặc một ztunnel cho mỗi máy | 31 |
+| ztunnel, waypoint | ztunnel mã hoá và biết ai nối với ai (tầng 4); waypoint là Envoy đọc được HTTP (tầng 7), chỉ đặt ở service cần | 31 |
+| SPIFFE ID | Tên của một workload trong chứng chỉ: `spiffe://cluster.local/ns/shop/sa/ordering` | 31 |
+| PERMISSIVE, STRICT | Nhận cả kết nối không mã hoá (để dọn vào mesh), hoặc từ chối chúng | 31 |

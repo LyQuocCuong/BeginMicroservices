@@ -481,8 +481,8 @@ flowchart LR
 **Lab 31 — `31-service-mesh` 🔹: "Audit yêu cầu mã hoá mọi kết nối nội bộ"**
 - **T:** 8 service, 3 ngôn ngữ trong tương lai; không muốn sửa code từng cái.
 - **L:** Mesh giải quyết gì; sidecar và **ambient** (ztunnel, waypoint); mTLS, AuthorizationPolicy, chia traffic, fault injection.
-- **Làm:** Istio ambient cho `system/`; mTLS bắt buộc; chỉ Ordering được gọi Payment; đo độ trễ và RAM thêm.
-- **B&F:** vừa retry ở mesh vừa retry ở Polly → nhân bội như Lab 07.
+- **Làm:** Istio ambient cho lát cắt Ordering, Payment, PostgreSQL, Reports (Python) trên cluster riêng; mTLS bắt buộc; chỉ Ordering được trừ tiền, Reports chỉ đọc tổng; đo độ trễ và RAM thêm.
+- **B&F:** vừa retry ở mesh vừa retry ở Polly → nhân bội như Lab 07; luật "cấm" đặt sai chỗ; pod mạo danh bằng service account; phát hành lúc istiod chết; tiêm độ trễ.
 - **⚖️** thư viện trong app / mesh / không gì cả.
 - **🎤** Bao nhiêu service thì mới đáng dùng mesh?
 - **📚** [Sidecar or ambient?](https://istio.io/latest/docs/overview/dataplane-modes/)

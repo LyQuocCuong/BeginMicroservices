@@ -1,0 +1,9 @@
+# Half of the calls to Payment take 3 seconds longer, and Payment does not know it.
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata: { name: payment, namespace: shop }
+spec:
+  hosts: [payment.shop.svc.cluster.local]
+  http:
+    - fault: { delay: { percentage: { value: 50 }, fixedDelay: 3s } }
+      route: [{ destination: { host: payment.shop.svc.cluster.local, port: { number: 80 } } }]

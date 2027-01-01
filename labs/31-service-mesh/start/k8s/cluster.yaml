@@ -1,0 +1,11 @@
+# One node. Istio needs more inotify instances than the other labs, and with two nodes the Docker machine runs out of them.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: sf31
+networking:
+  apiServerAddress: 127.0.0.1
+  apiServerPort: 23100                 # a fixed low port, see Lab 25
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - { containerPort: 30080, hostPort: 5410, listenAddress: 127.0.0.1 }     # the shop (the gateway)

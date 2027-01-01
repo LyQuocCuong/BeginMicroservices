@@ -1,0 +1,10 @@
+# A pod of somebody else, which says that it is Ordering. Break & Fix 3.
+apiVersion: v1
+kind: Pod
+metadata: { name: impostor, namespace: shop }
+spec:
+  serviceAccountName: ordering
+  automountServiceAccountToken: false
+  terminationGracePeriodSeconds: 0
+  containers: [{ name: python, image: "python:3.14-alpine", command: [sleep, infinity], volumeMounts: [{ name: ask, mountPath: /lab }] }]
+  volumes: [{ name: ask, configMap: { name: ask } }]

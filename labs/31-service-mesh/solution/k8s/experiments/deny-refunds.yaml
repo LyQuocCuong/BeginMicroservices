@@ -1,0 +1,8 @@
+# "Nobody may call /refunds." It looks right. Break & Fix 2.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: { name: no-refunds, namespace: shop }
+spec:
+  selector: { matchLabels: { app: payment } }
+  action: DENY
+  rules: [{ to: [{ operation: { paths: [/refunds/*] } }] }]

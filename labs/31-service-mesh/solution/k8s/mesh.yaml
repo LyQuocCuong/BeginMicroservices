@@ -1,0 +1,13 @@
+# Who is in the mesh, and what it demands of them.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop
+  labels: { istio.io/dataplane-mode: ambient }                 # no change to a pod, no restart
+---
+# The label alone encrypts what both sides can encrypt, and still lets everybody else in with plain text.
+# Without a selector, in the root namespace: for the whole mesh.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata: { name: default, namespace: istio-system }
+spec: { mtls: { mode: STRICT } }

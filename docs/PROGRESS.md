@@ -1,6 +1,6 @@
 # PROGRESS — đọc file này trước
 
-> Cập nhật: **2027-01-01** · Đang ở: **Module 0–5 xong (Lab 00–29, `system/` chạy được trên Kubernetes, Confluence), Lab 30 xong. Kế tiếp: Lab 31**
+> Cập nhật: **2027-01-01** · Đang ở: **Module 0–5 xong (Lab 00–29, `system/` chạy được trên Kubernetes, Confluence), Lab 30–31 xong. Kế tiếp: Lab 32**
 
 ## Việc còn mở
 
@@ -8,7 +8,7 @@
 - [x] Remote: `https://github.com/LyQuocCuong/BeginMicroservices` (riêng tư), đã push `develop` ngày 2026-12-24.
 - [ ] Thời lượng ghi trong README của Lab 04, 07, 08, 10, 12, 13, 14 dài hơn bảng SPEC §7 (cộng lại khoảng 7,5 giờ). Chỉnh SPEC sau khi có người làm thử.
 - Sub-agent: **không dùng nữa** theo yêu cầu của người học ngày 2026-12-26. Coordinator làm một mình.
-- [ ] Soạn Lab 31–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
+- [ ] Soạn Lab 32–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
 
 ## Trạng thái lab
 
@@ -47,7 +47,7 @@
 | 28 | Config & secret | TECH-242 | ✅ xong |
 | 29 | KEDA | TECH-243 | ✅ xong |
 | 30 | Progressive delivery | TECH-244 | ✅ xong |
-| 31 | Service mesh | TECH-245 | — |
+| 31 | Service mesh | TECH-245 | ✅ xong |
 | 32 | Chaos | TECH-246 | — |
 | 33 | Disaster recovery | TECH-247 | — |
 | 34 | GraphQL Federation | TECH-248 | — |
@@ -103,6 +103,7 @@
 | Lab 28 (cần Docker) | 28/28 xanh; tài khoản database đổi mỗi 30 giây, 0/9.002 request lỗi | 18 đỏ, 10 xanh |
 | Lab 29 (cần Docker) | 13/13 xanh; 400.000 đơn xả trong 257 giây với 12 pod, 0 đơn làm hai lần | 13 đỏ |
 | Lab 30 (cần Docker) | 14/14 xanh; bản lỗi nghiệp vụ tự dừng ở 5% khách, cờ tắt trong 0,3 giây | 8 đỏ, 6 xanh |
+| Lab 31 (test không cần Docker) | 26/26 xanh; trên cluster: 0 gói tin đọc được, 6/6 lời gọi sai bị từ chối | 16 đỏ, 10 xanh |
 
 ## Quyết định đã chốt
 
@@ -170,6 +171,11 @@
 - Lab 30: cluster kind riêng `sf30` (API 23000, shop 5400, Prometheus 5401, dashboard Argo Rollouts 5402). Argo Rollouts 1.11.0 (chart 2.44.2), plugin Gateway API 0.18.0 nạp bằng init container, Envoy Gateway 1.10.1, flagd 0.20.0, OpenFeature 2.14.2, `OpenFeature.Providers.Flagd` 0.8.3.
 - Lab 30: "bản phát hành" là cấu hình (`Release__*`), không phải image mới, nên không phải build. Phép chấm so bản mới với bản cũ cùng phút, đủ 300 lượt mới trả lời, không thì `Inconclusive` (ADR-031).
 - Lab 30: cờ đọc bằng CRD `FeatureFlag` rút gọn (tự viết trong `flagd.yaml`) và resolver IN_PROCESS: đổi cờ tới mọi pod trong 0,3 giây, flagd chết thì pod đang chạy vẫn giữ luật cũ.
+- Lab 31: lát cắt riêng (Ordering, Payment, PostgreSQL, Reports bằng Python, một pod ngoài mesh) trên cluster kind `sf31` (API 23100, shop 5410), **không** phủ lên `system/` như SPEC dự định. Istio 1.32.2 ambient, Gateway API 1.6.1.
+- Lab 31: cluster chỉ **một node**. Istio tốn inotify hơn các lab khác; hai hoặc ba node cùng `rancher-desktop` thì chạm trần 128 và ztunnel khởi động lại liên tục.
+- Lab 31: mã hoá, danh tính, ai gọi ai do mesh lo; retry và timeout ở lại trong code (ADR-032). Tìm ra khi làm: vào mesh làm đứt kết nối database mà PostgreSQL không biết (bật keepalive); phát hành lúc istiod chết thì pod mới vẫn `Ready` mà không có mạng, cửa hàng sập hẳn. Chưa rõ: một lần 1.517 đơn hỏng hết ngay sau khi rút khỏi mesh, không tái hiện được.
+- Lab 31: luật DENY chỉ có `paths` đặt ở ztunnel chặn **mọi** lời gọi (1.32.2, đo thật), ngược với trang tài liệu "Layer 4 security policy" nói là bị bỏ qua.
+- Laptop của người học có lúc tự hạ xung nhịp còn 23% (2027-01-01, đang cắm điện, máy rảnh, Windows không báo giới hạn nào). Số đo lúc đó không dùng được; `lab.ps1 measure` của Lab 31 tự đánh dấu.
 - Cluster kind của các lab tự bật lại khi Docker khởi động. Dừng chúng trước khi `up` lab khác (guard trong `lab.ps1` có báo).
 - Mã ticket của Lab 23, 24 là `SF-4230`, `SF-4240`, lệch quy ước số cuối 1. Từ Lab 25 theo lại quy ước.
 - Trivy: từng bị cài mã độc (0.69.4–0.69.6, 03/2026). Lab ghim 0.77.0 theo digest, quét không mạng, không Docker socket.

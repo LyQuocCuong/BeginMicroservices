@@ -1,0 +1,9 @@
+# "The mesh can retry for everybody." Break & Fix 1.
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata: { name: payment, namespace: shop }
+spec:
+  hosts: [payment.shop.svc.cluster.local]
+  http:
+    - route: [{ destination: { host: payment.shop.svc.cluster.local, port: { number: 80 } } }]
+      retries: { attempts: 2, perTryTimeout: 1s, retryOn: "5xx" }

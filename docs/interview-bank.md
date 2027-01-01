@@ -203,3 +203,9 @@
 | 30 | Canary hay blue/green? | Blue/green khi hai bản không chạy chung được, là worker, hoặc chưa có metric tốt. Canary khi lỗi chỉ lộ ra với khách thật và đủ khách để đo. |
 | 30 | Canary cho consumer Kafka? | Không có gateway: chia theo pod và partition, theo cờ cho từng key, hoặc chạy bóng không ghi. Cần idempotent và metric theo bản phát hành. |
 | 30 | Feature flag có giá gì? | Hai nhánh code, hai lần kiểm, một hệ thống phải sống. Cờ nào cũng có chủ, ngày gỡ, và mặc định là hành vi cũ. |
+| 31 | Bao nhiêu service thì đáng dùng mesh? | Không có con số. Hỏi: nhiều ngôn ngữ hoặc nhiều đội không, có ai bắt buộc mTLS không, có người vận hành không. Dưới mười service cùng ngôn ngữ thường là chưa. |
+| 31 | Sidecar hay ambient? | Sidecar: proxy mỗi pod, cách ly, đủ tính năng, tốn RAM, nâng cấp là khởi động lại pod. Ambient: ztunnel mỗi máy, waypoint khi cần HTTP; nhẹ, nhưng ztunnel chết thì cả máy chịu. |
+| 31 | Có mTLS rồi còn cần JWT không? | Có. mTLS nói service nào gọi, JWT nói người dùng nào đứng sau. |
+| 31 | Retry ở mesh hay trong code? | Một nơi thôi, và là nơi biết lời gọi lặp lại được: code. Cả hai thì 3 × 3 = 9 lời gọi. |
+| 31 | Bật STRICT trên hệ thống đang chạy? | Vào mesh ở PERMISSIVE, đọc log tìm ai còn nói không mã hoá, rồi STRICT từng namespace. Nhớ gateway và kết nối database cũ. |
+| 31 | Control plane của mesh chết thì sao? | Đường dữ liệu vẫn chạy, mọi thứ mới thì đứng. Pod mới vẫn `Ready` mà không có mạng, nên đừng phát hành. |

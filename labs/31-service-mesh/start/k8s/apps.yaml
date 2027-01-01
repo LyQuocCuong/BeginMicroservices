@@ -1,0 +1,134 @@
+# Three services of three teams, and a database. Nobody here knows anything about certificates.
+# The service account is the identity of a service: the mesh puts its name into the certificate.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: ordering, namespace: shop }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: payment, namespace: shop }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: postgres, namespace: shop }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: reports, namespace: shop }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: ordering, namespace: shop }
+spec: { selector: { app: ordering }, ports: [{ name: http, port: 80, targetPort: http, appProtocol: http }] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment
+  namespace: shop
+spec: { selector: { app: payment }, ports: [{ name: http, port: 80, targetPort: http, appProtocol: http }] }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: postgres, namespace: shop }
+spec: { selector: { app: postgres }, ports: [{ name: postgres, port: 5432, appProtocol: tcp }] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ordering, namespace: shop }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: ordering } }
+  template:
+    metadata: { labels: { app: ordering } }
+    spec:
+      serviceAccountName: ordering
+      automountServiceAccountToken: false
+      containers:
+        - name: ordering
+          image: sf31-ordering:1
+          imagePullPolicy: Never
+          env:
+            - { name: Services__Payment, value: "http://payment" }             # still http
+            - { name: PaymentCall__Retries, value: "2" }
+          ports: [{ name: http, containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 2 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          resources: { requests: { cpu: 100m, memory: 96Mi }, limits: { memory: 256Mi } }
+          securityContext: { runAsNonRoot: true, allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: payment, namespace: shop }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: payment } }
+  template:
+    metadata: { labels: { app: payment } }
+    spec:
+      serviceAccountName: payment
+      automountServiceAccountToken: false
+      containers:
+        - name: payment
+          image: sf31-payment:1
+          imagePullPolicy: Never
+          env:
+            - { name: PGPASSWORD, valueFrom: { secretKeyRef: { name: postgres, key: password } } }
+            - { name: ConnectionStrings__payment, value: "Host=postgres;Username=payment;Database=payment;SSL Mode=Disable;Maximum Pool Size=20" }
+          ports: [{ name: http, containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 2 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          resources: { requests: { cpu: 100m, memory: 96Mi }, limits: { memory: 256Mi } }
+          securityContext: { runAsNonRoot: true, allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: postgres, namespace: shop }
+spec:
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: postgres } }
+  template:
+    metadata: { labels: { app: postgres } }
+    spec:
+      serviceAccountName: postgres
+      automountServiceAccountToken: false
+      containers:
+        - name: postgres
+          image: postgres:18.7-alpine
+          # TODO Lab 31 (5): when a pod joins the mesh, its old connections break without a word, and PostgreSQL keeps them for two hours.
+          #                  Let it ask silent clients (tcp_keepalives_idle and friends). Look at the numbers before and after:
+          #                  kubectl exec -n shop deployment/postgres -- psql -U payment -c "SELECT client_addr, count(*) FROM pg_stat_activity GROUP BY 1"
+          env:
+            - { name: POSTGRES_USER, value: payment }
+            - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: postgres, key: password } } }
+          ports: [{ containerPort: 5432 }]
+          readinessProbe: { exec: { command: [pg_isready, -U, payment, -h, 127.0.0.1] }, periodSeconds: 2 }
+---
+# The data team writes Python. They want one number a day.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: reports, namespace: shop }
+spec:
+  selector: { matchLabels: { app: reports } }
+  template:
+    metadata: { labels: { app: reports } }
+    spec:
+      serviceAccountName: reports
+      automountServiceAccountToken: false
+      containers: [{ name: python, image: "python:3.14-alpine", command: [sleep, infinity], volumeMounts: [{ name: ask, mountPath: /lab }] }]
+      terminationGracePeriodSeconds: 0
+      volumes: [{ name: ask, configMap: { name: ask } }]
+---
+# An old application in a namespace that is not in the mesh. Think of it as a laptop in the same network.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: stranger, namespace: legacy }
+spec:
+  selector: { matchLabels: { app: stranger } }
+  template:
+    metadata: { labels: { app: stranger } }
+    spec:
+      automountServiceAccountToken: false
+      containers: [{ name: python, image: "python:3.14-alpine", command: [sleep, infinity], volumeMounts: [{ name: ask, mountPath: /lab }] }]
+      terminationGracePeriodSeconds: 0
+      volumes: [{ name: ask, configMap: { name: ask } }]

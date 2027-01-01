@@ -1,0 +1,24 @@
+# The front door. It stands in a namespace of its own, so the rules for the services do not fall on it.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: { name: shop, namespace: entrance }
+spec:
+  gatewayClassName: istio
+  infrastructure: { parametersRef: { group: "", kind: ConfigMap, name: shop } }
+  listeners: [{ name: http, protocol: HTTP, port: 80, allowedRoutes: { namespaces: { from: All } } }]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: shop, namespace: entrance }
+data:
+  service: |
+    spec: { type: NodePort, ports: [{ port: 80, nodePort: 30080 }] }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: shop, namespace: shop }
+spec:
+  parentRefs: [{ name: shop, namespace: entrance }]
+  rules:
+    - matches: [{ path: { type: PathPrefix, value: /orders } }]
+      backendRefs: [{ name: ordering, port: 80 }]

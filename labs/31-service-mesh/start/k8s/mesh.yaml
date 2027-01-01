@@ -1,0 +1,7 @@
+# Who is in the mesh, and what it demands of them. Istio runs already (lab.ps1 up), and nobody uses it yet.
+# TODO Lab 31 (1): put the whole namespace into the mesh: the label istio.io/dataplane-mode: ambient
+# TODO Lab 31 (2): the label encrypts where it can, and still lets plain text in. Add a PeerAuthentication that refuses it in the whole mesh.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop

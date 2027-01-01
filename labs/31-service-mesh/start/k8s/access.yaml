@@ -1,0 +1,6 @@
+# Who may talk to whom. Today: everybody to everybody.
+# TODO Lab 31 (3): first nobody, then a list. Ordering answers the gateway (cluster.local/ns/entrance/sa/shop-istio), PostgreSQL answers
+#                  Payment, and Payment answers Ordering. Use AuthorizationPolicy with a selector.
+# TODO Lab 31 (4): Reports needs GET /charges/summary, and nothing else from Payment. ztunnel does not read HTTP, so Payment needs a waypoint:
+#                  a Gateway "payment-waypoint", the label istio.io/use-waypoint on the service in apps.yaml, and a policy with targetRefs.
+#                  Then close the way around it: the pods of Payment answer only the waypoint.

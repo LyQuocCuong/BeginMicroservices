@@ -1,0 +1,48 @@
+# Who may talk to whom. First nobody, then the list.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: { name: nobody, namespace: shop }
+spec: {}                                                       # an ALLOW policy without a rule allows nothing
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: { name: ordering, namespace: shop }
+spec:
+  selector: { matchLabels: { app: ordering } }
+  rules: [{ from: [{ source: { principals: [cluster.local/ns/entrance/sa/shop-istio] } }] }]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: { name: postgres, namespace: shop }
+spec:
+  selector: { matchLabels: { app: postgres } }
+  rules: [{ from: [{ source: { principals: [cluster.local/ns/shop/sa/payment] } }] }]
+---
+# Payment has customers with different rights, and the difference is in the HTTP request. ztunnel does not read HTTP.
+# A waypoint does: an Envoy for this one service.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: { name: payment-waypoint, namespace: shop, labels: { istio.io/waypoint-for: service } }
+spec:
+  gatewayClassName: istio-waypoint
+  listeners: [{ name: mesh, port: 15008, protocol: HBONE }]
+---
+# Enforced by the waypoint, because of "targetRefs".
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: { name: payment, namespace: shop }
+spec:
+  targetRefs: [{ group: "", kind: Service, name: payment }]
+  rules:
+    - from: [{ source: { principals: [cluster.local/ns/shop/sa/ordering] } }]
+      to: [{ operation: { methods: [PUT], paths: [/charges/*] } }]
+    - from: [{ source: { principals: [cluster.local/ns/shop/sa/reports] } }]
+      to: [{ operation: { methods: [GET], paths: [/charges/summary] } }]
+---
+# Enforced by ztunnel at the door of the pod, because of "selector". Without it, the address of the pod is a way around the waypoint.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: { name: payment-only-through-the-waypoint, namespace: shop }
+spec:
+  selector: { matchLabels: { app: payment } }
+  rules: [{ from: [{ source: { principals: [cluster.local/ns/shop/sa/payment-waypoint] } }] }]

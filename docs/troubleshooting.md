@@ -191,3 +191,8 @@
 | Từ Windows, mỗi lần mở kết nối tới cluster chậm thêm 2 giây | `localhost` thử `::1` trước, kind chỉ mở cổng IPv4 | Dùng `127.0.0.1`, kể cả trong issuer của token | `system/` |
 | Biểu đồ của service có hai pod nhảy lên xuống liên tục | Hai pod gửi cùng `service.instance.id` nên ghi đè một chuỗi số liệu | Lấy tên pod làm `service.instance.id` | `system/` |
 | Sau gateway, mọi khách chung một giới hạn số lần gọi | App chỉ thấy địa chỉ của proxy | `UseForwardedHeaders` với danh sách proxy tin được, chỉ lấy phần tử cuối | `system/` |
+| `Too many open files (os error 24)`, `ztunnel` hoặc `istio-cni-node` khởi động lại liên tục | Máy Docker chỉ có 128 inotify instance cho mọi cluster | Dừng cluster của lab khác; cluster của lab ít node thôi | 31 |
+| `sorry, too many clients already` ngay sau khi đưa service vào mesh | Kết nối cũ đứt mà PostgreSQL không được báo, nó giữ tới hai giờ | `tcp_keepalives_idle=30` ở server | 31 |
+| Pod mới `Ready` mà không gọi được ai, lỗi DNS `Try again` | istiod chết hoặc ztunnel chưa nhận pod; health check đi vòng qua mesh nên không biết | `kubectl get pods -n istio-system`, bật lại istiod | 31 |
+| Một luật "cấm đường dẫn X" làm mọi lời gọi bị từ chối | `selector` nên ztunnel thi hành, mà nó không đọc HTTP | `targetRefs` và waypoint; đọc `status` của AuthorizationPolicy | 31 |
+| Số đo độ trễ nhảy gấp 5–20 lần giữa hai lần chạy | Laptop tự hạ xung nhịp | Xem `\Processor Information(_Total)\% Processor Performance`, đo lại khi về khoảng 100% | 31 |

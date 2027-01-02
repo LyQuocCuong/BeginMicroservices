@@ -13,7 +13,7 @@ public sealed record PlaceOrderRequest(IReadOnlyList<PlaceOrderLine> Lines, deci
 /// The customer waits for two questions only: what does it cost, and is there stock? Everything else is a consequence of the
 /// order, so it is told as an event. No database connection is held while another service is asked (Lab 07).
 /// </summary>
-public sealed class PlaceOrder(PriceClient prices, InventoryClient inventory, OrderStore orders, Outbox outbox, TimeProvider clock)
+public sealed class PlaceOrder(PriceClient prices, InventoryClient inventory, OrderStore orders, Checkouts checkouts, Outbox outbox, TimeProvider clock)
 {
     public const int MaxLines = 50;
     public const int MaxInstallmentMonths = 36;
@@ -37,25 +37,38 @@ public sealed class PlaceOrder(PriceClient prices, InventoryClient inventory, Or
                 extensions: new Dictionary<string, object?> { ["total"] = order.Total });
 
         // A timeout here means "unknown", not "no". The customer repeats the request with the same key, which leads to the same
-        // order id and the same reservation. If he never does, the stock stays reserved without an order. The remedy is a reservation
-        // that expires by itself; Inventory does not have that yet (see the end of README.md).
-        if (!await inventory.ReserveAsync(order.Id, request.Lines, ct)) return Results.Problem("Out of stock", statusCode: 409);
+        // order id and the same reservation. If he never does, AbandonedCheckouts finds the row that we write first, and gives the stock back.
+        if (!await checkouts.BeginAsync(order.Id, ct)) return Expired();
+        if (!await inventory.ReserveAsync(order.Id, request.Lines, ct))
+        {
+            await checkouts.ForgetAsync(order.Id, ct);
+            return Results.Problem("Out of stock", statusCode: 409);
+        }
 
         var inserted = false;
-        await outbox.CommitAsync(async (tx, bus) =>
+        try
         {
-            inserted = await OrderStore.InsertAsync(tx, order, key, ct);
-            if (!inserted) return;
-            await bus.PublishAsync(OrderPlaced.From(order));
-            await bus.PublishAsync(OrderChanged.From(order, order.PlacedAt));
-        }, ct);
+            await outbox.CommitAsync(async (tx, bus) =>
+            {
+                inserted = await OrderStore.InsertAsync(tx, order, key, ct);
+                if (!inserted) return;
+                await Checkouts.EndAsync(tx, order.Id, ct);
+                await bus.PublishAsync(OrderPlaced.From(order));
+                await bus.PublishAsync(OrderChanged.From(order, order.PlacedAt));
+            }, ct);
+        }
+        catch (CheckoutExpiredException) { return Expired(); }
         if (inserted) return Results.Created($"/orders/{order.Id}", order);
 
         // The same key was used by a request that ran at the same time. Another body means another order id: give its stock back.
         var winner = (await orders.FindByKeyAsync(key, ct))!.Value;
         if (winner.Order.Id != order.Id) await inventory.ReleaseAsync(order.Id, ct);
+        await checkouts.ForgetAsync(order.Id, ct);
         return Replay(winner, key, response);
     }
+
+    private static IResult Expired() => Results.Problem(
+        $"This attempt is too old, its goods have been given back. Order again with a new {IdempotencyKey.Header}.", statusCode: 409);
 
     private static IResult Replay((Order Order, byte[] Fingerprint) earlier, IdempotencyKey key, HttpResponse response)
     {

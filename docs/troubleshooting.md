@@ -205,3 +205,7 @@
 | `Cluster in healthy state` mà WAL không được lưu | Trạng thái chung không tính việc lưu trữ | Alert theo điều kiện `ContinuousArchiving` và `pg_stat_archiver` | 33 |
 | Khôi phục database xong, lag bằng 0 mà thiếu dữ liệu | Offset nằm trong Kafka, không quay về cùng database | Cất offset trong database, hoặc đặt lại offset của consumer group | 33 |
 | PowerShell 5.1 báo lỗi ở `kubectl … 2>$null` dù lệnh chạy được | `$ErrorActionPreference = "Stop"` biến mọi dòng stderr thành lỗi | Bỏ `2>$null`, hoặc làm cho lệnh không in cảnh báo | 33 |
+| Một node chết mà cả cửa hàng sập, dù mọi thứ đều có hai bản | Hai bản nằm cùng node. Một lần `drain` trước đó dồn chúng lại, và Kubernetes không dàn lại pod đang chạy | Xem cột NODE. `whenUnsatisfiable: DoNotSchedule` với `maxSurge: 0`, hoặc xoá một pod sau khi node trở lại | `system/` |
+| Bật lại cluster kind, kube-proxy chết với `too many open files` dù chỉ có một cluster | 128 inotify instance là của *mọi* Linux trên máy, kể cả distro WSL khác (`wsl --list --running`) | `shop.ps1 up` tự nhường chỗ cho mạng; hoặc tắt distro không dùng | `system/` |
+| Node kind tắt ngay khi bật, log có `have an old IPv4 address but no current IPv4 address` | Container đã rời khỏi network `kind` | `docker network connect --alias <node> kind <node>` rồi `docker start <node>` | `system/` |
+| `invalid value for parameter "recovery_target_time"` với giờ kiểu `2027-01-02T08:19:16Z` | PostgreSQL coi `Z` là tên viết tắt của múi giờ, và tham số này không nhận tên viết tắt | Viết `2027-01-02 08:19:16+00` | `system/` |

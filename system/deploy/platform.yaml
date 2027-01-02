@@ -7,6 +7,13 @@ kind: PersistentVolumeClaim
 metadata: { name: postgres, namespace: platform }
 spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 1Gi } } }
 ---
+# Full copies and the log since then. On the same disk as the database, because there is only this laptop: it saves us from a wrong command, not
+# from a broken machine. Production: another account in another region, and nobody may delete there.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: postgres-backup, namespace: platform }
+spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 2Gi } } }
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata: { name: postgres, namespace: platform }
@@ -23,7 +30,8 @@ spec:
       containers:
         - name: postgres
           image: postgres:17-alpine
-          args: [-c, max_connections=300]
+          # A segment that is not full leaves after 5 minutes: with the whole volume gone, that is the most we can lose.
+          args: [-c, max_connections=300, -c, archive_mode=on, -c, "archive_command=/scripts/backup.sh archive %p %f", -c, archive_timeout=300]
           env:
             - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: platform, key: postgres } } }
             - { name: PGDATA, value: "/data/pgdata" }
@@ -33,9 +41,25 @@ spec:
           volumeMounts:
             - { name: init, mountPath: /docker-entrypoint-initdb.d }
             - { name: data, mountPath: /data }
+            - { name: backup, mountPath: /backup }
+            - { name: scripts, mountPath: /scripts }
+            - { name: socket, mountPath: /var/run/postgresql }
+        # It talks to PostgreSQL through the socket: no password, and no door for replication that is open to the network.
+        - name: backup
+          image: postgres:17-alpine
+          command: [/scripts/backup.sh, nightly]
+          securityContext: { runAsUser: 70, allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          resources: { requests: { cpu: 10m, memory: 16Mi }, limits: { memory: 128Mi } }
+          volumeMounts:
+            - { name: backup, mountPath: /backup }
+            - { name: scripts, mountPath: /scripts }
+            - { name: socket, mountPath: /var/run/postgresql }
       volumes:
         - { name: init, configMap: { name: postgres-init } }
         - { name: data, persistentVolumeClaim: { claimName: postgres } }
+        - { name: backup, persistentVolumeClaim: { claimName: postgres-backup } }
+        - { name: scripts, configMap: { name: postgres-scripts, defaultMode: 0555 } }
+        - { name: socket, emptyDir: {} }
 ---
 apiVersion: v1
 kind: Service

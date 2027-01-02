@@ -1,0 +1,42 @@
+# A second PostgreSQL beside the one in use, as it was at a moment in the past (Lab 33). shop.ps1 fills in NAME and TARGET.
+# Nobody is connected to it, it writes no archive, and its data die with the pod.
+apiVersion: v1
+kind: Pod
+metadata: { name: NAME, namespace: platform, labels: { app: postgres-restored } }
+spec:
+  restartPolicy: Never
+  enableServiceLinks: false
+  automountServiceAccountToken: false
+  terminationGracePeriodSeconds: 5
+  nodeSelector: { node-role.kubernetes.io/control-plane: "" }
+  tolerations: [{ key: node-role.kubernetes.io/control-plane, effect: NoSchedule }]
+  securityContext: { runAsUser: 70, runAsGroup: 70, fsGroup: 70 }
+  initContainers:
+    - name: unpack
+      image: postgres:17-alpine
+      command: [/scripts/backup.sh, unpack, "TARGET"]
+      env: [{ name: PGDATA, value: /data/pgdata }]
+      volumeMounts:
+        - { name: data, mountPath: /data }
+        - { name: backup, mountPath: /backup, readOnly: true }
+        - { name: scripts, mountPath: /scripts }
+  containers:
+    - name: postgres
+      image: postgres:17-alpine
+      # "latest" means: everything that is in the archive, also the accident.
+      command: [/bin/sh, -c]
+      args:
+        - |
+          [ "TARGET" = latest ] || set -- -c "recovery_target_time=TARGET" -c recovery_target_action=promote
+          exec postgres -c archive_mode=off -c max_connections=300 -c "restore_command=gunzip -c /backup/wal/%f.gz > %p" "$@"
+      env: [{ name: PGDATA, value: /data/pgdata }]
+      readinessProbe: { exec: { command: [sh, -c, '[ "$(psql -U postgres -tAc "SELECT pg_is_in_recovery()")" = f ]'] }, periodSeconds: 1, timeoutSeconds: 3 }
+      resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 1Gi } }
+      volumeMounts:
+        - { name: data, mountPath: /data }
+        - { name: backup, mountPath: /backup, readOnly: true }
+        - { name: scripts, mountPath: /scripts }
+  volumes:
+    - { name: data, emptyDir: {} }
+    - { name: backup, persistentVolumeClaim: { claimName: postgres-backup } }
+    - { name: scripts, configMap: { name: postgres-scripts, defaultMode: 0555 } }

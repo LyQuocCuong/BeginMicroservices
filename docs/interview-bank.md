@@ -221,3 +221,5 @@
 | 33 | Vì sao cất offset trong database? | Offset và dữ liệu đổi cùng transaction nên khôi phục cùng nhau. Giá: công cụ đo lag theo consumer group không thấy. |
 | 33 | Phát lại event có gì nguy hiểm? | Tác động ra ngoài bị lặp, event đã bị xoá, và quyết định khác với lần đầu. |
 | 33 | Làm sao biết backup dùng được? | Khôi phục nó theo lịch: đủ bảng không, mất bao nhiêu phút dữ liệu, mất bao lâu. |
+| `system/` | Service có hai pod, một node chết, vẫn sập. Vì sao? | Hai pod nằm cùng node. Topology spread chỉ tính lúc tạo pod; sau một lần `drain` thì không ai dàn lại. Cấm nằm chung, hoặc dàn lại sau bảo trì. |
+| `system/` | Giữ hàng xong rồi chết trước khi lưu đơn, làm sao để không mất hàng? | Ghi ý định trước khi giữ, xoá nó trong cùng transaction với đơn. Dòng nào còn sót quá hạn thì đánh dấu bỏ, rồi trả hàng. |

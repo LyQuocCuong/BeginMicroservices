@@ -13,7 +13,7 @@ using Wolverine.ErrorHandling;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.AddServiceAuthentication("ordering");
-builder.AddServiceDatabase(OrderStore.Schema);
+builder.AddServiceDatabase(OrderStore.Schema + Checkouts.Schema);
 builder.AddServiceMessaging("ordering", messaging =>
 {
     messaging.PublishEvent<OrderPlaced>("shopflow.orders", "order.placed");
@@ -31,6 +31,7 @@ builder.AddServiceMessaging("ordering", messaging =>
 builder.AddOrderLog();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<OrderStore>();
+builder.Services.AddSingleton<Checkouts>();
 builder.Services.AddTransient<PlaceOrder>();
 builder.Services.AddTransient<SettleOrder>();
 builder.Services.AddSli(ConfirmationJudge.Slo);
@@ -42,6 +43,7 @@ builder.Services.AddGrpcClient<CatalogPrices.CatalogPricesClient>(grpc => grpc.A
     .ConfigureChannel(channel => channel.ServiceConfig = PriceClient.Retries);
 // Ordering knows that its calls can be repeated, so it is the one tier that retries. Inventory does not care who the customer is.
 builder.AddServiceClient<InventoryClient>("inventory", CallAs.Ourselves("stock.reserve"), call => call.Attempts = 3);
+builder.Services.AddSingleton<AbandonedCheckouts>().AddHostedService(services => services.GetRequiredService<AbandonedCheckouts>());
 
 // An order for a product that does not exist: it goes through our database and to Catalog, and ends there with "no".
 builder.AddWarmUp(async (services, ct) => await services.GetRequiredService<PlaceOrder>().HandleAsync(

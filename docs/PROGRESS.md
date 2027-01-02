@@ -1,6 +1,6 @@
 # PROGRESS — đọc file này trước
 
-> Cập nhật: **2027-01-02** · Đang ở: **Module 0–5 xong (Lab 00–29, `system/` chạy được trên Kubernetes, Confluence), Lab 30–33 xong. Kế tiếp: đóng Module 6, rồi Lab 34**
+> Cập nhật: **2027-01-02** · Đang ở: **Module 0–6 xong (Lab 00–33, `system/` chạy trên Kubernetes và khôi phục được, Confluence). Kế tiếp: Lab 34 (mở đầu Module 7)**
 
 ## Việc còn mở
 
@@ -84,6 +84,7 @@
 | `system/` sau Module 3 | 162/162 xanh (106 Platform, 34 Component, 22 AppHost, cần Docker, khoảng 4 phút) | |
 | `system/` sau Module 4 | 204/204 xanh (134 Platform, 44 Component, 26 AppHost, cần Docker, khoảng 6 phút) | |
 | `system/` sau Module 5 | 264/264 xanh (191 Platform, 47 Component, 26 AppHost, cần Docker, khoảng 6 phút); trên cluster: 14.208 đơn trong lúc thay pod, dọn node, đổi tài khoản, 0 đơn bị từ chối | |
+| `system/` sau Module 6 | 272/272 xanh (194 Platform, 52 Component, 26 AppHost, cần Docker, khoảng 7 phút); trên cluster: thay pod và dọn node 0 đơn bị từ chối, giết một node 1–2% | |
 | Lab 11 | 37/37 xanh | 32 đỏ, 5 xanh |
 | Lab 14 | 33/33 xanh | 29 đỏ, 4 xanh |
 | Lab 13 | 38/38 xanh | 30 đỏ, 8 xanh |
@@ -194,7 +195,11 @@
 - `system/` Module 5: mỗi service hai tài khoản database `_a`/`_b` thay vì tài khoản động của Lab 28, vì Wolverine giữ một data source suốt đời process. `shop.ps1 rotate` đổi qua lại bằng một lần thay pod.
 - `system/` lỗi có sẵn, tìm ra và sửa ở Module 5: nhiều pod cùng tạo bảng thì đụng nhau (23505); pod mới báo ready khi chưa kịp làm nóng nên vài khách đầu nhận 503/504; mỗi lần thay pod Catalog có một lời gọi gRPC lỗi `Incomplete message` (dựng lại riêng được: 5 trong 119 lần tắt êm).
 - Từ Windows gọi vào cluster bằng `127.0.0.1`, không dùng `localhost` (chậm thêm 2 giây mỗi kết nối).
-- `system/` Module 5 chưa kiểm tra: mất node đột ngột (chỉ thử `drain`), mất phần nền (một bản mỗi thứ, không backup), cluster có CNI thi hành NetworkPolicy.
+- `system/` Module 6: lấy ba thứ vào: dọn đơn bỏ dở (`checkouts` trong Ordering), backup + PITR + đối soát cho PostgreSQL bằng công cụ có sẵn, thí nghiệm giết node (`shop.ps1 crash`). **Không** lấy mesh, canary, feature flag, Chaos Mesh, CloudNativePG; lý do và lúc nào đổi ý trong `system/README.md`.
+- `system/` Module 6, lỗi có sẵn tìm ra và sửa: hai Envoy nằm cùng node sau một lần `drain`, nên giết node đó là mất 2.161 trên 2.264 đơn. Nay cấm nằm chung, và `drain`/`crash` tự dàn lại pod.
+- Máy này: distro WSL `Ubuntu` của người học chạy thì cluster 3 node thiếu inotify lúc khởi động. `shop.ps1` tự vòng qua (`Restore-Network`); không tắt `Ubuntu`, không đổi sysctl.
+- `system/` chưa kiểm tra: mất node của phần nền (một bản mỗi thứ), backup trên ổ đĩa khác, cluster có CNI thi hành NetworkPolicy.
+- `system/` Module 6, chưa rõ nguyên nhân: p95 lúc thay pod và dọn node cao hơn Module 5 (64–349 ms so với 20–50 ms), dù không mất đơn nào; lúc yên thì như cũ.
 - `system/` Module 4 chưa kiểm tra: deploy cuốn chiếu bản cũ và mới của Ordering cạnh nhau (đơn do bản cũ chốt không có `settled_at`), alert đi tới điện thoại thật, chạy đủ 30 ngày.
 - YamlDotNet ghim 18.1.2 trong `Directory.Packages.props` vì Aspire 17.0.2 kéo bản có lỗ hổng GHSA-r5w3-c3gf-w53h. Bỏ ghim khi Aspire nâng.
 
@@ -234,3 +239,4 @@ xUnit v3 4.0.4, Testcontainers 4.17.0, OpenTelemetry 1.22.0, image `postgres:17-
 | 3 | Microservices Module 3 – Security & Testing | `224428145` |
 | 4 | Microservices Module 4 – Observability & Performance | `224591897` |
 | 5 | Microservices Module 5 – Kubernetes & Delivery | `224854019` |
+| 6 | Microservices Module 6 – Advanced Operations | `224886906` |

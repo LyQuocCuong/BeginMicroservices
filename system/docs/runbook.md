@@ -115,6 +115,19 @@ Service đã bỏ cuộc với một message sau vài lần thử. Không mất,
 2. Đang dựng lại một generation mới (`Build` là `v1,v2`)? Khi đó `v2` chậm là bình thường.
 3. Read model không có dữ liệu gốc: không chắc thì dựng lại, đừng sửa tay (xem [README](../README.md)).
 
+## Dữ liệu bị xoá nhầm
+
+Không có alert nào cho việc này: dashboard vẫn xanh, khách vẫn mua ([Lab 33](../../labs/33-disaster-recovery/README.md)). Chỉ dành cho cluster, và chỉ PostgreSQL.
+
+1. **Đừng tắt gì, đừng xoá gì.** Database hỏng vẫn đang nhận đơn mới. `shop.ps1 reconcile` cho biết hỏng tới đâu.
+2. **Tìm giờ xảy ra**, đổi ra UTC, lấy sớm hơn một chút. Lấy muộn quá thì bảng trong bản khôi phục cũng trống: không hại gì, chỉ cần thử lại.
+3. `shop.ps1 restore "<giờ>"`, rồi **nhìn vào bản khôi phục** trước khi làm gì tiếp.
+4. `shop.ps1 undelete <service> <bảng>` chép các dòng thiếu về. Nó in luôn kết quả đối soát.
+5. Còn lệch vài đơn là các đơn rơi giữa mốc đã chọn và lúc xoá. Lặp lại bước 3 và 4 với mốc muộn hơn; dòng đã có không bị đè.
+6. Dòng bị **sửa** sai (`UPDATE`) thì `undelete` không giúp: nó chỉ thêm dòng thiếu. So bằng mắt trong `postgres-restored` rồi sửa có người duyệt.
+7. Lệch về tiền (`charged, but no such order`, `charged another amount`) thì dừng lại, gọi người phụ trách. Máy không biết nên hoàn tiền hay dựng lại đơn.
+8. Khớp rồi: `kubectl delete pod postgres-restored -n platform`.
+
 ## Watchdog
 
 Alert này **luôn** kêu, và phải luôn kêu. Một dịch vụ ở ngoài hệ thống chờ nó vài phút một lần và gọi người khi nó *ngừng*: khi đó Prometheus hoặc Alertmanager đã chết,

@@ -13,9 +13,12 @@ spec:
     kubernetes:
       envoyDeployment:
         replicas: 2
+        # Never two on one node, not even for a while: nobody would move them apart again, and then one dead node is the end of the shop.
+        # A third one has no place, so a new version takes the place of an old one.
+        strategy: { type: RollingUpdate, rollingUpdate: { maxSurge: 0, maxUnavailable: 1 } }
         pod:
           topologySpreadConstraints:
-            - { maxSkew: 1, topologyKey: kubernetes.io/hostname, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app.kubernetes.io/component: proxy } } }
+            - { maxSkew: 1, topologyKey: kubernetes.io/hostname, whenUnsatisfiable: DoNotSchedule, labelSelector: { matchLabels: { app.kubernetes.io/component: proxy } } }
       envoyService:
         type: NodePort                       # in the cloud: LoadBalancer
         externalTrafficPolicy: Cluster

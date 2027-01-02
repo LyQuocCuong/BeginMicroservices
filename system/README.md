@@ -2,7 +2,7 @@
 
 Mỗi lab là một lát cắt độc lập. Phần đã học được ghép vào đây ở cuối mỗi module.
 
-Trạng thái hiện tại: **Module 5** (Lab 04–29). Chạy được theo hai cách: bằng Aspire trên máy để viết code, và [trên Kubernetes](#chạy-trên-kubernetes) giống production.
+Trạng thái hiện tại: **Module 6** (Lab 04–33). Chạy được theo hai cách: bằng Aspire trên máy để viết code, và [trên Kubernetes](#chạy-trên-kubernetes) giống production.
 
 ```mermaid
 flowchart LR
@@ -37,7 +37,7 @@ Mọi service gửi log, metric, trace về một collector. Các đường này
 | Web.Bff | 5501 | — | Trang đơn hàng, ghép từ 3 service, thiếu một phần vẫn trả lời; trang "đơn của tôi" | 06, 12 |
 | Catalog | 5131, gRPC 5504 | `catalog` (Redis để cache) | Sản phẩm (REST, từ cache), giá theo lô (gRPC `GetPrices`, luôn từ database), đổi giá (nội bộ) | 02, 05, 13 |
 | Inventory | 5132 | `inventory` | Tồn kho; giữ và trả hàng theo mã đơn, mỗi dòng hàng một `UPDATE` có điều kiện | 02, 08, 14 |
-| Ordering | 5133 | `ordering` | Nhận đơn của người trong token với `Idempotency-Key`, phát event qua outbox, ghi mọi thay đổi vào Kafka | 04, 08, 09 |
+| Ordering | 5133 | `ordering` | Nhận đơn của người trong token với `Idempotency-Key`, phát event qua outbox, ghi mọi thay đổi vào Kafka. Đơn bỏ dở giữa chừng thì tự trả hàng sau 15 phút | 04, 08, 09, 32 |
 | Payment | 5502 | `payment` | Nghe `order.placed`, thu tiền một lần, phát `payment.settled` | 07, 08 |
 | Fulfilment | 5506 | — (trạng thái nằm trong Temporal) | Đơn trả góp: chờ người duyệt tối đa 3 ngày, rồi thu tiền trả trước hoặc huỷ đơn | 15 |
 | Notification | 5503 | `notification` | Nghe event, báo khách một lần cho mỗi loại tin (giả lập) | 08 |
@@ -174,13 +174,26 @@ mở kết nối mất thêm khoảng 2 giây. Đặt thử một đơn:
 .\system\shop.ps1 order
 ```
 
-Ba lệnh dưới làm ba việc mà production phải chịu được, **trong lúc khách vẫn đặt 20 đơn mỗi giây**. Cuối mỗi lệnh là số đơn bị từ chối, và số đơn đã nhận mà chưa xong.
+Bốn lệnh dưới làm bốn việc mà production phải chịu được, **trong lúc khách vẫn đặt 20 đơn mỗi giây**. Cuối mỗi lệnh là số đơn bị từ chối, và số đơn đã nhận mà chưa xong.
 
 | Lệnh | Việc | Lab |
 |---|---|---|
 | `shop.ps1 rollout` | Thay toàn bộ 18 pod | 25 |
 | `shop.ps1 drain` | Dọn sạch node đang chứa nhiều pod nhất, như khi bảo trì | 25 |
 | `shop.ps1 rotate ordering` | Đổi tài khoản database của một service, tài khoản cũ bị khoá | 28 |
+| `shop.ps1 crash` | Giết một node, không báo trước. Viết dự đoán ra giấy rồi hãy chạy | 32 |
+
+**Ai đó lỡ tay xoá dữ liệu** ([Lab 33](../labs/33-disaster-recovery/README.md)). PostgreSQL có một bản sao đầy đủ mỗi ngày và lưu log liên tục, nên quay về được bất kỳ giây nào:
+
+| Lệnh | Việc |
+|---|---|
+| `shop.ps1 reconcile` | So sổ của Ordering, Inventory và Payment, từng đơn một. Chạy được lúc đang bán |
+| `shop.ps1 drill` | Khôi phục thử ra một database tạm, đo giờ, đếm bảng, so sổ, rồi bỏ đi |
+| `shop.ps1 restore "2027-01-02T10:14:00Z"` | Dựng database của lúc đó **bên cạnh** cái đang dùng. Giờ UTC |
+| `shop.ps1 undelete inventory reservations` | Chép những dòng đang thiếu từ bản khôi phục về. Dòng còn sống không bị đụng tới |
+| `shop.ps1 backup` | Thêm một bản sao đầy đủ ngay bây giờ |
+
+Thử một lần: ghi lại giờ UTC, chạy `DELETE FROM reservations` trong database `inventory`, rồi dùng `reconcile`, `restore`, `undelete`. Các bước khi xảy ra thật nằm trong [`runbook.md`](docs/runbook.md#dữ-liệu-bị-xoá-nhầm).
 
 Sửa code rồi phát hành **một** service, tám service kia không biết gì:
 
@@ -188,7 +201,7 @@ Sửa code rồi phát hành **một** service, tám service kia không biết g
 .\system\shop.ps1 deploy ordering
 ```
 
-Bản mới không "ready" trong 5 phút thì Helm tự lùi về bản cũ. `shop.ps1 look` cho xem pod, image, và tài khoản database nào đang được dùng.
+Bản mới không "ready" trong 5 phút thì Helm tự lùi về bản cũ. `shop.ps1 look` cho xem pod, image, tài khoản database nào đang được dùng, và backup cũ bao lâu rồi.
 `shop.ps1 down` xoá cluster này cùng dữ liệu của nó, không đụng thứ khác. Chỉ muốn tạm dừng:
 
 ```powershell
@@ -247,11 +260,11 @@ dotnet run --project system/tests/ShopFlow.Component.Tests
 dotnet run --project system/tests/ShopFlow.AppHost.Tests
 ```
 
-- `Platform.Tests` không cần Docker: chuẩn chung của mọi service, chart Kubernetes so với chuẩn đó (quyền của pod, probe, tổng connection), **mọi endpoint của mọi service đều đóng** trừ danh sách ghi rõ trong
+- `Platform.Tests` không cần Docker: chuẩn chung của mọi service, chart Kubernetes so với chuẩn đó (quyền của pod, probe, tổng connection, backup, hai Envoy ở hai node), **mọi endpoint của mọi service đều đóng** trừ danh sách ghi rõ trong
   [`IdentityTests.cs`](tests/ShopFlow.Platform.Tests/IdentityTests.cs) (endpoint mới tự động bị kiểm tra), cách gọi hàng xóm, tắt êm, bản sao event so với hợp đồng, hợp đồng mới so với mọi bản
   đã công bố.
 - `Component.Tests` (khoảng 2 phút): từng service với kho dữ liệu thật. Tài khoản của service này không vào được database của service kia; sáu pod cùng tạo bảng một lúc. Hai bản Catalog cùng thấy giá mới, Redis chết, database kẹt; 200 đơn giành 100
-  điện thoại; event trùng, sai thứ tự, không đọc được; Kafka và MongoDB bị đóng băng. Đơn trả góp với Temporal thật: duyệt, từ chối, im lặng, restart giữa lúc
+  điện thoại; đơn bỏ dở giữa chừng trả lại hàng; event trùng, sai thứ tự, không đọc được; Kafka và MongoDB bị đóng băng. Đơn trả góp với Temporal thật: duyệt, từ chối, im lặng, restart giữa lúc
   chờ, Temporal đóng băng; và chạy lại hai lịch sử đã ghi. Realm được test
   như code: Keycloak thật đọc nó, test xin *mọi* scope cho từng service và so với danh sách được phép. Luật alert chạy trong Prometheus thật với thời gian giả
   ([`rules.test.yml`](observability/rules.test.yml)): cả ngày trôi qua trong vài mili giây.
@@ -292,6 +305,10 @@ dotnet run --project system/tests/ShopFlow.AppHost.Tests
 - **Đứng sau proxy thì chỉ tin `X-Forwarded-For` từ địa chỉ trong `TrustedProxies`**, và chỉ tin phần tử cuối. Tin hết thì khách tự khai được địa chỉ và thoát giới hạn số lần gọi.
 - Mật khẩu không nằm trong `values.yaml`, không nằm trên dòng lệnh. Mỗi service chỉ nhận Secret mang tên nó, trong đó chỉ có thứ nó cần.
 - **Không `.Result`, không `.Wait()`** trong code chạy trên thread pool. `OrderFeed` được phép vì nó có thread riêng ([Lab 23](../labs/23-production-diagnostics/README.md)).
+- **Ghi ý định trước khi nhờ người khác làm.** Trước khi giữ hàng, Ordering ghi một dòng vào `checkouts` ([`Checkouts.cs`](src/Services/ShopFlow.Ordering/Checkouts.cs)); dòng đó biến mất trong cùng
+  transaction với đơn mới. Còn sót lại thì biết ngay là có người bỏ dở, và hàng của ai phải trả.
+- **Hai bản nghĩa là hai node.** Kubernetes chỉ dàn pod lúc tạo, không dàn lại sau đó. `drain` và `crash` tự gọi `Restore-Balance`; Envoy thì bị *cấm* nằm chung ([`gateway.yaml`](deploy/gateway.yaml)).
+- **Khôi phục bên cạnh, không bao giờ đè lên.** Database hỏng vẫn là nơi duy nhất biết những gì xảy ra sau sự cố. Sổ gốc là Ordering; thiếu giữ hàng thì máy bù, lệch tiền thì người quyết định.
 - Không giữ connection database trong lúc chờ service khác. Ghi dữ liệu và phát event trong một transaction bằng `Outbox`.
 - **Workflow chỉ quyết định, activity mới chạm ra ngoài.** Trong [`FulfilmentWorkflow.cs`](src/Services/ShopFlow.Fulfilment/FulfilmentWorkflow.cs) không có đồng hồ của
   máy, số ngẫu nhiên hay I/O. Activity có thể chạy hơn một lần nên luôn gửi kèm mã đơn. Input, kết quả và mã workflow không chứa dữ liệu cá nhân.
@@ -314,6 +331,19 @@ dotnet run --project system/tests/ShopFlow.AppHost.Tests
 | Ký image và Kyverno ([27](../labs/27-supply-chain/README.md)) | Image build trên máy và nạp thẳng vào node, không qua registry nào để ai tráo được | Có registry và pipeline chung |
 | OpenBao, tài khoản sống 2 phút ([28](../labs/28-config-secrets/README.md)) | Wolverine giữ một data source suốt đời process, không đổi được tài khoản khi đang chạy. Hai tài khoản `_a`/`_b` và một lần thay pod cho cùng kết quả | Phải đổi mật khẩu mỗi ngày, hoặc mật khẩu có thể đã lộ mà không ai biết |
 | KEDA ([29](../labs/29-autoscaling-keda/README.md)) | Hai pod đã thừa sức, và số connection tới PostgreSQL là trần thật | Có giờ cao điểm mà hai pod không theo kịp |
+
+**Cũng không có service mesh, canary, feature flag, Chaos Mesh, CloudNativePG** (Lab 30–33):
+
+| Bỏ qua | Vì sao chưa cần | Đổi ý khi |
+|---|---|---|
+| Canary ([30](../labs/30-progressive-delivery/README.md)) | Cần khoảng 300 lượt thanh toán mỗi lần chấm mới so công bằng được; cửa hàng này không có khách thật. Helm đã tự lùi khi bản mới không "ready" | Có khách thật, và một bản "ready mà sai" từng lọt qua |
+| Feature flag ([30](../labs/30-progressive-delivery/README.md)) | Chưa có tính năng nào cần bật cho một phần khách. Cờ không dùng vẫn là hai nhánh code phải nuôi | Product muốn tự chọn lúc mở một tính năng |
+| Service mesh ([31](../labs/31-service-mesh/README.md)) | Service nào cũng đã tự kiểm tra token. Trên máy này, ba node cộng ztunnel còn vượt hạn mức 128 inotify | Có yêu cầu mã hoá mọi kết nối nội bộ, hoặc có service không phải .NET |
+| Chaos Mesh ([32](../labs/32-chaos-engineering/README.md)) | `docker kill` một node là thí nghiệm đắt giá nhất, và không cần cài gì. Chậm và đóng băng đã có trong `Component.Tests` | Muốn thử lỗi mạng *giữa* các pod đều đặn |
+| CloudNativePG ([33](../labs/33-disaster-recovery/README.md)) | Một PostgreSQL, một node: `pg_basebackup` và `archive_command` có sẵn là đủ, khoảng 50 dòng ([`backup.sh`](deploy/backup.sh)) | Cần standby tự lên thay. Trên cloud: dùng database có quản lý |
+
+**Không có đặt hạn cho mỗi lần giữ hàng ở Inventory**, dù đó là cách hay gặp. Inventory không biết đơn đã lưu hay chưa, nên phải có thêm một lời gọi "xác nhận", và lời gọi đó cũng mất được. Ordering
+thì biết cả hai phía. Dòng `checkouts` bị đánh dấu "bỏ" *trước khi* trả hàng; khách quay lại đúng lúc đó nhận 409 và đặt lại từ đầu, chứ không có đơn mà thiếu hàng.
 
 **Địa chỉ trong token là địa chỉ khách dùng** (`http://127.0.0.1:5521`), còn service lấy khoá qua tên trong cluster. Keycloak trả lời đúng cho cả hai nhờ `KC_HOSTNAME_BACKCHANNEL_DYNAMIC`.
 Cổng 5521 chỉ mở hai đường dẫn của trang đăng nhập; trang quản trị không ra khỏi cluster.
@@ -399,6 +429,39 @@ team khác repo, hoặc dùng Avro/Protobuf trên topic.
 
 ## 📏 Số đo
 
+Đo 2027-01-02, Module 6, cùng cluster và cùng 20 đơn mỗi giây như bảng của Module 5 bên dưới.
+
+**Giết một node không báo trước** (`docker kill`, node chết khoảng hai phút). Dự đoán viết trước: một phần tư tới một nửa số đơn hỏng trong khoảng 50 giây, sổ sách vẫn khớp.
+
+| | Số đơn | Bị từ chối | p50 | p95 |
+|---|---|---|---|---|
+| Lần đầu | 2.264 | **2.161** | – | – |
+| Sau khi sửa, lần 1 (máy đang chậm) | 2.401 | 24 | 21 ms | 1,0 giây |
+| Sau khi sửa, lần 2 | 2.401 | 42 | 817 ms | 1,5 giây |
+
+- **Dự đoán sai hẳn.** Hai bản Envoy cùng nằm trên node bị giết. Một lần `drain` trước đó đã dồn chúng về một chỗ, và Kubernetes không bao giờ dàn lại. "Hai bản" nhìn thấy trong `kubectl get pods` mà không thấy
+  trong cột NODE. Nay Envoy bị cấm nằm chung node, `drain` và `crash` tự dàn lại pod của cửa hàng.
+- Khoảng 1–2% còn lại phần lớn là khách nối đúng vào Envoy đã chết: trên laptop không có load balancer nào đứng trước để bỏ node hỏng ra. Khách thật gửi lại cùng `Idempotency-Key` thì không mất gì.
+- **Lời hứa "trong 1 giây" thì bị phá.** Kubernetes mất 45–52 giây mới biết node đã chết; trong lúc đó một phần lời gọi nội bộ vẫn đi tới pod chết và chờ hết giờ rồi mới thử pod khác.
+- Cả ba lần, mọi đơn đã nhận đều được xác nhận, và sổ của ba service khớp nhau.
+
+**Thay pod và dọn node vẫn không mất đơn nào, nhưng chậm hơn Module 5:**
+
+| | Số đơn | Bị từ chối | p50 | p95 |
+|---|---|---|---|---|
+| Thay toàn bộ 18 pod (2 lần) | 4.002 | **0** | 19 / 33 ms | 104 / 211 ms |
+| Dọn node có 9 pod (2 lần) | 3.602 | **0** | 50 / 23 ms | 349 / 64 ms |
+| Không ai động vào cluster (1 lần, 45 giây) | 901 | **0** | 16 ms | 24 ms |
+
+Lúc yên thì nhanh như cũ. Chưa rõ vì sao chậm hơn khi pod đang đổi. Hai thứ mới trên đường đi của đơn là một lần ghi `checkouts` và việc nén, lưu log của PostgreSQL trên cùng ổ đĩa; tôi chưa tách ra đo riêng.
+
+**Xoá sạch bảng `reservations` trong lúc khách đặt hàng** (25.666 đơn mất phần giữ hàng, 901 đơn đặt trong lúc đó, 0 bị từ chối):
+
+- `restore` xong sau **5–6 giây**, `undelete` thêm khoảng 2 giây. Database này nhỏ (26.000 đơn); hãy đo bằng dữ liệu của bạn.
+- Lần đầu lấy về 25.640 dòng, thiếu 26: mốc giờ chọn sớm hơn lệnh `DELETE` hơn một giây. Bốn lần nữa với mốc muộn dần thì khớp đủ 26.304 / 26.304 / 26.304.
+- **RPO tối đa 5 phút** nếu mất cả database: một lần `drill` cho thấy sẽ mất 1 trên 25.403 đơn, khi đoạn log cuối đã lưu cách đó gần 4 phút.
+- Đơn bỏ dở quá 15 phút được trả hàng sau 16 giây (việc này chạy mỗi phút một lần).
+
 Đo 2027-01-01, Module 5, **trên cluster `sf55`** (kind 3 node trên một laptop 32 luồng CPU, Kubernetes 1.36.4, bản Release), 20 đơn mỗi giây qua Envoy. Mọi đơn đã nhận trong bảng này
 đều được xác nhận.
 
@@ -472,13 +535,14 @@ working set, của container là `docker stats`. Một lần đo, dùng để ư
 - **Lời hứa tính trên 30 ngày, nhưng số liệu mất khi tắt hệ thống.** Prometheus, Tempo và Loki không có volume. Luật vẫn đúng, chỉ là chưa bao giờ có đủ 30 ngày.
 - Token hỏng hàng loạt thì khách nhận 401, và lời hứa "đặt hàng" tính 401 là câu trả lời tốt. Chỉ thấy được khi biểu đồ số đơn tụt xuống; chưa có alert cho việc đó.
 - Chưa có continuous profiling (Lab 23 chỉ giới thiệu).
-- **Phần nền trên cluster chỉ có một bản mỗi thứ** (PostgreSQL, RabbitMQ, Kafka, Redis, Keycloak…), cùng một node, không backup. `drain` chỉ thử hai node của service. Production: dịch vụ
-  có sẵn của cloud, hoặc operator.
-- **Traffic giữa các pod chưa mã hoá**, và pod nào cũng gọi được pod nào. Lab 31.
+- **Phần nền trên cluster chỉ có một bản mỗi thứ** (PostgreSQL, RabbitMQ, Kafka, Redis, Keycloak…), cùng một node. Node đó chết thì cửa hàng chết theo; `drain` và `crash` chỉ thử hai node của service.
+  Production: dịch vụ có sẵn của cloud, hoặc operator.
+- **Backup nằm cùng ổ đĩa với database**, nên chỉ cứu được người lầm, không cứu được máy hỏng. Production: kho ở vùng khác. Chỉ có PostgreSQL: MongoDB dựng lại từ Kafka, còn Kafka và Temporal thì mất là mất.
+  `reconcile` và `drill` phải gõ tay, và chưa có alert khi log ngừng được lưu (`shop.ps1 look` cho thấy).
+- **Traffic giữa các pod chưa mã hoá**, và pod nào cũng gọi được pod nào. [Lab 31](../labs/31-service-mesh/README.md) cho thấy cách làm và cái giá.
+- **Node chết thì cửa hàng chậm khoảng một phút** (xem Số đo). Thời gian chờ để *nối* tới pod khác chưa ngắn hơn thời gian chờ câu trả lời, và Kubernetes chờ gần 50 giây mới gạch tên node.
 - **Lời gọi gRPC dồn vào một pod Catalog.** Một kết nối HTTP/2 dùng chung cho mọi lời gọi, mà Service của Kubernetes chia theo *kết nối* chứ không theo lời gọi ([Lab 05](../labs/05-grpc-internal/README.md)).
-  Với tải này không sao. Lab 31 chữa bằng mesh.
-- **Hàng bị giữ mà không có đơn.** Ordering giữ hàng trước, lưu đơn sau. Lỗi ở giữa và khách không gửi lại request thì hàng bị giữ mãi. Workflow của Lab 15 *không* chữa
-  được, vì nó chỉ bắt đầu khi đơn đã có. Thuốc đúng là lần giữ hàng tự hết hạn: Inventory đặt hạn cho mỗi lần giữ, đơn được lưu thì xác nhận, quá hạn thì trả hàng.
+  Với tải này không sao. Waypoint của mesh (Lab 31) chia theo từng lời gọi.
 - **Nhân viên duyệt được đơn trả góp của chính mình.** Fulfilment không biết ai là khách của đơn. Muốn chặn thì đưa mã khách vào input của workflow.
 - **Message không mang danh tính.** Ai ghi được vào RabbitMQ hay Kafka thì giả được event. Broker mới chỉ có một user chung.
 - Token của khách không thu hồi được trước khi hết hạn: 5 phút, cộng 5 phút lệch đồng hồ mà .NET cho phép. Keycloak chỉ có một bản, dữ liệu mất cùng container; mã người dùng ghi cố định trong realm để đơn cũ vẫn

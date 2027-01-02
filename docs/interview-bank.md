@@ -209,3 +209,9 @@
 | 31 | Retry ở mesh hay trong code? | Một nơi thôi, và là nơi biết lời gọi lặp lại được: code. Cả hai thì 3 × 3 = 9 lời gọi. |
 | 31 | Bật STRICT trên hệ thống đang chạy? | Vào mesh ở PERMISSIVE, đọc log tìm ai còn nói không mã hoá, rồi STRICT từng namespace. Nhớ gateway và kết nối database cũ. |
 | 31 | Control plane của mesh chết thì sao? | Đường dữ liệu vẫn chạy, mọi thứ mới thì đứng. Pod mới vẫn `Ready` mà không có mạng, nên đừng phát hành. |
+| 32 | Chaos engineering khác gì test? | Test kiểm điều đã biết. Thí nghiệm hỏi điều chưa chắc về cả hệ thống; phát hiện của nó trở thành test. |
+| 32 | Vì sao "chậm" nguy hiểm hơn "chết"? | Không có exception nên breaker không đếm, kết nối bị giữ, phía trước xếp hàng. Timeout phải nằm trong breaker. |
+| 32 | Giới hạn ảnh hưởng ở production thế nào? | Nhắm bằng nhãn, một pod trước, tự dừng theo metric của khách, có `duration`, chặn namespace, hết error budget thì không chạy. |
+| 32 | Thí nghiệm xanh thì tin chưa? | Chưa. Lỗi có chạm vào traffic thật không, chạy lại có giống không, lúc đó có đủ khách không. |
+| 32 | Trừ tiền trước hay ghi đơn trước? | Ghi đơn `pending` trước. Hỏng ở đâu cũng còn dấu vết để làm tiếp, cùng mã đơn nên không trừ hai lần. |
+| 32 | Truyền deadline giữa các service thế nào? | Gửi khoảng thời gian còn lại, không gửi giờ. Đồng hồ hai máy không bao giờ khớp. |

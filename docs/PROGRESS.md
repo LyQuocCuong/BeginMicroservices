@@ -1,6 +1,6 @@
 # PROGRESS — đọc file này trước
 
-> Cập nhật: **2027-01-01** · Đang ở: **Module 0–5 xong (Lab 00–29, `system/` chạy được trên Kubernetes, Confluence), Lab 30–31 xong. Kế tiếp: Lab 32**
+> Cập nhật: **2027-01-02** · Đang ở: **Module 0–5 xong (Lab 00–29, `system/` chạy được trên Kubernetes, Confluence), Lab 30–32 xong. Kế tiếp: Lab 33**
 
 ## Việc còn mở
 
@@ -8,7 +8,7 @@
 - [x] Remote: `https://github.com/LyQuocCuong/BeginMicroservices` (riêng tư), đã push `develop` ngày 2026-12-24.
 - [ ] Thời lượng ghi trong README của Lab 04, 07, 08, 10, 12, 13, 14 dài hơn bảng SPEC §7 (cộng lại khoảng 7,5 giờ). Chỉnh SPEC sau khi có người làm thử.
 - Sub-agent: **không dùng nữa** theo yêu cầu của người học ngày 2026-12-26. Coordinator làm một mình.
-- [ ] Soạn Lab 32–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
+- [ ] Soạn Lab 33–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
 
 ## Trạng thái lab
 
@@ -48,7 +48,7 @@
 | 29 | KEDA | TECH-243 | ✅ xong |
 | 30 | Progressive delivery | TECH-244 | ✅ xong |
 | 31 | Service mesh | TECH-245 | ✅ xong |
-| 32 | Chaos | TECH-246 | — |
+| 32 | Chaos | TECH-246 | ✅ xong |
 | 33 | Disaster recovery | TECH-247 | — |
 | 34 | GraphQL Federation | TECH-248 | — |
 | 35 | Dapr | TECH-249 | — |
@@ -104,6 +104,7 @@
 | Lab 29 (cần Docker) | 13/13 xanh; 400.000 đơn xả trong 257 giây với 12 pod, 0 đơn làm hai lần | 13 đỏ |
 | Lab 30 (cần Docker) | 14/14 xanh; bản lỗi nghiệp vụ tự dừng ở 5% khách, cờ tắt trong 0,3 giây | 8 đỏ, 6 xanh |
 | Lab 31 (test không cần Docker) | 26/26 xanh; trên cluster: 0 gói tin đọc được, 6/6 lời gọi sai bị từ chối | 16 đỏ, 10 xanh |
+| Lab 32 (test không cần Docker) | 42/42 xanh; trên cluster: 5/6 thí nghiệm giữ được, cái thứ sáu là rủi ro chấp nhận | 18 đỏ, 24 xanh; 1/6 thí nghiệm giữ được |
 
 ## Quyết định đã chốt
 
@@ -176,6 +177,9 @@
 - Lab 31: mã hoá, danh tính, ai gọi ai do mesh lo; retry và timeout ở lại trong code (ADR-032). Tìm ra khi làm: vào mesh làm đứt kết nối database mà PostgreSQL không biết (bật keepalive); phát hành lúc istiod chết thì pod mới vẫn `Ready` mà không có mạng, cửa hàng sập hẳn. Chưa rõ: một lần 1.517 đơn hỏng hết ngay sau khi rút khỏi mesh, không tái hiện được.
 - Lab 31: luật DENY chỉ có `paths` đặt ở ztunnel chặn **mọi** lời gọi (1.32.2, đo thật), ngược với trang tài liệu "Layer 4 security policy" nói là bị bỏ qua.
 - Laptop của người học có lúc tự hạ xung nhịp còn 23% (2027-01-01, đang cắm điện, máy rảnh, Windows không báo giới hạn nào). Số đo lúc đó không dùng được; `lab.ps1 measure` của Lab 31 tự đánh dấu.
+- Lab 32: lát cắt riêng (Checkout, Payment, Redis, hai PostgreSQL) trên cluster kind một node `sf32` (API 23200, shop 5420). Chaos Mesh 2.8.11, chỉ được chạm vào namespace có annotation. Trình chạy thí nghiệm là console C# `ShopFlow.GameDay`, không dùng Workflow của Chaos Mesh.
+- Lab 32: ghi đơn `pending` trước, trừ tiền sau; đĩa của `orders-db` đầy là rủi ro chấp nhận (ADR-033).
+- Lab 32: luật mất gói `direction: to` nhắm một Service thì không trúng gói nào mà Chaos Mesh vẫn báo `AllInjected` (2.8.11, đo bằng bộ đếm của kernel). Dùng `both`, và kiểm bằng `lab.ps1 look`.
 - Cluster kind của các lab tự bật lại khi Docker khởi động. Dừng chúng trước khi `up` lab khác (guard trong `lab.ps1` có báo).
 - Mã ticket của Lab 23, 24 là `SF-4230`, `SF-4240`, lệch quy ước số cuối 1. Từ Lab 25 theo lại quy ước.
 - Trivy: từng bị cài mã độc (0.69.4–0.69.6, 03/2026). Lab ghim 0.77.0 theo digest, quét không mạng, không Docker socket.

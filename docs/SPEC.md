@@ -490,8 +490,8 @@ flowchart LR
 **Lab 32 — `32-chaos-engineering` 🔥: "Hệ thống 'chịu lỗi' trên giấy"** · ôn Rabbit 24
 - **T:** CTO: "Chứng minh đi."
 - **L:** Giả thuyết trạng thái ổn định, phạm vi ảnh hưởng, nút dừng; game day; hỏng một phần khó hơn hỏng hẳn.
-- **Làm:** 6 thí nghiệm Chaos Mesh (giết pod, trễ mạng, mất gói, chia cắt mạng, đầy đĩa, lệch giờ), mỗi cái có dự đoán **viết trước**.
-- **B&F:** Redis trễ 2 giây thay vì chết → circuit breaker không mở và checkout treo.
+- **Làm:** 6 thí nghiệm Chaos Mesh (giết pod, trễ mạng, mất gói, chia cắt mạng, đầy đĩa, lệch giờ) trên lát cắt Checkout – Payment, mỗi cái có dự đoán **viết trước**; trình chạy C# tự đo, tự dừng và đối soát sổ sách.
+- **B&F:** Redis trễ 2 giây thay vì chết → circuit breaker không mở và checkout treo; thí nghiệm xanh giả (lỗi không trúng traffic); chỉ một pod lệch giờ; nút dừng biến mất; nhắm nhầm namespace.
 - **⚖️** staging / production.
 - **🎤** Bạn thuyết phục sếp cho chạy chaos thế nào?
 - **📚** [Principles of Chaos](https://principlesofchaos.org/) · [Chaos Mesh](https://chaos-mesh.org/docs/)

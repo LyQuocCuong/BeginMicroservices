@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/ShopFlow.Checkout/ShopFlow.Checkout.csproj" />
+  <Project Path="src/ShopFlow.Payment/ShopFlow.Payment.csproj" />
+  <Project Path="src/ShopFlow.GameDay/ShopFlow.GameDay.csproj" />
+  <Project Path="tests/ShopFlow.Lab32.Tests/ShopFlow.Lab32.Tests.csproj" />
+</Solution>

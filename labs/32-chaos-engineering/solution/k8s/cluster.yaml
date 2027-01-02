@@ -1,0 +1,11 @@
+# One node is enough: the experiments break pods, disks and connections, not machines.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: sf32
+networking:
+  apiServerAddress: 127.0.0.1
+  apiServerPort: 23200                 # a fixed low port, see Lab 25
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - { containerPort: 30080, hostPort: 5420, listenAddress: 127.0.0.1 }     # the shop

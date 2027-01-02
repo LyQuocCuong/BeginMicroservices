@@ -1,0 +1,8 @@
+# Written BEFORE the first run. One line for each experiment:   name | holds or breaks | why
+# "holds" means: 99% of the orders are accepted, and 99% of the customers wait less than a second.
+1-pod-kill     | holds  | the call is repeated, and the other pod answers
+2-slow-cache   | holds  | after 50 ms we ask the database, and after a few of them the breaker asks nobody any more
+3-packet-loss  | holds  | TCP sends again, we ask again, and what is left over is collected later
+4-partition    | holds  | the order is accepted without the money, and the breaker keeps it fast
+5-disk-full    | breaks | no disk, no order. But nobody pays for an order that does not exist
+6-wrong-clock  | holds  | we send how long we wait, and not until when

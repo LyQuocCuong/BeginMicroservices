@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ShopFlow.Checkout\ShopFlow.Checkout.csproj" />
+    <!-- Payment and GameDay have a "Program" too. Aliases keep the three apart. -->
+    <ProjectReference Include="..\..\src\ShopFlow.Payment\ShopFlow.Payment.csproj" Aliases="payment" />
+    <ProjectReference Include="..\..\src\ShopFlow.GameDay\ShopFlow.GameDay.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,11 @@
+# Payment runs and is healthy, and does not reach its database. No error either: the packets just disappear.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata: { name: partition, namespace: shop }
+spec:
+  action: partition
+  mode: all
+  selector: { namespaces: [shop], labelSelectors: { app: payment } }
+  direction: both
+  target: { mode: all, selector: { namespaces: [shop], labelSelectors: { app: payments-db } } }
+  duration: 60s

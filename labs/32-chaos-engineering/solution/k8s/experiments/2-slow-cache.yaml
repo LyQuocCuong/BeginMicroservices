@@ -1,0 +1,10 @@
+# Redis lives, answers, and is right. Only two seconds later than usual.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata: { name: slow-cache, namespace: shop }
+spec:
+  action: delay
+  mode: all
+  selector: { namespaces: [shop], labelSelectors: { app: redis } }
+  delay: { latency: 2s }
+  duration: 60s                        # it ends by itself, even if the laptop that started it dies

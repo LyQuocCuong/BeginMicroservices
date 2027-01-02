@@ -1,0 +1,9 @@
+# Payment runs on a machine whose clock is a minute ahead. Time servers fail without a sound.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: TimeChaos
+metadata: { name: wrong-clock, namespace: shop }
+spec:
+  mode: all
+  selector: { namespaces: [shop], labelSelectors: { app: payment } }
+  timeOffset: 1m
+  duration: 60s

@@ -1,0 +1,12 @@
+# A bad cable between Checkout and Payment: three of ten packets are lost.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata: { name: packet-loss, namespace: shop }
+spec:
+  action: loss
+  mode: all
+  selector: { namespaces: [shop], labelSelectors: { app: checkout } }
+  direction: both                      # not "to": Checkout sends to the address of the service, and the rule knows only the addresses of pods
+  target: { mode: all, selector: { namespaces: [shop], labelSelectors: { app: payment } } }
+  loss: { loss: "30" }
+  duration: 60s

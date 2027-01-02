@@ -196,3 +196,6 @@
 | Pod mới `Ready` mà không gọi được ai, lỗi DNS `Try again` | istiod chết hoặc ztunnel chưa nhận pod; health check đi vòng qua mesh nên không biết | `kubectl get pods -n istio-system`, bật lại istiod | 31 |
 | Một luật "cấm đường dẫn X" làm mọi lời gọi bị từ chối | `selector` nên ztunnel thi hành, mà nó không đọc HTTP | `targetRefs` và waypoint; đọc `status` của AuthorizationPolicy | 31 |
 | Số đo độ trễ nhảy gấp 5–20 lần giữa hai lần chạy | Laptop tự hạ xung nhịp | Xem `\Processor Information(_Total)\% Processor Performance`, đo lại khi về khoảng 100% | 31 |
+| Chaos Mesh báo `AllInjected: True` mà không ai thấy gì | Luật mạng dùng IP của pod, còn traffic gửi tới IP của Service | Đếm gói tin (`lab.ps1 look`), dùng `direction: both` | 32 |
+| `Failed to select targets: no pod is selected` | Nhãn sai, hoặc namespace thiếu `chaos-mesh.org/inject: enabled` | Xem Events của thí nghiệm, sửa nhãn hoặc annotation | 32 |
+| `iptables` trong pod không thấy luật nào của Chaos Mesh | Nó ghi bằng `iptables-legacy`, lệnh mặc định đọc bảng nft | `iptables-legacy -nvxL` | 32 |

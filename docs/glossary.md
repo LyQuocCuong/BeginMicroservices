@@ -278,3 +278,9 @@
 | ztunnel, waypoint | ztunnel mã hoá và biết ai nối với ai (tầng 4); waypoint là Envoy đọc được HTTP (tầng 7), chỉ đặt ở service cần | 31 |
 | SPIFFE ID | Tên của một workload trong chứng chỉ: `spiffe://cluster.local/ns/shop/sa/ordering` | 31 |
 | PERMISSIVE, STRICT | Nhận cả kết nối không mã hoá (để dọn vào mesh), hoặc từ chối chúng | 31 |
+| Chaos engineering | Thí nghiệm có dự đoán viết trước, để biết hệ thống chịu lỗi tới đâu | 32 |
+| Steady state | Một hai con số về kết quả cho khách, cho biết hệ thống đang chạy tốt | 32 |
+| Blast radius | Phạm vi bị ảnh hưởng nếu thí nghiệm (hoặc thay đổi) đi sai | 32 |
+| Stop condition, guardrail | Metric chạm ngưỡng thì thí nghiệm tự dừng | 32 |
+| Game day | Một buổi cả đội cùng phá thử có kiểm soát, xem cả alert và runbook có dùng được không | 32 |
+| Gray failure (hỏng một phần) | Không chết hẳn: chậm, mất gói, lệch giờ. Khó thấy vì không ai báo lỗi | 32 |

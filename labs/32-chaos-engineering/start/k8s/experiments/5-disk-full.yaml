@@ -1,0 +1,14 @@
+# The disk of the order database is full: reading works, writing says "No space left on device" (28).
+apiVersion: chaos-mesh.org/v1alpha1
+kind: IOChaos
+metadata: { name: disk-full, namespace: shop }
+spec:
+  action: fault
+  mode: all
+  selector: { namespaces: [shop], labelSelectors: { app: orders-db } }
+  volumePath: /var/lib/postgresql
+  path: /var/lib/postgresql/**/*
+  methods: [write]
+  errno: 28
+  percent: 100
+  duration: 60s

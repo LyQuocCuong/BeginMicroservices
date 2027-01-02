@@ -1,0 +1,9 @@
+schema {
+  query: Query
+}
+
+type Query {
+  inventoryVersion: String! @internal
+}
+
+directive @internal on OBJECT | FIELD_DEFINITION

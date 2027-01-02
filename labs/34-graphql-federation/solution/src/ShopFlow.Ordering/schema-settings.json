@@ -1,0 +1,15 @@
+{
+  "name": "Ordering",
+  "transports": {
+    "http": {
+      "url": "http://ordering/graphql",
+      "capabilities": {
+        "batching": {
+          "variableBatching": true,
+          "requestBatching": true,
+          "aliasBatching": true
+        }
+      }
+    }
+  }
+}

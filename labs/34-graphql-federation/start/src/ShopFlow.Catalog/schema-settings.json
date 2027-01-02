@@ -1,0 +1,15 @@
+{
+  "name": "Catalog",
+  "transports": {
+    "http": {
+      "url": "http://catalog/graphql",
+      "capabilities": {
+        "batching": {
+          "variableBatching": true,
+          "requestBatching": true,
+          "aliasBatching": true
+        }
+      }
+    }
+  }
+}

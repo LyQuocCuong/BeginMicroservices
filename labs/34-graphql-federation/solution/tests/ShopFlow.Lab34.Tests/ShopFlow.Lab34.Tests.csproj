@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSQL" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Each service has a Product of its own, as it should be. Aliases keep them apart. -->
+    <ProjectReference Include="..\..\src\ShopFlow.Catalog\ShopFlow.Catalog.csproj" Aliases="catalog" />
+    <ProjectReference Include="..\..\src\ShopFlow.Ordering\ShopFlow.Ordering.csproj" Aliases="ordering" />
+    <ProjectReference Include="..\..\src\ShopFlow.Inventory\ShopFlow.Inventory.csproj" Aliases="inventory" />
+    <ProjectReference Include="..\..\src\ShopFlow.Graph\ShopFlow.Graph.csproj" />
+  </ItemGroup>
+</Project>

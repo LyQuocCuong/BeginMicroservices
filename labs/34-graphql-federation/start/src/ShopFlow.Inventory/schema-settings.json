@@ -1,0 +1,15 @@
+{
+  "name": "Inventory",
+  "transports": {
+    "http": {
+      "url": "http://inventory/graphql",
+      "capabilities": {
+        "batching": {
+          "variableBatching": true,
+          "requestBatching": true,
+          "aliasBatching": true
+        }
+      }
+    }
+  }
+}

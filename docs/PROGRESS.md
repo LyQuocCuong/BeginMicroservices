@@ -1,6 +1,6 @@
 # PROGRESS — đọc file này trước
 
-> Cập nhật: **2027-01-02** · Đang ở: **Module 0–6 xong (Lab 00–33, `system/` chạy trên Kubernetes và khôi phục được, Confluence). Kế tiếp: Lab 34 (mở đầu Module 7)**
+> Cập nhật: **2027-01-02** · Đang ở: **Module 0–6 xong (Lab 00–33, `system/`, Confluence), Module 7 xong Lab 34. Kế tiếp: Lab 35**
 
 ## Việc còn mở
 
@@ -8,7 +8,7 @@
 - [x] Remote: `https://github.com/LyQuocCuong/BeginMicroservices` (riêng tư), đã push `develop` ngày 2026-12-24.
 - [ ] Thời lượng ghi trong README của Lab 04, 07, 08, 10, 12, 13, 14 dài hơn bảng SPEC §7 (cộng lại khoảng 7,5 giờ). Chỉnh SPEC sau khi có người làm thử.
 - Sub-agent: **không dùng nữa** theo yêu cầu của người học ngày 2026-12-26. Coordinator làm một mình.
-- [ ] Soạn Lab 34–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
+- [ ] Soạn Lab 35–39. Người học duyệt làm một mạch, không dừng chờ từng module (2026-12-24).
 
 ## Trạng thái lab
 
@@ -50,7 +50,7 @@
 | 31 | Service mesh | TECH-245 | ✅ xong |
 | 32 | Chaos | TECH-246 | ✅ xong |
 | 33 | Disaster recovery | TECH-247 | ✅ xong |
-| 34 | GraphQL Federation | TECH-248 | — |
+| 34 | GraphQL Federation | TECH-248 | ✅ xong |
 | 35 | Dapr | TECH-249 | — |
 | 36 | Multi-tenant cells | TECH-250 | — |
 | 37 | Multi-region | TECH-251 | — |
@@ -107,6 +107,7 @@
 | Lab 31 (test không cần Docker) | 26/26 xanh; trên cluster: 0 gói tin đọc được, 6/6 lời gọi sai bị từ chối | 16 đỏ, 10 xanh |
 | Lab 32 (test không cần Docker) | 42/42 xanh; trên cluster: 5/6 thí nghiệm giữ được, cái thứ sáu là rủi ro chấp nhận | 18 đỏ, 24 xanh; 1/6 thí nghiệm giữ được |
 | Lab 33 (cần Docker) | 18/18 xanh; trên cluster: 0 đơn sót sau khi khôi phục, khôi phục 1 triệu dòng trong 37–117 giây | 12 đỏ, 6 xanh; sót 1.073 đơn |
+| Lab 34 (cần Docker) | 28/28 xanh; danh sách đơn 1 câu SQL ở Catalog, hai kiểu tấn công bị chặn, khách 100% | 19 đỏ, 9 xanh; 30 câu SQL, một query làm Ordering hết bộ nhớ |
 
 ## Quyết định đã chốt
 
@@ -186,6 +187,10 @@
 - Lab 33: kho S3 là Versity S3 Gateway 1.12.0 (Apache 2.0, mỗi bucket là một thư mục). MinIO đã archive trên GitHub, không dùng.
 - Lab 33: vị trí đọc Kafka nằm trong database của Inventory, thiếu event thì dừng (ADR-034). Diễn tập và đối soát là lệnh gõ tay, chưa có lịch chạy.
 - Lab 33: bật backup cho database đang chạy thì bản backup `immediate` đầu tiên hỏng (`requested plugin is not available`), vì plugin chưa vào pod; `lab.ps1` tự làm lại.
+- Lab 34: HotChocolate và Fusion 16.8.3 (MIT). IDE Nitro đi kèm là phần mềm đóng, miễn phí; lab tắt nó đi. Ghép schema bằng CLI `chillicream.nitro.commandline`, không dùng dịch vụ Nitro trên cloud.
+- Lab 34: client của ta chỉ chạy query đã đăng ký, đối tác có khoá được viết query trong giới hạn (ADR-035). Graph chỉ đọc; chưa ghép vào `system/`, quyết định lúc đóng Module 7.
+- Lab 34: gateway cần `UsePersistedOperationPipeline()`, ngược với trang "First-Party API" của Fusion (đo thật, kho query tự viết). `MaxExpandedNodes` của planner mặc định không giới hạn: 14 field rẻ làm khách chờ 3,4 giây ở p95. Lab đặt 1.000.
+- Lab 34: mỗi process bị giới hạn 512 MB heap và 2 CPU (`lab.ps1 up`), để laptop 23 GB không che mất vấn đề.
 - Cluster kind của các lab tự bật lại khi Docker khởi động. Dừng chúng trước khi `up` lab khác (guard trong `lab.ps1` có báo).
 - Mã ticket của Lab 23, 24 là `SF-4230`, `SF-4240`, lệch quy ước số cuối 1. Từ Lab 25 theo lại quy ước.
 - Trivy: từng bị cài mã độc (0.69.4–0.69.6, 03/2026). Lab ghim 0.77.0 theo digest, quét không mạng, không Docker socket.

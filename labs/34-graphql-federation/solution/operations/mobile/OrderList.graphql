@@ -1,0 +1,11 @@
+query OrderList {
+  myOrders(first: 10) {
+    id
+    status
+    lines {
+      product {
+        name
+      }
+    }
+  }
+}

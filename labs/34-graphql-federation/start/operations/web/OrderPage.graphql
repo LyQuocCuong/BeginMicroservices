@@ -1,0 +1,16 @@
+query OrderPage($orders: Int! = 10) {
+  myOrders(first: $orders) {
+    id
+    placedAt
+    status
+    lines {
+      quantity
+      unitPrice
+      product {
+        id
+        name
+        available
+      }
+    }
+  }
+}

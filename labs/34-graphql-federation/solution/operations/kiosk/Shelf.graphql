@@ -1,0 +1,8 @@
+query Shelf($category: String!) {
+  products(category: $category, first: 20) {
+    id
+    name
+    price
+    available
+  }
+}

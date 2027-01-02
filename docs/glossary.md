@@ -291,3 +291,11 @@
 | Timeline | Nhánh lịch sử mới sau mỗi lần khôi phục, để không ghi đè lịch sử cũ | 33 |
 | Đối soát (reconciliation) | So sổ của các service với nhau để tìm chỗ lệch | 33 |
 | Diễn tập khôi phục (restore drill) | Khôi phục thử theo lịch, đo RPO, RTO thật và xem có thiếu gì | 33 |
+| GraphQL federation | Nhiều service, mỗi cái góp một phần schema; client thấy một graph | 34 |
+| Subgraph | Service GraphQL của một team, góp field vào graph chung | 34 |
+| Entity / Lookup | Kiểu có khoá chung giữa các subgraph; lookup là cửa để gateway vào lấy nó theo khoá | 34 |
+| Composition | Bước ghép và kiểm các schema trước khi chạy; hai team giành một field thì hỏng ở đây | 34 |
+| N+1 | Một câu lấy danh sách, rồi thêm một câu cho từng dòng | 34 |
+| DataLoader | Gom các khoá được hỏi trong một request rồi hỏi database một lần | 34 |
+| Trusted documents (persisted queries) | Danh sách query đã duyệt; client chỉ gửi mã hash | 34 |
+| Query cost | Ước tính giá của query từ schema, tính trước khi chạy | 34 |

@@ -1,0 +1,15 @@
+query ProductPage($id: Int!) {
+  productById(id: $id) {
+    id
+    name
+    category
+    price
+    available
+    boughtTogether(first: 5) {
+      id
+      name
+      price
+      available
+    }
+  }
+}

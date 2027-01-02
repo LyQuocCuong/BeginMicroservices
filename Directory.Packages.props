@@ -57,6 +57,12 @@
     <PackageVersion Include="Temporalio" Version="1.23.0" />
     <PackageVersion Include="Temporalio.Extensions.Hosting" Version="1.23.0" />
     <PackageVersion Include="Temporalio.Extensions.OpenTelemetry" Version="1.23.0" />
+    <!-- Module 7: GraphQL. MIT. The Nitro IDE that comes along (ChilliCream.Nitro.App) is not open source; Lab 34 turns it off. -->
+    <PackageVersion Include="Microsoft.AspNetCore.HeaderPropagation" Version="10.0.16" />
+    <PackageVersion Include="HotChocolate.AspNetCore" Version="16.8.3" />
+    <PackageVersion Include="HotChocolate.AspNetCore.CommandLine" Version="16.8.3" />
+    <PackageVersion Include="HotChocolate.Types.Analyzers" Version="16.8.3" />
+    <PackageVersion Include="HotChocolate.Fusion.AspNetCore" Version="16.8.3" />
     <!-- Tests -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />

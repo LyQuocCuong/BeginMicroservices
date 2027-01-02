@@ -221,5 +221,12 @@
 | 33 | Vì sao cất offset trong database? | Offset và dữ liệu đổi cùng transaction nên khôi phục cùng nhau. Giá: công cụ đo lag theo consumer group không thấy. |
 | 33 | Phát lại event có gì nguy hiểm? | Tác động ra ngoài bị lặp, event đã bị xoá, và quyết định khác với lần đầu. |
 | 33 | Làm sao biết backup dùng được? | Khôi phục nó theo lịch: đủ bảng không, mất bao nhiêu phút dữ liệu, mất bao lâu. |
+| 34 | Khi nào GraphQL là lựa chọn sai? | Một client, một team; service gọi service; nội dung công khai cần CDN; hoặc chưa sẵn sàng lo chi phí query và N+1. |
+| 34 | Federation hơn một server GraphQL ở đâu? | Quyền sở hữu: nhiều team deploy độc lập. Không nhanh hơn, và thêm một gateway phải trực. |
+| 34 | N+1 trong GraphQL? | Resolver chạy cho từng phần tử. DataLoader gom khoá, hỏi một lần. Canh bằng test đếm số câu SQL. |
+| 34 | Bảo vệ API GraphQL thế nào? | Client của mình: chỉ query đã đăng ký. Bên ngoài: khoá, chi phí, độ sâu, phân trang, giới hạn lập kế hoạch. Timeout một mình không đủ. |
+| 34 | Kiểm quyền ở gateway hay subgraph? | Gateway: bạn là ai. Subgraph: bạn được xem dòng này không. Một đối tượng có nhiều đường đi tới. |
+| 34 | Một subgraph chết thì sao? | Field nullable thì mất field; non-null thì null lan lên và mất cả trang. |
+| 34 | Xoá một field an toàn? | Deprecated, xem query nào còn dùng, chờ về 0. Ghép schema xanh không có nghĩa là client không hỏng. |
 | `system/` | Service có hai pod, một node chết, vẫn sập. Vì sao? | Hai pod nằm cùng node. Topology spread chỉ tính lúc tạo pod; sau một lần `drain` thì không ai dàn lại. Cấm nằm chung, hoặc dàn lại sau bảo trì. |
 | `system/` | Giữ hàng xong rồi chết trước khi lưu đơn, làm sao để không mất hàng? | Ghi ý định trước khi giữ, xoá nó trong cùng transaction với đơn. Dòng nào còn sót quá hạn thì đánh dấu bỏ, rồi trả hàng. |

@@ -215,3 +215,9 @@
 | 32 | Thí nghiệm xanh thì tin chưa? | Chưa. Lỗi có chạm vào traffic thật không, chạy lại có giống không, lúc đó có đủ khách không. |
 | 32 | Trừ tiền trước hay ghi đơn trước? | Ghi đơn `pending` trước. Hỏng ở đâu cũng còn dấu vết để làm tiếp, cùng mã đơn nên không trừ hai lần. |
 | 32 | Truyền deadline giữa các service thế nào? | Gửi khoảng thời gian còn lại, không gửi giờ. Đồng hồ hai máy không bao giờ khớp. |
+| 33 | Replica có phải là backup không? | Không. Replica là bản sao của hiện tại, kể cả cái sai; backup cho bạn quá khứ. Cần cả hai. |
+| 33 | RPO và RTO? | RPO: mất bao nhiêu dữ liệu. RTO: ngừng bao lâu. Nghiệp vụ chọn sau khi biết giá, riêng cho từng loại dữ liệu. |
+| 33 | Khôi phục một service khi các service khác đã đi tiếp? | Không kéo các service khác lùi theo. Khôi phục bên cạnh, đọc lại event từ vị trí nằm trong database, rồi đối soát. |
+| 33 | Vì sao cất offset trong database? | Offset và dữ liệu đổi cùng transaction nên khôi phục cùng nhau. Giá: công cụ đo lag theo consumer group không thấy. |
+| 33 | Phát lại event có gì nguy hiểm? | Tác động ra ngoài bị lặp, event đã bị xoá, và quyết định khác với lần đầu. |
+| 33 | Làm sao biết backup dùng được? | Khôi phục nó theo lịch: đủ bảng không, mất bao nhiêu phút dữ liệu, mất bao lâu. |

@@ -284,3 +284,10 @@
 | Stop condition, guardrail | Metric chạm ngưỡng thì thí nghiệm tự dừng | 32 |
 | Game day | Một buổi cả đội cùng phá thử có kiểm soát, xem cả alert và runbook có dùng được không | 32 |
 | Gray failure (hỏng một phần) | Không chết hẳn: chậm, mất gói, lệch giờ. Khó thấy vì không ai báo lỗi | 32 |
+| RPO | Được phép mất bao nhiêu dữ liệu, tính bằng thời gian | 33 |
+| RTO | Được phép ngừng bao lâu cho tới khi chạy lại | 33 |
+| WAL | Nhật ký ghi trước của PostgreSQL: mọi thay đổi vào đây trước khi vào bảng | 33 |
+| PITR | Khôi phục bản sao đầy đủ rồi phát lại WAL tới đúng một thời điểm | 33 |
+| Timeline | Nhánh lịch sử mới sau mỗi lần khôi phục, để không ghi đè lịch sử cũ | 33 |
+| Đối soát (reconciliation) | So sổ của các service với nhau để tìm chỗ lệch | 33 |
+| Diễn tập khôi phục (restore drill) | Khôi phục thử theo lịch, đo RPO, RTO thật và xem có thiếu gì | 33 |

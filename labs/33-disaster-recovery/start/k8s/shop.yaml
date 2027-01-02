@@ -1,0 +1,139 @@
+# The three services. Ordering and Payment share one PostgreSQL server here to save memory, but each has a database of its own.
+apiVersion: v1
+kind: Service
+metadata: { name: ordering, namespace: shop }
+spec: { type: NodePort, selector: { app: ordering }, ports: [{ port: 80, targetPort: 8080, nodePort: 30080 }] }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: inventory, namespace: shop }
+spec: { type: NodePort, selector: { app: inventory }, ports: [{ port: 80, targetPort: 8080, nodePort: 30081 }] }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: payment, namespace: shop }
+spec: { type: NodePort, selector: { app: payment }, ports: [{ port: 80, targetPort: 8080, nodePort: 30082 }] }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: books-db, namespace: shop }
+spec: { selector: { app: books-db }, ports: [{ port: 5432 }] }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: kafka, namespace: shop }
+spec: { selector: { app: kafka }, ports: [{ port: 9092 }] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ordering, namespace: shop }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }                                 # one outbox relay, so the events keep their order
+  selector: { matchLabels: { app: ordering } }
+  template:
+    metadata: { labels: { app: ordering } }
+    spec:
+      containers:
+        - name: ordering
+          image: sf33-ordering:1
+          env:
+            - { name: PASSWORD, valueFrom: { secretKeyRef: { name: books-db, key: password } } }
+            - { name: ConnectionStrings__ordering, value: "Host=books-db;Database=ordering;Username=shop;Password=$(PASSWORD);Maximum Pool Size=20" }
+            - { name: Kafka, value: "kafka:9092" }
+          readinessProbe: { httpGet: { path: /health, port: 8080 }, periodSeconds: 2 }
+          resources: { requests: { cpu: 100m, memory: 128Mi }, limits: { memory: 384Mi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: payment, namespace: shop }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: payment } }
+  template:
+    metadata: { labels: { app: payment } }
+    spec:
+      containers:
+        - name: payment
+          image: sf33-payment:1
+          env:
+            - { name: PASSWORD, valueFrom: { secretKeyRef: { name: books-db, key: password } } }
+            - { name: ConnectionStrings__payment, value: "Host=books-db;Database=payment;Username=shop;Password=$(PASSWORD);Maximum Pool Size=20" }
+            - { name: Kafka, value: "kafka:9092" }
+          readinessProbe: { httpGet: { path: /health, port: 8080 }, periodSeconds: 2 }
+          resources: { requests: { cpu: 100m, memory: 128Mi }, limits: { memory: 384Mi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: inventory, namespace: shop }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: inventory } }
+  template:
+    metadata: { labels: { app: inventory } }
+    spec:
+      containers:
+        - name: inventory
+          image: sf33-inventory:1
+          env:
+            # Which database is the real one? One line that lab.ps1 changes after a restore.
+            - { name: DATABASE, valueFrom: { configMapKeyRef: { name: inventory-db, key: name } } }
+            - { name: PASSWORD, valueFrom: { secretKeyRef: { name: inventory-app, key: password } } }
+            - { name: ConnectionStrings__inventory, value: "Host=$(DATABASE)-rw;Database=inventory;Username=inventory;Password=$(PASSWORD);Maximum Pool Size=20" }
+            - { name: Kafka, value: "kafka:9092" }
+          readinessProbe: { httpGet: { path: /health, port: 8080 }, periodSeconds: 2 }
+          resources: { requests: { cpu: 100m, memory: 128Mi }, limits: { memory: 384Mi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: books-db, namespace: shop }
+spec:
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: books-db } }
+  template:
+    metadata: { labels: { app: books-db } }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:18.7-alpine
+          env:
+            - { name: POSTGRES_USER, value: shop }
+            - { name: POSTGRES_DB, value: ordering }
+            - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: books-db, key: password } } }
+          readinessProbe: { exec: { command: [pg_isready, -U, shop, -d, ordering, -h, 127.0.0.1] }, periodSeconds: 2 }
+          volumeMounts: [{ name: data, mountPath: /var/lib/postgresql }, { name: create, mountPath: /docker-entrypoint-initdb.d }]
+      volumes: [{ name: data, emptyDir: {} }, { name: create, configMap: { name: books-db-create } }]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: books-db-create, namespace: shop }
+data: { payment.sql: "CREATE DATABASE payment;" }
+---
+# One broker, for the lab. Lab 09 shows what three of them are for.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: kafka, namespace: shop }
+spec:
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: kafka } }
+  template:
+    metadata: { labels: { app: kafka } }
+    spec:
+      enableServiceLinks: false        # the Service "kafka" would create a variable KAFKA_PORT, and the image takes that for configuration
+      containers:
+        - name: kafka
+          image: apache/kafka:4.4.0
+          env:
+            - { name: KAFKA_NODE_ID, value: "1" }
+            - { name: KAFKA_PROCESS_ROLES, value: "broker,controller" }
+            - { name: KAFKA_LISTENERS, value: "PLAINTEXT://:9092,CONTROLLER://:9093" }
+            - { name: KAFKA_ADVERTISED_LISTENERS, value: "PLAINTEXT://kafka:9092" }
+            - { name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP, value: "PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT" }
+            - { name: KAFKA_CONTROLLER_LISTENER_NAMES, value: CONTROLLER }
+            - { name: KAFKA_CONTROLLER_QUORUM_VOTERS, value: "1@localhost:9093" }
+            - { name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR, value: "1" }
+            - { name: KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS, value: "0" }
+            - { name: KAFKA_AUTO_CREATE_TOPICS_ENABLE, value: "false" }
+            - { name: KAFKA_HEAP_OPTS, value: "-Xms256m -Xmx512m" }
+          readinessProbe: { tcpSocket: { port: 9092 }, periodSeconds: 2 }
+          resources: { requests: { cpu: 250m, memory: 512Mi } }

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.Kafka" />
+    <PackageReference Include="Testcontainers.PostgreSQL" />
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ShopFlow.Inventory\ShopFlow.Inventory.csproj" />
+    <ProjectReference Include="..\..\src\ShopFlow.Recovery\ShopFlow.Recovery.csproj" />
+  </ItemGroup>
+</Project>

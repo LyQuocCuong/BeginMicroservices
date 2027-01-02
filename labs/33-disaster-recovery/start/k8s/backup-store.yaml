@@ -1,0 +1,33 @@
+# Where the backups go: an S3 server of its own, in a namespace of its own. A bucket is a folder, so you can look at the files.
+# In the lab it lives in the same cluster. In production that would be the mistake: who deletes the cluster deletes the backups too.
+apiVersion: v1
+kind: Namespace
+metadata: { name: backup }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: s3, namespace: backup }
+spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 5Gi } } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: s3, namespace: backup }
+spec: { selector: { app: s3 }, ports: [{ port: 7070 }] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: s3, namespace: backup }
+spec:
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: s3 } }
+  template:
+    metadata: { labels: { app: s3 } }
+    spec:
+      containers:
+        - name: s3
+          image: versity/versitygw:v1.12.0
+          command: [sh, -c, "mkdir -p /data/inventory && exec versitygw posix /data"]
+          envFrom: [{ secretRef: { name: s3 } }]
+          readinessProbe: { tcpSocket: { port: 7070 }, periodSeconds: 2 }
+          volumeMounts: [{ name: data, mountPath: /data }]
+      volumes: [{ name: data, persistentVolumeClaim: { claimName: s3 } }]

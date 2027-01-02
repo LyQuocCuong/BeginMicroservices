@@ -499,8 +499,8 @@ flowchart LR
 **Lab 33 — `33-disaster-recovery` 🔥: "Ai đó chạy DELETE không WHERE"**
 - **T:** Khôi phục Inventory về 10:14 thì Ordering vẫn đang ở 10:52.
 - **L:** RPO, RTO; backup, PITR; **nhất quán khi khôi phục một service**; đối soát, phát lại event, sửa dữ liệu có kiểm toán.
-- **Làm:** CloudNativePG + PITR; khôi phục rồi phát lại từ Kafka; job đối soát Ordering – Payment – Inventory.
-- **B&F:** backup có đều nhưng chưa từng thử khôi phục → thiếu một phần; đo RTO thật.
+- **Làm:** CloudNativePG + PITR thành database mới; vị trí đọc Kafka nằm trong database nên service tự đọc bù; đối soát Ordering – Payment – Inventory và sửa có duyệt; diễn tập đo RPO, RTO.
+- **B&F:** backup có đều nhưng chưa từng thử khôi phục → thiếu một phần; khôi phục không ghi giờ → có cả `DELETE`; kho lưu trữ chết trong im lặng; Kafka đã xoá event; sổ gốc mất đơn.
 - **⚖️** backup / replica / standby.
 - **🎤** Replica có phải là backup không?
 - **📚** [PostgreSQL PITR](https://www.postgresql.org/docs/current/continuous-archiving.html) · [CloudNativePG](https://cloudnative-pg.io/documentation/current/)

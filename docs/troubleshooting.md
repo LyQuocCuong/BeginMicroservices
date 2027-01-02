@@ -199,3 +199,9 @@
 | Chaos Mesh báo `AllInjected: True` mà không ai thấy gì | Luật mạng dùng IP của pod, còn traffic gửi tới IP của Service | Đếm gói tin (`lab.ps1 look`), dùng `direction: both` | 32 |
 | `Failed to select targets: no pod is selected` | Nhãn sai, hoặc namespace thiếu `chaos-mesh.org/inject: enabled` | Xem Events của thí nghiệm, sửa nhãn hoặc annotation | 32 |
 | `iptables` trong pod không thấy luật nào của Chaos Mesh | Nó ghi bằng `iptables-legacy`, lệnh mặc định đọc bảng nft | `iptables-legacy -nvxL` | 32 |
+| `requested plugin is not available` ở backup đầu tiên của CloudNativePG | Vừa thêm plugin vào cluster đang chạy, pod chưa khởi động lại xong | Chạy backup lại; đừng chờ lịch đêm | 33 |
+| Backup của CloudNativePG đứng ở `started` nhiều phút | Chờ checkpoint chạy chậm | `data.immediateCheckpoint: true` trong `ObjectStore` | 33 |
+| `recovery ended before configured recovery target was reached` | Không có transaction nào sau giờ đã chọn trong kho lưu trữ | Chọn giờ sớm hơn, luôn ghi múi giờ | 33 |
+| `Cluster in healthy state` mà WAL không được lưu | Trạng thái chung không tính việc lưu trữ | Alert theo điều kiện `ContinuousArchiving` và `pg_stat_archiver` | 33 |
+| Khôi phục database xong, lag bằng 0 mà thiếu dữ liệu | Offset nằm trong Kafka, không quay về cùng database | Cất offset trong database, hoặc đặt lại offset của consumer group | 33 |
+| PowerShell 5.1 báo lỗi ở `kubectl … 2>$null` dù lệnh chạy được | `$ErrorActionPreference = "Stop"` biến mọi dòng stderr thành lỗi | Bỏ `2>$null`, hoặc làm cho lệnh không in cảnh báo | 33 |

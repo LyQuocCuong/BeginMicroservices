@@ -1,0 +1,38 @@
+# The database of Inventory: a primary, a standby, and a copy of everything that happens in an S3 bucket.
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata: { name: inventory, namespace: shop }
+spec:
+  retentionPolicy: 30d                                         # how far back you can go
+  configuration:
+    destinationPath: s3://inventory/
+    endpointURL: http://s3.backup:7070
+    s3Credentials:
+      accessKeyId: { name: backup, key: ROOT_ACCESS_KEY }
+      secretAccessKey: { name: backup, key: ROOT_SECRET_KEY }
+    wal: { compression: gzip, maxParallel: 4 }
+    data: { compression: gzip, immediateCheckpoint: true }     # otherwise a backup first waits for a slow checkpoint, for minutes
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata: { name: inventory-db, namespace: shop }
+spec:
+  instances: 2
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie
+  storage: { size: 5Gi }
+  # TODO Lab 33 (1): send the write-ahead log to the bucket above, all the time: spec.plugins, name barman-cloud.cloudnative-pg.io,
+  # isWALArchiver: true, parameters: { barmanObjectName: inventory }. Without it you can only go back to last night.
+  bootstrap:
+    initdb:
+      database: inventory
+      owner: inventory
+      secret: { name: inventory-app }
+      postInitApplicationSQL:
+        - CREATE ROLE developer LOGIN
+        - ALTER ROLE developer SET log_statement = 'all'        # services are not logged, people are. This line finds the accident.
+  managed:
+    roles:
+      - { name: developer, ensure: present, login: true, inRoles: [inventory], passwordSecret: { name: inventory-developer } }
+---
+# TODO Lab 33 (1): a ScheduledBackup "inventory-nightly" (method: plugin). The log alone is useless without a full backup to begin with,
+# so the first one should start immediately. The schedule has six fields: it begins with seconds.

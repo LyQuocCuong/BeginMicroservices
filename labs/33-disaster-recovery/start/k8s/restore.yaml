@@ -1,0 +1,22 @@
+# A second database next to the broken one. Nothing is ever restored "into" the old database: it may still be needed.
+# lab.ps1 fills in NAME and TARGET.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata: { name: NAME, namespace: shop }
+spec:
+  instances: 1                                                 # the standby can come later. Now every second counts.
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie
+  storage: { size: 5Gi }
+  bootstrap:
+    recovery:
+      source: old
+      database: inventory
+      owner: inventory
+      secret: { name: inventory-app }
+      # TODO Lab 33 (2): without a target PostgreSQL repeats everything there is. Also the DELETE.
+      #   recoveryTarget: { targetTime: "TARGET" }   and lab.ps1 writes your time in place of TARGET
+  externalClusters:
+    - name: old
+      plugin: { name: barman-cloud.cloudnative-pg.io, parameters: { barmanObjectName: inventory, serverName: SOURCE } }
+  # From its first minute the new database should write an archive of its own, under its own name.
+  # TODO Lab 33 (2): it does not. What happens if the next accident is tomorrow?
